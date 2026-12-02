@@ -7,7 +7,7 @@
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
 export PATH="/snap/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-
+export HOME="${HOME:-/root}"
 LOG_FILE="/var/log/ocrbench-startup.log"
 JOB_FILE="/tmp/ocrbench-job.json"
 REBOOT_SENTINEL="/var/lib/ocrbench-driver-rebooted"
