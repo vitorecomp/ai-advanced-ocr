@@ -4,7 +4,7 @@ name: Marker 2.2.0 (Surya 2.5 + Indra)
 kind: pipeline
 wave: 1
 first_four: false
-enabled: false
+enabled: true
 model_version: "2.2.0"
 adapter: "adapter:MarkerAdapter"
 license:

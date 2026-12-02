@@ -4,7 +4,7 @@ name: olmOCR 2 (7B-1025-FP8)
 kind: ocr_vlm
 wave: 1
 first_four: false
-enabled: false
+enabled: true
 model_version: 7B-1025-FP8
 adapter: "adapter:OlmOCR2Adapter"
 license:

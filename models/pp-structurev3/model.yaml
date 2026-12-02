@@ -4,7 +4,7 @@ name: PP-StructureV3 (PaddleOCR 3.7.0)
 kind: pipeline
 wave: 1
 first_four: false
-enabled: false
+enabled: true
 model_version: "3.7.0"
 adapter: "adapter:PPStructureV3Adapter"
 license:
