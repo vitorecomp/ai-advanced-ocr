@@ -82,7 +82,14 @@ ai-advanced-ocr/
 
 - [Benchmark Design & Contracts](docs/design.md)
 - [Benchmark Methodology](docs/methodology.md)
+- [Pinned Model List & Verification](docs/kickoff/models.md)
 - [Dataset & Scorer Verification](docs/kickoff/datasets.md)
 - [GCP Pricing & Provisioning Verification](docs/kickoff/gcp.md)
 - [Docling Local Batch Processor Guide](models/docling/README.md)
 - [Docling Cloud Eventarc Processor Guide](models/docling/cloud-run/README.md)
+
+---
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).

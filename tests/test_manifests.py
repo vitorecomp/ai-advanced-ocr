@@ -1,5 +1,6 @@
 """Unit tests for manifest loading and schema checks."""
 
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -79,3 +80,19 @@ def test_speed_set_length_must_match_page_count(tmp_path: Path) -> None:
     )
     with pytest.raises(ManifestError, match="pages length"):
         load_speed_set_manifest(bad)
+
+
+def test_pyproject_license_and_readme_links() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    pyproject = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["build-system"]["requires"] == ["setuptools>=77"]
+    project = pyproject["project"]
+    assert project["license"] == "Apache-2.0"
+    assert project["license-files"] == ["LICENSE"]
+    assert (repo_root / "LICENSE").is_file()
+
+    readme = (repo_root / "README.md").read_text(encoding="utf-8")
+    assert "<!-- BENCHMARK_HEADLINE_START -->" in readme
+    assert "<!-- BENCHMARK_HEADLINE_END -->" in readme
+    assert "(LICENSE)" in readme
+    assert "(docs/kickoff/models.md)" in readme
