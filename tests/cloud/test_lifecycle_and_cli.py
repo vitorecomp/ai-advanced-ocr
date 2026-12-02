@@ -6,7 +6,16 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ocrbench.cloud import CommandResult, SubprocessCloudClient, VMInstance, run_stage
+import pytest
+
+from ocrbench.cloud import (
+    CloudToolError,
+    CommandResult,
+    SubprocessCloudClient,
+    VMInstance,
+    run_stage,
+)
+from ocrbench.errors import ConfigError
 from ocrbench.fake import run_fake_model
 from ocrbench.identity import build_accuracy_identity, compute_test_key
 from ocrbench.images import load_images_lock
@@ -69,6 +78,14 @@ def test_status_down_and_run_pipeline_chain(tmp_path: Path) -> None:
                 machine_type="c4-standard-16",
                 status="RUNNING",
                 provisioning="spot",
+                labels={"workload": "ocrbench"},
+            ),
+            "ocrbench-foreign-unlabeled": VMInstance(
+                name="ocrbench-foreign-unlabeled",
+                zone="us-central1-b",
+                machine_type="c4-standard-16",
+                status="RUNNING",
+                labels={},
             ),
             "unrelated-vm": VMInstance(
                 name="unrelated-vm",
@@ -78,15 +95,20 @@ def test_status_down_and_run_pipeline_chain(tmp_path: Path) -> None:
             ),
         },
     )
-    prompter = FakePromptIO()
+    prompter = FakePromptIO(confirms=[False])
     assert run_stage("status", {"repo_root": repo, "client": client, "prompter": prompter}) == 0
-    assert any("Active ocrbench VMs: 1" in m for m in prompter.messages)
+    assert any("Active ocrbench VMs: 2" in m for m in prompter.messages)
+
+    # Declining down confirmation leaves VMs untouched.
+    assert run_stage("down", {"repo_root": repo, "client": client, "prompter": prompter}) == 1
+    assert client.deleted_vms == []
 
     assert (
         run_stage("down", {"repo_root": repo, "client": client, "destroy_infra": True, "yes": True})
         == 0
     )
     assert client.deleted_vms == ["ocrbench-leftover-1"]
+    assert "ocrbench-foreign-unlabeled" in client.vms
     assert "unrelated-vm" in client.vms
     assert client.tf_destroyed is True
     assert client.tf_destroyed_after_init is True
@@ -262,16 +284,32 @@ def test_subprocess_cloud_client_cli_contracts() -> None:
         source_template="tpl-l4-flex",
         request_valid_for_duration=300,
         metadata={"ocrbench-job-uri": "gs://b/job.json"},
-        labels={"ocrbench-shape": "l4"},
+        labels={"ocrbench-shape": "l4", "workload": "ocrbench"},
         provisioning="flex_start",
+        metadata_from_file={"startup-script": Path("/tmp/runner.sh")},
     )
     vm_cmd, _ = runner.calls[-1]
     assert "--source-instance-template=tpl-l4-flex" in vm_cmd
     assert "--request-valid-for-duration=300s" in vm_cmd
-    assert (
-        vm_cmd[-1].startswith("--metadata=")
-        or "--metadata=ocrbench-job-uri=gs://b/job.json" in vm_cmd
-    )
+    assert "--metadata=ocrbench-job-uri=gs://b/job.json" in vm_cmd
+    assert "--metadata-from-file=startup-script=/tmp/runner.sh" in vm_cmd
+
+    client.git_commit(Path("/tmp/repo"), "msg", paths=[Path("/tmp/repo/results")])
+    commit_cmd, _ = runner.calls[-2]
+    assert commit_cmd[-2:] == ["--", "/tmp/repo/results"]
+
+
+def test_subprocess_client_guards() -> None:
+    client = SubprocessCloudClient(_RecordingRunner())
+    for bad_uri in ("", "http://b/obj", "gs://b", "gs://b/", "gs://b/tests/*.json"):
+        with pytest.raises(CloudToolError):
+            client.gs_delete(bad_uri)
+    with pytest.raises(CloudToolError):
+        client.list_vms("proj", name_prefix="")
+    with pytest.raises(CloudToolError):
+        client.delete_vm("proj", "us-central1-b", "unrelated-vm")
+    with pytest.raises(CloudToolError):
+        client.delete_vm("", "us-central1-b", "ocrbench-1")
 
 
 def test_launch_force_clears_markers_and_attempts(tmp_path: Path) -> None:
@@ -309,3 +347,15 @@ def test_launch_force_clears_markers_and_attempts(tmp_path: Path) -> None:
         )
         == 0
     )
+
+
+def test_vm_metadata_requires_startup_script(tmp_path: Path) -> None:
+    repo = setup_fake_repo(tmp_path)
+    (repo / "infra" / "startup" / "runner.sh").unlink()
+    fc = FakeCloudClient()
+    with pytest.raises(ConfigError, match="Missing VM startup script"):
+        run_stage(
+            "launch",
+            {"repo_root": repo, "client": fc, "poll_interval_seconds": 0.0},
+        )
+    assert fc.create_vm_calls == []

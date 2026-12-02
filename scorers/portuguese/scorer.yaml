@@ -1,0 +1,31 @@
+schema_version: 1
+id: portuguese
+name: Born-Digital Portuguese Scorer
+version: "1.0.0"
+upstream:
+  repo_url: https://github.com/vitorecomp/ai-advanced-ocr
+  commit: portuguese-born-digital-v1
+container:
+  image_name: scorer-portuguese
+  context_dir: scorers/portuguese
+command:
+  - python3
+  - /opt/scorer/score.py
+  - --predictions-dir
+  - "{predictions_dir}"
+  - --ground-truth-dir
+  - "{ground_truth_dir}"
+  - --manifest
+  - "{manifest}"
+  - --output-json
+  - "{output_json}"
+metrics_schema:
+  overall_key: overall
+  higher_is_better: true
+  submetrics:
+    - char_accuracy
+    - word_accuracy
+    - cer
+    - wer
+    - pages_total
+    - pages_nonempty

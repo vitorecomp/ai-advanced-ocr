@@ -1,0 +1,30 @@
+schema_version: 1
+id: mdpbench
+name: MDPBench Official Scorer
+version: "1.0"
+upstream:
+  repo_url: https://github.com/Yuliang-Liu/MultimodalOCR
+  commit: 5770b5c93855027207b3d6511f11d108853a18c3
+container:
+  image_name: scorer-mdpbench
+  context_dir: scorers/mdpbench
+command:
+  - python
+  - /opt/mdpbench/score_entrypoint.py
+  - --predictions-dir
+  - "{predictions_dir}"
+  - --ground-truth-dir
+  - "{ground_truth_dir}"
+  - --manifest
+  - "{manifest}"
+  - --output-json
+  - "{output_json}"
+metrics_schema:
+  overall_key: overall
+  higher_is_better: true
+  submetrics:
+    - digit_overall
+    - photo_overall
+    - latin_avg
+    - non_latin_avg
+    - pt_overall

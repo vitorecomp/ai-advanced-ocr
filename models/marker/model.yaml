@@ -1,0 +1,75 @@
+schema_version: 1
+id: marker
+name: Marker 2.2.0 (Surya 2.5 + Indra)
+kind: pipeline
+wave: 1
+first_four: false
+enabled: false
+model_version: "2.2.0"
+adapter: "adapter:MarkerAdapter"
+license:
+  spdx: Apache-2.0
+  name: Apache-2.0 code / Modified AI Pubs Open RAIL-M weights
+  commercial_use: restricted
+  url: https://github.com/datalab-to/marker/blob/master/README.md
+  notes: marker-pdf/surya-ocr/indra-ocr packages are Apache-2.0; weights restricted >$5M rev/funding.
+weights:
+  - id: surya_ocr_2_5
+    source: huggingface
+    repo: datalab-to/surya-ocr-2.5
+    revision: 00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3
+    gated: false
+    size_gb: 1.4
+    baked_in: false
+  - id: indra_ocr
+    source: huggingface
+    repo: datalab-to/indra-ocr
+    revision: a04fa100e778192aa54d040a983983c6d3ee4ce5
+    gated: false
+    size_gb: 0.03
+    baked_in: false
+container:
+  image_name: model-marker
+  context_dir: models/marker
+hardware:
+  supported_shapes:
+    - cpu16
+    - l4
+    - rtxpro6000
+  accuracy_shape: l4
+  gpu_mem_min_gb: 4.0
+serving:
+  engine: marker-cli
+  precision: bf16
+  accuracy_pages_in_flight: 1
+  max_pages_in_flight: 8
+  mode: balanced
+  prompt: null
+  image_settings: {}
+  env: {}
+  extra_args: []
+capabilities:
+  output_formats:
+    - markdown
+    - json
+    - html
+    - chunks
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: "yes"
+  forms: "yes"
+  evidence_urls:
+    - https://github.com/datalab-to/marker/releases/tag/v2.2.0
+    - https://huggingface.co/datalab-to/surya-ocr-2.5
+    - https://huggingface.co/datalab-to/indra-ocr
+published_scores:
+  - dataset: olmOCR-bench
+    version: v2.2.0_vllm
+    metric: overall
+    value: 83.7
+    url: https://github.com/datalab-to/marker/blob/master/README.md
+  - dataset: OmniDocBench
+    version: v1.6_full
+    metric: overall
+    value: 78.44
+    url: https://github.com/opendatalab/OmniDocBench

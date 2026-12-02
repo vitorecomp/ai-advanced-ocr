@@ -1,0 +1,19 @@
+FROM vllm/vllm-openai:v0.19.0
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
+RUN python3 -m pip install --no-cache-dir --break-system-packages \
+    "docling-core==2.109.0"
+
+WORKDIR /app
+COPY ocrbench/runner /app/ocrbench/runner
+COPY models/granite-docling-v2-2b/adapter.py /app/adapter.py
+RUN touch /app/ocrbench/__init__.py \
+    && printf '#!/bin/sh\nexec python3 -m ocrbench.runner "$@"\n' > /usr/local/bin/ocrbench-runner \
+    && chmod -R a+rX /app \
+    && chmod 0755 /usr/local/bin/ocrbench-runner
+
+ENTRYPOINT ["ocrbench-runner"]

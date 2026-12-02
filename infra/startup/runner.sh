@@ -14,25 +14,21 @@ REBOOT_SENTINEL="/var/lib/ocrbench-driver-rebooted"
 REBOOTING=false
 
 PROJECT_ID="" BUCKET="" JOB_URI="" MACHINE_NAME="" ZONE="" HF_SECRET=""
+SELF_NAME="" SELF_ZONE=""
 RUN_ID="" SHAPE="" MACHINE_TYPE="" PROVISIONING="" IS_GPU="false"
 CPU_PLATFORM="" GPU_MODEL="" DRIVER_VERSION=""
 
 usage() {
   cat <<'EOF'
 Usage: runner.sh [--help]
-
 Compute Engine startup script for benchmark worker VMs. Reads instance metadata
 (ocrbench-job-uri, ocrbench-bucket, ocrbench-machine-name, ocrbench-zone,
 optional ocrbench-hf-secret), prepares GPU drivers and Podman, runs each test
-container with --network=none, uploads outputs/logs/markers to Cloud Storage,
-and deletes the VM on exit.
+container with --network=none, uploads outputs/logs/markers, and self-deletes.
 EOF
 }
 
-if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-  usage
-  exit 0
-fi
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then usage; exit 0; fi
 
 mds_get() {
   curl -fsSL --max-time 10 -H "Metadata-Flavor: Google" \
@@ -42,22 +38,27 @@ mds_get() {
 upload_startup_log() {
   [[ -z "$BUCKET" || -z "$MACHINE_NAME" || ! -f "$LOG_FILE" ]] && return 0
   local dest="gs://${BUCKET}/machines/${MACHINE_NAME}/startup.log"
-  [[ -n "$RUN_ID" ]] && dest="gs://${BUCKET}/runs/${RUN_ID}/machines/${MACHINE_NAME}/startup.log"
+  [[ -n "$RUN_ID" && "$RUN_ID" != "null" ]] && dest="gs://${BUCKET}/runs/${RUN_ID}/machines/${MACHINE_NAME}/startup.log"
   timeout 60 gcloud storage cp "$LOG_FILE" "$dest" >/dev/null 2>&1 || true
 }
 
 self_delete_vm() {
-  [[ -z "$PROJECT_ID" || -z "$ZONE" || -z "$MACHINE_NAME" ]] && return 0
-  echo "[runner] Self-deleting VM ${MACHINE_NAME} in ${ZONE}..."
+  if [[ ! "$PROJECT_ID" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]] \
+    || [[ ! "$SELF_NAME" =~ ^ocrbench-[a-z0-9-]+$ ]] \
+    || [[ ! "$SELF_ZONE" =~ ^[a-z0-9-]+$ ]]; then
+    echo "[warn] Refusing self-delete: invalid authoritative identity (project='${PROJECT_ID}', name='${SELF_NAME}', zone='${SELF_ZONE}')." >&2
+    return 0
+  fi
+  echo "[runner] Self-deleting VM ${SELF_NAME} in ${SELF_ZONE}..."
   if command -v gcloud >/dev/null 2>&1; then
-    timeout 60 gcloud compute instances delete "$MACHINE_NAME" \
-      --project="$PROJECT_ID" --zone="$ZONE" --quiet >/dev/null 2>&1 && return 0
+    timeout 60 gcloud compute instances delete "$SELF_NAME" \
+      --project="$PROJECT_ID" --zone="$SELF_ZONE" --quiet >/dev/null 2>&1 && return 0
   fi
   local token
   token="$(mds_get "instance/service-accounts/default/token" | jq -r '.access_token // empty' 2>/dev/null || true)"
   if [[ -n "$token" ]]; then
     curl -fsSL --max-time 30 -X DELETE -H "Authorization: Bearer ${token}" \
-      "https://compute.googleapis.com/compute/v1/projects/${PROJECT_ID}/zones/${ZONE}/instances/${MACHINE_NAME}" \
+      "https://compute.googleapis.com/compute/v1/projects/${PROJECT_ID}/zones/${SELF_ZONE}/instances/${SELF_NAME}" \
       >/dev/null 2>&1 || true
   fi
 }
@@ -66,27 +67,28 @@ on_exit() {
   local rc=$?
   echo "=== [runner] Exiting at $(date -Is) (rc=${rc}, rebooting=${REBOOTING}) ==="
   upload_startup_log
-  if [[ "$REBOOTING" != "true" ]]; then
-    self_delete_vm
-  fi
+  [[ "$REBOOTING" != "true" ]] && self_delete_vm
 }
 
 load_metadata() {
   PROJECT_ID="$(mds_get "project/project-id")"
   CPU_PLATFORM="$(mds_get "instance/cpu-platform")"
+  SELF_NAME="$(mds_get "instance/name")"
+  local zone_path
+  zone_path="$(mds_get "instance/zone")"
+  SELF_ZONE="${zone_path##*/}"
+
   JOB_URI="$(mds_get "instance/attributes/ocrbench-job-uri")"
   BUCKET="$(mds_get "instance/attributes/ocrbench-bucket")"
   MACHINE_NAME="$(mds_get "instance/attributes/ocrbench-machine-name")"
   ZONE="$(mds_get "instance/attributes/ocrbench-zone")"
   HF_SECRET="$(mds_get "instance/attributes/ocrbench-hf-secret")"
-  [[ -z "$MACHINE_NAME" ]] && MACHINE_NAME="$(mds_get "instance/name")"
-  if [[ -z "$ZONE" ]]; then
-    local zone_path
-    zone_path="$(mds_get "instance/zone")"
-    ZONE="${zone_path##*/}"
-  fi
-  if [[ -z "$JOB_URI" || -z "$BUCKET" || -z "$MACHINE_NAME" || -z "$ZONE" ]]; then
-    echo "[fatal] Missing required instance metadata (ocrbench-job-uri/bucket/machine-name/zone)." >&2
+  [[ -z "$MACHINE_NAME" ]] && MACHINE_NAME="$SELF_NAME"
+  [[ -z "$ZONE" ]] && ZONE="$SELF_ZONE"
+
+  if [[ -z "$JOB_URI" || -z "$BUCKET" || -z "$MACHINE_NAME" || -z "$ZONE" ]] \
+    || [[ ! "$BUCKET" =~ ^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$ ]]; then
+    echo "[fatal] Missing or invalid required instance metadata." >&2
     exit 1
   fi
 }
@@ -94,14 +96,10 @@ load_metadata() {
 ensure_host_tools() {
   local pkgs=(ca-certificates curl gnupg jq podman python3)
   if ! dpkg -s "${pkgs[@]}" >/dev/null 2>&1; then
-    echo "[runner] Installing host packages: ${pkgs[*]}..."
     apt-get -o DPkg::Lock::Timeout=180 update -qq || exit 1
     apt-get -o DPkg::Lock::Timeout=180 install -y -qq --no-install-recommends "${pkgs[@]}" || exit 1
   fi
-  if ! command -v podman >/dev/null 2>&1 || ! command -v gcloud >/dev/null 2>&1; then
-    echo "[fatal] Required tools podman and gcloud must be available on the host." >&2
-    exit 1
-  fi
+  command -v podman >/dev/null 2>&1 && command -v gcloud >/dev/null 2>&1 || { echo "[fatal] podman and gcloud required." >&2; exit 1; }
 }
 
 ensure_gpu_and_cdi() {
@@ -221,10 +219,7 @@ stage_weights() {
       token=""
       if [[ "$gated" == "true" ]]; then
         token="$(fetch_hf_token "$secret_id")"
-        if [[ -z "$token" ]]; then
-          echo "[error] Gated Hugging Face asset ${repo} requires secret '${secret_id}'." >&2
-          return 1
-        fi
+        [[ -z "$token" ]] && { echo "[error] Gated HF asset ${repo} requires secret '${secret_id}'." >&2; return 1; }
       fi
       download_hf_repo_pinned "$repo" "$rev" "$target" "$token" || { unset token; return 1; }
       unset token
@@ -238,14 +233,10 @@ stage_weights() {
     fi
   done
 
-  if [[ "$non_baked" -eq 0 ]]; then
-    printf 'baked_in\n'
-  elif [[ "$from_cache" -gt 0 && "$from_origin" -eq 0 ]]; then
-    printf 'gcs_cache\n'
-  elif [[ "$from_cache" -gt 0 && "$from_origin" -gt 0 ]]; then
-    printf 'mixed\n'
-  else
-    printf 'origin\n'
+  if [[ "$non_baked" -eq 0 ]]; then printf 'baked_in\n'
+  elif [[ "$from_cache" -gt 0 && "$from_origin" -eq 0 ]]; then printf 'gcs_cache\n'
+  elif [[ "$from_cache" -gt 0 && "$from_origin" -gt 0 ]]; then printf 'mixed\n'
+  else printf 'origin\n'
   fi
 }
 
@@ -299,13 +290,22 @@ record_failed_attempt() {
 run_single_test() {
   local test_json="$1" secret_id="$2"
   local test_key kind image_ref input_uri output_uri timeout_s cname
-  test_key="$(jq -r '.test_key' <<< "$test_json")"
-  kind="$(jq -r '.kind' <<< "$test_json")"
-  image_ref="$(jq -r '.image_ref' <<< "$test_json")"
-  input_uri="$(jq -r '.input_gcs_uri' <<< "$test_json")"
-  output_uri="$(jq -r '.output_gcs_uri' <<< "$test_json")"
+  test_key="$(jq -r '.test_key // empty' <<< "$test_json")"
+  kind="$(jq -r '.kind // empty' <<< "$test_json")"
+  image_ref="$(jq -r '.image_ref // empty' <<< "$test_json")"
+  input_uri="$(jq -r '.input_gcs_uri // empty' <<< "$test_json")"
+  output_uri="$(jq -r '.output_gcs_uri // empty' <<< "$test_json")"
   timeout_s="$(jq -r '.timeout_seconds // 7200' <<< "$test_json")"
   output_uri="${output_uri%/}"
+  input_uri="${input_uri%/}"
+
+  if [[ -z "$test_key" || "$test_key" == "null" || ! "$test_key" =~ ^[a-zA-Z0-9_-]+$ ]] \
+    || [[ -z "$kind" || -z "$image_ref" ]] \
+    || [[ "$output_uri" != "gs://${BUCKET}/tests/${test_key}" ]] \
+    || [[ "$input_uri" != "gs://${BUCKET}/"* || "$input_uri" == "gs://${BUCKET}/" || "$input_uri" == *".."* ]]; then
+    echo "[error] Rejecting invalid test payload (test_key='${test_key}', input_uri='${input_uri}', output_uri='${output_uri}')." >&2
+    return 1
+  fi
   cname="ocrbench-${test_key:0:12}"
 
   if gcloud storage ls "${output_uri}/DONE.json" >/dev/null 2>&1 \
@@ -317,7 +317,7 @@ run_single_test() {
   echo "[runner] Starting test ${test_key} (kind=${kind}, image=${image_ref})"
   rm -rf /work/input /work/weights /work/output /work/logs
   mkdir -p /work/input /work/weights /work/output /work/logs
-  gcloud storage rsync -r "${input_uri%/}" /work/input >/dev/null || return 1
+  gcloud storage rsync -r "$input_uri" /work/input >/dev/null || return 1
   jq '.model_config' <<< "$test_json" > /work/input/model_config.json || return 1
 
   local t0 t1 dl_s pull_s wall_s w_src rc=0
@@ -335,7 +335,7 @@ run_single_test() {
     podman run --rm --name "$cname" --network=none \
     --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 \
     --volume /work/input:/work/input:ro --volume /work/weights:/work/weights:ro --volume /work/output:/work/output:rw \
-    "${gpu_args[@]}" "$image_ref" \
+    "${gpu_args[@]}" --entrypoint "" "$image_ref" \
     ocrbench-runner --mode "$kind" --input-dir /work/input --output-dir /work/output \
       --model-config /work/input/model_config.json --weights-dir /work/weights \
     >/work/logs/container.log 2>&1 || rc=$?
@@ -373,10 +373,10 @@ main() {
   ensure_host_tools
 
   gcloud storage cp "$JOB_URI" "$JOB_FILE" >/dev/null || exit 1
-  RUN_ID="$(jq -r '.run_id' "$JOB_FILE")"
-  SHAPE="$(jq -r '.shape' "$JOB_FILE")"
-  MACHINE_TYPE="$(jq -r '.machine_type' "$JOB_FILE")"
-  PROVISIONING="$(jq -r '.provisioning' "$JOB_FILE")"
+  RUN_ID="$(jq -r '.run_id // empty' "$JOB_FILE")"
+  SHAPE="$(jq -r '.shape // empty' "$JOB_FILE")"
+  MACHINE_TYPE="$(jq -r '.machine_type // empty' "$JOB_FILE")"
+  PROVISIONING="$(jq -r '.provisioning // empty' "$JOB_FILE")"
   IS_GPU="$(jq -r '.gpu // false' "$JOB_FILE")"
   local job_secret
   job_secret="$(jq -r '.hf_secret_name // empty' "$JOB_FILE")"

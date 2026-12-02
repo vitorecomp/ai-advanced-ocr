@@ -1,0 +1,42 @@
+schema_version: 1
+id: portuguese
+name: Portuguese Legislative Born-Digital PDFs (Camara dos Deputados 2024)
+wave: 2
+kind: public
+enabled: true
+version: "2024_camara_401"
+license:
+  spdx: CC0-1.0
+  name: Brazilian Federal Public Domain / Open Data (Lei 12.527/2011; Decreto 8.777/2016)
+  allow_output_redistribution: false
+  allow_image_redistribution: false
+  url: https://dadosabertos.camara.leg.br/
+source:
+  type: camara_dados_abertos
+  url_or_repo: https://dadosabertos.camara.leg.br/api/v2/proposicoes
+  revision: "2024_camara_401"
+  prepare_script: datasets/portuguese/prepare.py
+render:
+  dpi: 200
+  format: png
+  color: rgb
+page_count: 401
+doc_types:
+  - camara_pec
+  - camara_pl
+hashes:
+  manifest_sha256: 56dcdc2de2a55f65f904cb364a25b5638bdf6efcc7d4a98bae0b161bcb26d5e3
+  checksums_file: checksums.sha256
+scorer: portuguese
+metrics:
+  headline: overall
+  higher_is_better: true
+  fields:
+    - overall
+    - char_accuracy
+    - word_accuracy
+    - cer
+    - wer
+feature_mapping:
+  - portuguese
+  - reading_order

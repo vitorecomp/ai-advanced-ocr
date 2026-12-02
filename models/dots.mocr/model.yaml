@@ -1,0 +1,76 @@
+schema_version: 1
+id: dots.mocr
+name: dots.mocr (3B)
+kind: ocr_vlm
+wave: 1
+first_four: false
+enabled: false
+model_version: "1.0"
+adapter: "adapter:DotsMOCRAdapter"
+license:
+  spdx: MIT
+  name: MIT License
+  commercial_use: "yes"
+  url: https://github.com/rednote-hilab/dots.mocr/blob/master/LICENSE
+  notes: Weights and dots_mocr repository are MIT; vllm is Apache-2.0.
+weights:
+  - id: dots_mocr
+    source: huggingface
+    repo: rednote-hilab/dots.mocr
+    revision: 7c53434cd403d2e7f5f1d745eb2a2467a6473423
+    gated: false
+    size_gb: 6.1
+    baked_in: false
+container:
+  image_name: model-dots.mocr
+  context_dir: models/dots.mocr
+hardware:
+  supported_shapes:
+    - l4
+    - rtxpro6000
+  accuracy_shape: l4
+  gpu_mem_min_gb: 8.0
+serving:
+  engine: vllm-serve
+  precision: bf16
+  accuracy_pages_in_flight: 4
+  max_pages_in_flight: 32
+  max_tokens: 24000
+  temperature: 0.0
+  prompt: >-
+    Please output the layout information from the PDF image, including each layout
+    element's bbox, its category, and the corresponding text content within the bbox.
+    1. Bbox format: [x1, y1, x2, y2]
+    2. Layout Categories: ['Caption', 'Footnote', 'Formula', 'List-item', 'Page-footer',
+    'Page-header', 'Picture', 'Section-header', 'Table', 'Text', 'Title'].
+    3. Format Formula as LaTeX, Table as HTML, others as Markdown; omit text for Picture.
+    4. All layout elements must be sorted according to human reading order.
+    5. Final Output: The entire output must be a single JSON object.
+  image_settings:
+    drop_headers_footers: true
+  env: {}
+  extra_args:
+    - --tensor-parallel-size
+    - "1"
+    - --gpu-memory-utilization
+    - "0.9"
+    - --chat-template-content-format
+    - string
+    - --trust-remote-code
+capabilities:
+  output_formats:
+    - markdown
+    - json
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: "yes"
+  forms: "yes"
+  evidence_urls:
+    - https://github.com/rednote-hilab/dots.mocr/blob/main/README.md
+    - https://huggingface.co/dots-studio/dots.mocr
+published_scores:
+  - dataset: olmOCR-bench
+    version: current
+    metric: overall
+    value: 83.9
+    url: https://github.com/rednote-hilab/dots.mocr/blob/main/README.md

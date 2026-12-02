@@ -78,8 +78,8 @@ Skip rule: a test is done iff its result file exists with `status` in `{"finishe
 
 ## (c) Manifests, Image Lockfile & Reference Files
 
-- `images.lock.yaml` (single tracked file holding the registry prefix and resolved digests):
-  `schema_version: 1`, `registry: ghcr.io/<owner>/<repo>`, `images: {models: {<id>: {image_name, tag, digest}}, scorers: {...}, prepare: {...}}`. Updated by `./bench lock-images` and committed by the user.
+- `images.lock.yaml` (single tracked file holding the single-package registry prefix and resolved digests):
+  `schema_version: 1`, `registry: ghcr.io/<owner>/<repo>`, `images: {models: {<id>: {image_name, tag, digest}}, scorers: {...}, prepare: {...}}`. All container images are published as tags (`<image_name>-<tag>`) of that single package and pulled by immutable digest `<registry>@<digest>`. Updated by `./bench lock-images` and committed by the user.
 - `models/<name>/model.yaml`:
   `schema_version: 1`, `id`, `name`, `kind` (`ocr_vlm | pipeline | cpu_classic | general_vlm`), `wave` (`1 | 2`), `first_four` (bool), `enabled` (bool, default `true`), `model_version`, `adapter` (`"<module>:<class>"`), `license: {spdx, name, commercial_use ("yes"|"restricted"|"no"), url, notes}`, `weights: [{id, source (huggingface|github|pip|apt|url|none), repo, revision, gated (bool), size_gb, baked_in (bool)}]`, `container: {image_name, context_dir}`, `hardware: {supported_shapes, accuracy_shape (optional, default supported_shapes[0]), gpu_mem_min_gb}`, `serving: {engine, precision, max_pages_in_flight, accuracy_pages_in_flight, prompt, image_settings, env, extra_args}`, `capabilities: {output_formats, returns_boxes, bounding_boxes, figures_charts, forms, evidence_urls}`, optional `published_scores: [{dataset, version, metric, value, url}]` (excluded from `test_key`).
 - `datasets/<name>/dataset.yaml`:

@@ -1,0 +1,43 @@
+{
+  "dataset": "probes",
+  "version": "1",
+  "pages": {
+    "probe_bbox": {
+      "page_id": "probe_bbox",
+      "doc_id": "probe_bbox_doc",
+      "doc_type": "bounding_boxes",
+      "markdown_file": "probe_bbox.md",
+      "expected_markdown": "# Spatial Layout Calibration Page\n\nTop header block positioned above a two-region framed layout.\n\n**Region A: Left Box**\nIdentifier: BBOX-NORTH-01\nExpected content block inside left bounding region.\n\n**Region B: Right Box**\nIdentifier: BBOX-SOUTH-02\nExpected content block inside right bounding region.\n\nFooter block: Anchor text verifying spatial separation across blocks.\n",
+      "required_substrings": [
+        "BBOX-NORTH-01",
+        "BBOX-SOUTH-02",
+        "Anchor text"
+      ]
+    },
+    "probe_chart": {
+      "page_id": "probe_chart",
+      "doc_id": "probe_chart_doc",
+      "doc_type": "figures_charts",
+      "markdown_file": "probe_chart.md",
+      "expected_markdown": "# Synthetic Throughput Bar Chart\n\nFigure 1 displays measured throughput in pages per second for three synthetic profiles.\n\n**Series Values:** Alpha = 42, Beta = 68, Gamma = 82 pages per second.\n",
+      "required_substrings": [
+        "Alpha = 42",
+        "Beta = 68",
+        "Gamma = 82"
+      ]
+    },
+    "probe_form": {
+      "page_id": "probe_form",
+      "doc_id": "probe_form_doc",
+      "doc_type": "forms",
+      "markdown_file": "probe_form.md",
+      "expected_markdown": "# Synthetic Intake Form\n\n| Field | Entered Value |\n| --- | --- |\n| Applicant Name | Maria Silva |\n| Reference Code | FRM-2026-0418 |\n| Review Tier | [X] Priority Review [ ] Standard Queue |\n| Submission Date | 2026-12-01 |\n| Total Fee (USD) | 125.00 |\n",
+      "required_substrings": [
+        "Maria Silva",
+        "FRM-2026-0418",
+        "Priority Review",
+        "125.00"
+      ]
+    }
+  }
+}

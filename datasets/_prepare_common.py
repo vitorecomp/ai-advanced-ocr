@@ -82,24 +82,23 @@ def verify_checksums(root_dir: Path, expected: dict[str, str]) -> list[str]:
     return errors
 
 
-def download_hf_file(
-    repo_id: str,
-    revision: str,
-    rel_path: str,
+def download_url(
+    url: str,
     dest_path: Path,
     expected_sha256: str | None = None,
+    label: str | None = None,
+    timeout: int = 120,
 ) -> Path:
-    """Download one dataset file from Hugging Face Hub if missing or hash-mismatched."""
+    """Download a file from URL if missing or hash-mismatched, verifying SHA-256."""
     if dest_path.is_file() and expected_sha256 and sha256_file(dest_path) == expected_sha256:
         return dest_path
     dest_path.parent.mkdir(parents=True, exist_ok=True)
-    url = f"https://huggingface.co/datasets/{repo_id}/resolve/{revision}/{rel_path}"
     req = urllib.request.Request(url, headers={"User-Agent": "ocrbench-prepare/1.0"})
     tmp_path = dest_path.with_suffix(dest_path.suffix + ".tmp")
     last_exc: Exception | None = None
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(req, timeout=120) as resp, tmp_path.open("wb") as out:
+            with urllib.request.urlopen(req, timeout=timeout) as resp, tmp_path.open("wb") as out:
                 shutil.copyfileobj(resp, out)
             last_exc = None
             break
@@ -115,10 +114,23 @@ def download_hf_file(
     if expected_sha256:
         actual = sha256_file(dest_path)
         if actual != expected_sha256:
+            name = label or dest_path.name
             raise ValueError(
-                f"Downloaded {rel_path} failed SHA-256 check: {actual} != {expected_sha256}"
+                f"Downloaded {name} failed SHA-256 check: {actual} != {expected_sha256}"
             )
     return dest_path
+
+
+def download_hf_file(
+    repo_id: str,
+    revision: str,
+    rel_path: str,
+    dest_path: Path,
+    expected_sha256: str | None = None,
+) -> Path:
+    """Download one dataset file from Hugging Face Hub if missing or hash-mismatched."""
+    url = f"https://huggingface.co/datasets/{repo_id}/resolve/{revision}/{rel_path}"
+    return download_url(url, dest_path, expected_sha256=expected_sha256, label=rel_path)
 
 
 def download_hf_manifest_files(

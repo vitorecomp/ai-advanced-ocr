@@ -81,8 +81,24 @@ def test_init_rejects_missing_tool_auth_quota_and_secret(tmp_path: Path) -> None
 def test_infra_creates_state_bucket_confirms_and_uploads_secret(tmp_path: Path) -> None:
     repo = setup_fake_repo(tmp_path)
     client = FakeCloudClient()
-    declined = FakePromptIO(confirms=[False])
-    rc_abort = run_stage("infra", {"repo_root": repo, "client": client, "prompter": declined})
+
+    # Invalid bucket names are rejected before any cloud mutation.
+    with pytest.raises(ConfigError, match="Invalid state_bucket"):
+        run_stage(
+            "infra",
+            {"repo_root": repo, "client": client, "state_bucket": "gs://bad-bucket", "yes": True},
+        )
+
+    # Declining state bucket prompt aborts before creating the bucket.
+    declined_bucket = FakePromptIO(confirms=[False])
+    assert (
+        run_stage("infra", {"repo_root": repo, "client": client, "prompter": declined_bucket}) == 1
+    )
+    assert "example-tfstate" not in client.buckets
+
+    # Confirming state bucket but declining TF apply leaves tf_applied=False.
+    declined_apply = FakePromptIO(confirms=[True, False])
+    rc_abort = run_stage("infra", {"repo_root": repo, "client": client, "prompter": declined_apply})
     assert rc_abort == 1
     assert "example-tfstate" in client.buckets
     assert client.tf_applied is False
@@ -154,14 +170,51 @@ def test_prepare_script_execution_and_hash_mismatch_rejection(tmp_path: Path) ->
 
 def test_lock_images_resolves_digests(tmp_path: Path) -> None:
     repo = setup_fake_repo(tmp_path, include_gpu_model=True)
+    # Add a disabled model and an uncontainerized model; lock-images must skip both.
+    disabled_dir = repo / "models" / "disabled_ocr"
+    disabled_dir.mkdir(parents=True, exist_ok=True)
+    model_raw = yaml.safe_load((repo / "models" / "fake_ocr" / "model.yaml").read_text())
+    model_raw["id"] = "disabled_ocr"
+    model_raw["enabled"] = False
+    model_raw["container"]["image_name"] = "model-disabled-ocr"
+    (disabled_dir / "model.yaml").write_text(yaml.safe_dump(model_raw, sort_keys=False))
+    (disabled_dir / "Containerfile").write_text("FROM scratch\n", encoding="utf-8")
+
+    local_model_dir = repo / "models" / "local_only_ocr"
+    local_model_dir.mkdir(parents=True, exist_ok=True)
+    local_model_raw = yaml.safe_load((repo / "models" / "fake_ocr" / "model.yaml").read_text())
+    local_model_raw["id"] = "local_only_ocr"
+    local_model_raw["container"]["image_name"] = "model-local-only-ocr"
+    (local_model_dir / "model.yaml").write_text(yaml.safe_dump(local_model_raw, sort_keys=False))
+
+    # Add an uncontainerized scorer (no Containerfile, like scorers/sample/); must be skipped.
+    local_scorer_dir = repo / "scorers" / "sample_local"
+    local_scorer_dir.mkdir(parents=True, exist_ok=True)
+    scorer_raw = yaml.safe_load((repo / "scorers" / "local_exact" / "scorer.yaml").read_text())
+    scorer_raw["id"] = "sample_local"
+    scorer_raw["container"]["image_name"] = "scorer-sample-local"
+    (local_scorer_dir / "scorer.yaml").write_text(yaml.safe_dump(scorer_raw, sort_keys=False))
+
     expected_digest = "sha256:" + ("a" * 64)
+    scorer_digest = "sha256:" + ("b" * 64)
     client = FakeCloudClient(
-        digests={"ghcr.io/example/ai-advanced-ocr/model-fake-ocr:v2": expected_digest}
+        digests={
+            "ghcr.io/example/ai-advanced-ocr:model-fake-ocr-v2": expected_digest,
+            "ghcr.io/example/ai-advanced-ocr:scorer-local-exact-v2": scorer_digest,
+        }
     )
 
     rc = run_stage("lock-images", {"repo_root": repo, "client": client, "tag": "v2"})
     assert rc == 0
     locked = load_images_lock(repo / "images.lock.yaml")
     assert locked.models["fake_ocr"].digest == expected_digest
-    assert locked.models["fake_ocr"].tag == "v2"
-    assert locked.scorers["local_exact"].tag == "v2"
+    assert locked.models["fake_ocr"].tag == "model-fake-ocr-v2"
+    assert locked.models["fake_ocr"].full_ref(locked.registry) == (
+        f"ghcr.io/example/ai-advanced-ocr@{expected_digest}"
+    )
+    assert "gpu_ocr" in locked.models
+    assert "disabled_ocr" not in locked.models
+    assert "local_only_ocr" not in locked.models
+    assert locked.scorers["local_exact"].tag == "scorer-local-exact-v2"
+    assert locked.scorers["local_exact"].digest == scorer_digest
+    assert "sample_local" not in locked.scorers

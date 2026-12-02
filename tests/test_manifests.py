@@ -42,6 +42,12 @@ def test_load_fixture_manifests() -> None:
     lock = load_images_lock(FIXTURE_ROOT / "images.lock.yaml")
     assert lock.model_digest("fake_ocr").startswith("sha256:")
     assert lock.scorer_digest("local_exact").startswith("sha256:")
+    assert lock.models["fake_ocr"].full_ref(lock.registry) == (
+        f"ghcr.io/example/ai-advanced-ocr@{lock.model_digest('fake_ocr')}"
+    )
+    assert lock.scorers["local_exact"].full_ref("ghcr.io/example/ai-advanced-ocr/") == (
+        f"ghcr.io/example/ai-advanced-ocr@{lock.scorer_digest('local_exact')}"
+    )
 
 
 def test_model_manifest_rejects_id_dir_mismatch(tmp_path: Path) -> None:

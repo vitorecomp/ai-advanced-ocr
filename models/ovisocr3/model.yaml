@@ -1,0 +1,69 @@
+schema_version: 1
+id: ovisocr3
+name: OvisOCR3 (0.8B)
+kind: ocr_vlm
+wave: 1
+first_four: false
+enabled: false
+model_version: "3.0"
+adapter: "adapter:OvisOCR3Adapter"
+license:
+  spdx: Apache-2.0
+  name: Apache License 2.0
+  commercial_use: "yes"
+  url: https://huggingface.co/ATH-MaaS/OvisOCR3/blob/main/LICENSE
+  notes: Weights and vllm package are Apache-2.0.
+weights:
+  - id: ovisocr3
+    source: huggingface
+    repo: ATH-MaaS/OvisOCR3
+    revision: 5b252386ba615bd464a5a26597560eaba87dae5c
+    gated: false
+    size_gb: 1.7
+    baked_in: false
+container:
+  image_name: model-ovisocr3
+  context_dir: models/ovisocr3
+hardware:
+  supported_shapes:
+    - l4
+    - rtxpro6000
+  accuracy_shape: l4
+  gpu_mem_min_gb: 4.0
+serving:
+  engine: vllm-engine
+  precision: bf16
+  accuracy_pages_in_flight: 8
+  max_pages_in_flight: 32
+  max_tokens: 16384
+  temperature: 0.0
+  enable_thinking: false
+  prompt: null
+  image_settings:
+    min_pixels: 200704
+    max_pixels: 8294400
+  env: {}
+  extra_args:
+    - --tensor-parallel-size
+    - "1"
+    - --gpu-memory-utilization
+    - "0.8"
+    - --gdn-prefill-backend
+    - triton
+capabilities:
+  output_formats:
+    - markdown
+    - json
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: "yes"
+  forms: "yes"
+  evidence_urls:
+    - https://huggingface.co/ATH-MaaS/OvisOCR3
+    - https://github.com/opendatalab/OmniDocBench
+published_scores:
+  - dataset: OmniDocBench
+    version: v1.6_full
+    metric: overall
+    value: 96.69
+    url: https://github.com/opendatalab/OmniDocBench

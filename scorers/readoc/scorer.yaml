@@ -1,0 +1,32 @@
+schema_version: 1
+id: readoc
+name: READoc Official Hierarchy Scorer
+version: "0.1"
+upstream:
+  repo_url: https://github.com/icip-cas/READoc
+  commit: afa047715184ac319046ce0230a6109cd270e6fc
+container:
+  image_name: scorer-readoc
+  context_dir: scorers/readoc
+command:
+  - python
+  - /opt/readoc/score_entrypoint.py
+  - --predictions-dir
+  - "{predictions_dir}"
+  - --ground-truth-dir
+  - "{ground_truth_dir}"
+  - --manifest
+  - "{manifest}"
+  - --output-json
+  - "{output_json}"
+metrics_schema:
+  overall_key: overall
+  higher_is_better: true
+  submetrics:
+    - head_teds
+    - head_eds
+    - text_eds
+    - text_f1
+    - table_teds
+    - seg_kt
+    - word_kt

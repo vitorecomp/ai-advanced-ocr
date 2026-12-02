@@ -1,0 +1,47 @@
+schema_version: 1
+id: readoc
+name: READoc (Stratified 130-Doc Sample)
+wave: 1
+kind: public
+enabled: true
+version: "0.1"
+license:
+  spdx: MIT
+  name: MIT (dataset card); underlying arXiv/GitHub PDFs retain original rights
+  allow_output_redistribution: false
+  allow_image_redistribution: false
+  url: https://huggingface.co/datasets/lazyc/READoc
+source:
+  type: huggingface
+  url_or_repo: lazyc/READoc
+  revision: 782bf954e4d9a31ae2bcfe14ff59f1f4b2467592
+  prepare_script: datasets/readoc/prepare.py
+render:
+  dpi: 200
+  format: png
+  color: rgb
+page_count: 1311
+doc_types:
+  - arxiv
+  - github
+hashes:
+  manifest_sha256: 97db64d582c80ca759d9fa0d3be5c9a1e067c00fa8dc4b8b033b00f43cc53b51
+  checksums_file: checksums.sha256
+scorer: readoc
+metrics:
+  headline: overall
+  higher_is_better: true
+  fields:
+    - overall
+    - head_teds
+    - head_eds
+    - text_eds
+    - text_f1
+    - table_teds
+    - seg_kt
+    - word_kt
+feature_mapping:
+  - heading_hierarchy
+  - tables
+  - formulas
+  - reading_order

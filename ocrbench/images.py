@@ -22,8 +22,8 @@ class LockedImage:
     digest: str
 
     def full_ref(self, registry: str) -> str:
-        """Return immutable registry/image_name@digest reference."""
-        return f"{registry.rstrip('/')}/{self.image_name}@{self.digest}"
+        """Return immutable single-package digest reference (<registry>@<digest>)."""
+        return f"{registry.rstrip('/')}@{self.digest}"
 
 
 @dataclass(frozen=True)

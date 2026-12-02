@@ -23,7 +23,7 @@ from ocrbench.cloud.setup import (
     stage_lock_images,
 )
 from ocrbench.constants import DEFAULT_SPENDING_LIMIT_USD
-from ocrbench.errors import ConfigError
+from ocrbench.errors import ConfigError, ValidationError
 from ocrbench.planner import build_plan, format_plan_summary
 from ocrbench.pricing import find_latest_price_file
 from ocrbench.results import load_result, write_result
@@ -38,11 +38,17 @@ def _ensure_archive(
     raw_outputs: dict[str, Any],
     work_dir: Path,
 ) -> tuple[Path, str] | None:
-    archives_dir = work_dir / "archives"
-    name = raw_outputs.get("archive_name") or f"{model_id}__{dataset_id}__{test_key[:12]}.tar.gz"
-    archive_path = archives_dir / str(name)
+    archives_dir = (work_dir / "archives").resolve()
+    name = str(
+        raw_outputs.get("archive_name") or f"{model_id}__{dataset_id}__{test_key[:12]}.tar.gz"
+    )
+    if not name.strip() or "/" in name or "\\" in name or ".." in Path(name).parts:
+        raise ValidationError(f"Unsafe archive_name {name!r}")
+    archive_path = (archives_dir / name).resolve()
+    if not archive_path.is_relative_to(archives_dir):
+        raise ValidationError(f"archive_name escapes archives directory: {name!r}")
     if archive_path.is_file():
-        return archive_path, str(name)
+        return archive_path, name
     outputs_dir = work_dir / "collect" / test_key / "outputs"
     if not outputs_dir.is_dir():
         return None
@@ -120,14 +126,27 @@ def stage_publish(ctx: CloudContext) -> int:
     ]
     if candidate_paths:
         ctx.client.git_add(ctx.repo_root, candidate_paths)
+        rel_candidates = [
+            p.resolve().relative_to(ctx.repo_root.resolve()).as_posix() for p in candidate_paths
+        ]
         status_lines = ctx.client.git_status_porcelain(ctx.repo_root)
-        staged = [line for line in status_lines if not line.startswith("??")]
-        if staged:
+        staged_public = [
+            line
+            for line in status_lines
+            if len(line) >= 3
+            and line[0] not in (" ", "?")
+            and any(
+                line.split()[-1].strip('"') == cp
+                or line.split()[-1].strip('"').startswith(cp + "/")
+                for cp in rel_candidates
+            )
+        ]
+        if staged_public:
             commit_msg = str(
                 ctx.options.get("commit_message")
                 or f"results: publish benchmark results ({release_tag})"
             )
-            sha = ctx.client.git_commit(ctx.repo_root, commit_msg)
+            sha = ctx.client.git_commit(ctx.repo_root, commit_msg, paths=candidate_paths)
             ctx.prompter.info(f"Committed public results/reports at {sha[:8]}.")
             if ctx.options.get("push"):
                 ctx.client.git_push(ctx.repo_root)
@@ -171,16 +190,28 @@ def stage_status(ctx: CloudContext) -> int:
 def stage_down(ctx: CloudContext) -> int:
     """Delete leftover ocrbench-* VMs, clear lock, and optionally destroy Terraform infra."""
     cfg = require_cloud_config(ctx)
-    vms = ctx.client.list_vms(cfg.project_id, name_prefix="ocrbench-")
+    vms = [
+        vm
+        for vm in ctx.client.list_vms(cfg.project_id, name_prefix="ocrbench-")
+        if vm.name.startswith("ocrbench-") and vm.labels.get("workload") == "ocrbench"
+    ]
+    lock_uri = f"gs://{cfg.working_bucket}/locks/active_run.json"
+    has_lock = ctx.client.gs_exists(lock_uri)
+    if (vms or has_lock) and not ctx.assume_yes:
+        if not ctx.prompter.confirm(
+            f"Delete {len(vms)} ocrbench VM(s) and clear active lock in {cfg.project_id}?",
+            default=False,
+        ):
+            ctx.prompter.info("Down cancelled.")
+            return 1
+
     deleted = 0
     for vm in vms:
-        if vm.name.startswith("ocrbench-"):
-            ctx.client.delete_vm(cfg.project_id, vm.zone, vm.name)
-            deleted += 1
+        ctx.client.delete_vm(cfg.project_id, vm.zone, vm.name)
+        deleted += 1
     ctx.prompter.info(f"Deleted {deleted} leftover ocrbench VM(s).")
 
-    lock_uri = f"gs://{cfg.working_bucket}/locks/active_run.json"
-    if ctx.client.gs_exists(lock_uri):
+    if has_lock:
         ctx.client.gs_delete(lock_uri)
 
     if ctx.options.get("destroy_infra"):

@@ -1,0 +1,706 @@
+[
+  {
+    "doc_id": "camara_pec_2024_14_2428346",
+    "filename": "camara_pec_2024_14_2428346.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2410715",
+    "sha256": "6173cb872e16d4cb1b0f4493bd9f1020a6c9206080248229ca41daf316579632",
+    "pages": 10,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_17_2432987",
+    "filename": "camara_pec_2024_17_2432987.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2422264",
+    "sha256": "3798c65b341b04bf53c40c7966a61669d059cb0d7095561eae42788191a1a009",
+    "pages": 10,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_20_2435133",
+    "filename": "camara_pec_2024_20_2435133.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2426567",
+    "sha256": "57e01b239fcb00f896370a0196db306e87fa6e3e9e09f2c730a23d143413de80",
+    "pages": 9,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_21_2436224",
+    "filename": "camara_pec_2024_21_2436224.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2428589",
+    "sha256": "5cd3dd225f4a30149c68844570efb2eb16122a699324962f033df66c7895a9cc",
+    "pages": 12,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_23_2436619",
+    "filename": "camara_pec_2024_23_2436619.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2429603",
+    "sha256": "9ba32f4c747ae9d6b3288f1dae8a32febe3081ad7cce9df2e45bacc7db44eda6",
+    "pages": 8,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_24_2442880",
+    "filename": "camara_pec_2024_24_2442880.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2441800",
+    "sha256": "1d746dfa705d039524e808f5459043f89d94018a8784ac8771156d99ec7eb72e",
+    "pages": 22,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_27_2447265",
+    "filename": "camara_pec_2024_27_2447265.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2450923",
+    "sha256": "1b077df11a90d21f6b0e0ddb0a211510bdc1a3becf031d13d535be5936736a8b",
+    "pages": 12,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_28_2448732",
+    "filename": "camara_pec_2024_28_2448732.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2453821",
+    "sha256": "a202dc56d853fba1509373ff5283f9493e4e62007579563836f6619c13186991",
+    "pages": 8,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_29_2448752",
+    "filename": "camara_pec_2024_29_2448752.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2453859",
+    "sha256": "f65991c5a442dd28e97c333a4313dcebc7183fd5710498aba41dde2dcee4dc07",
+    "pages": 14,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_31_2455515",
+    "filename": "camara_pec_2024_31_2455515.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2470429",
+    "sha256": "24e2f5fc9967a61688ca5b0713afe235c387cbec15647e76a083e4c85193d57e",
+    "pages": 11,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_34_2458742",
+    "filename": "camara_pec_2024_34_2458742.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2478291",
+    "sha256": "10f8da1fb8b514cb3b816bbe67be675518737689f7283a927793d90fd6e149b1",
+    "pages": 9,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_42_2467670",
+    "filename": "camara_pec_2024_42_2467670.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2817889",
+    "sha256": "f6f67df169a12e739f8e9129c83df9d6c698f6300590e27886c0662316fb04a7",
+    "pages": 9,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pec_2024_6_2419252",
+    "filename": "camara_pec_2024_6_2419252.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2391443",
+    "sha256": "492cfed436e7695411be51f6179921e68dccb1f5e891027ff0c0e2c1fa89c07a",
+    "pages": 10,
+    "doc_type": "camara_pec"
+  },
+  {
+    "doc_id": "camara_pl_2024_17_2416863",
+    "filename": "camara_pl_2024_17_2416863.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384108",
+    "sha256": "f51746092a7da8a84ad35b944e784c15585f8879a63dad4ae64976bd7dac6517",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_182_1548579",
+    "filename": "camara_pl_2024_182_1548579.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=1355144",
+    "sha256": "a22ad81653f84d6f687504efe079b7a7197267dbd6dae514b96f3367e7f39944",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_18_2416865",
+    "filename": "camara_pl_2024_18_2416865.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384111",
+    "sha256": "1f36a1305b403f9a674106c6b89a4f537c8401e14467ab6376d304ece700873c",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_19_2416868",
+    "filename": "camara_pl_2024_19_2416868.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384114",
+    "sha256": "0e783fad988e9976d4a86d11d7e2f16b96225597be83e610c04e2d2a6428d061",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_20_2416869",
+    "filename": "camara_pl_2024_20_2416869.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384116",
+    "sha256": "c357417b8c12aa4d60731cb198dab4ddbc76bb5c2fb8ee0971e06ffb4c856426",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_21_2416871",
+    "filename": "camara_pl_2024_21_2416871.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384119",
+    "sha256": "d5cdc685176e2b5219db308a8c2928d1b785e98f6ea87554a4749616afd8f0f8",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_22_2416872",
+    "filename": "camara_pl_2024_22_2416872.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384121",
+    "sha256": "7ded5ae3bfade22ac6b261243d61a943c61e4c9f7f3027c375ca030460b300c0",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_23_2416873",
+    "filename": "camara_pl_2024_23_2416873.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384123",
+    "sha256": "e28dd9068cacd6cf530c87e31fac56dfdf53ae3d98857dd5a666fd383fe8b2f0",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_24_2416874",
+    "filename": "camara_pl_2024_24_2416874.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384125",
+    "sha256": "6e91ca7d71670eae0da81e09d147d5e245c0f2804870f00b1432d5507791a9ec",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_25_2416877",
+    "filename": "camara_pl_2024_25_2416877.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384128",
+    "sha256": "06cc2365caa08408ff1c5a877ed85b39fe05c6c58b5d63af6b98ca6b3ec7014a",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_26_2416879",
+    "filename": "camara_pl_2024_26_2416879.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384132",
+    "sha256": "ff6822b87adf9a30ebd5b7dec889361f2a395ba9c9a8ff3b822f66e21e8cac28",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_27_2416881",
+    "filename": "camara_pl_2024_27_2416881.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384136",
+    "sha256": "c1bb10751e7a843cfb109fbef7c8b582f438231989cb3293593fe4e4c992416c",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_28_2416884",
+    "filename": "camara_pl_2024_28_2416884.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384142",
+    "sha256": "e3666de04d8315e39a331f99776bbb431083cb065173811ac9509baae47d0b99",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_29_2416885",
+    "filename": "camara_pl_2024_29_2416885.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384144",
+    "sha256": "f55f92930c54a09d1260711c07d95b6ac2dd8b2be0d751eebe62c90d1c96a459",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_2_2416804",
+    "filename": "camara_pl_2024_2_2416804.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2382927",
+    "sha256": "901f04f41be02cc6c1ec1e34cee95e92a17aa97b2c1a944e51ddbc456b1969d3",
+    "pages": 5,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_30_2416887",
+    "filename": "camara_pl_2024_30_2416887.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384148",
+    "sha256": "46fb48709e5cf1bfc57787ccc900e5b3b817f404a8f3501c98e80363d952232b",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_31_2416890",
+    "filename": "camara_pl_2024_31_2416890.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384154",
+    "sha256": "5b2ae55e60703be590e2a895dffae7827ba01995de64d1469f62aee56b97176b",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_32_2416893",
+    "filename": "camara_pl_2024_32_2416893.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384159",
+    "sha256": "3bffe2105c5ad13095e79fba45940f69a867ff8bcf06d94cbc3d93b64111a941",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_33_2416894",
+    "filename": "camara_pl_2024_33_2416894.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384162",
+    "sha256": "4c0fdf270b790c911177c4527b40642ea26c836e09dfab35c460d9e8b26b7470",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_34_2416896",
+    "filename": "camara_pl_2024_34_2416896.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384166",
+    "sha256": "554ba54d4d1b479ea98f8b5bed7e373f20d11af09002427d4a60778e8f85f52c",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_35_2416897",
+    "filename": "camara_pl_2024_35_2416897.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384167",
+    "sha256": "0d51e3fad6053b5172a1cc429a52ba01e2ecf91399cbac6125ffcfefc486c575",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_36_2416899",
+    "filename": "camara_pl_2024_36_2416899.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384171",
+    "sha256": "c882ff7b6b57c29f21a71d5d9cd810713aaceec8ff2ede4f00e10a2b377991f6",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_37_2416901",
+    "filename": "camara_pl_2024_37_2416901.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384175",
+    "sha256": "91ceb7f3ac31fd2a6cbc5ea6e7f9270e83a34e425bca53b9fdfd8d9a66da28ce",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_38_2416903",
+    "filename": "camara_pl_2024_38_2416903.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384178",
+    "sha256": "738b944a57794d9f59e03cefbfebc314cc895fe3d37bb2282e5ba5923e6409c8",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_39_2416905",
+    "filename": "camara_pl_2024_39_2416905.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384182",
+    "sha256": "456eacbc89df549324098a8c335d4c17f843b30b095c9e767ed4f83fa88eb230",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_3_2416826",
+    "filename": "camara_pl_2024_3_2416826.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2383303",
+    "sha256": "d3e884c83209cc28356be1952bcd1a560f7d95371ed87e222ccf64cdbabfa918",
+    "pages": 15,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_40_2416906",
+    "filename": "camara_pl_2024_40_2416906.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384183",
+    "sha256": "55444198b949633caaae5e68cb32fa9cdc2ad0e02052f2af0efdaa10b036ef4d",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_411_380852",
+    "filename": "camara_pl_2024_411_380852.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=531477",
+    "sha256": "6b749381a25b2d61f37a2c69f2f2b27ae19b426611052147e505adb3d0a974a2",
+    "pages": 6,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_41_2416907",
+    "filename": "camara_pl_2024_41_2416907.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384185",
+    "sha256": "dc1ca2dd60f10c6bd5e420f45b29a6d0fb85367836e7af103ae45d3b6450903a",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_429_582036",
+    "filename": "camara_pl_2024_429_582036.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=1103080",
+    "sha256": "745e540f9bf709d435e5b7d4446168d89d9aa0d0d146bbcd636b5d9ae4ff2ddd",
+    "pages": 11,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_42_2416908",
+    "filename": "camara_pl_2024_42_2416908.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384187",
+    "sha256": "f3b6ee11e5aba9d4a404ad8b885a11b84823916dbc38e560e1036b0e4d3c7ddf",
+    "pages": 6,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_43_2416909",
+    "filename": "camara_pl_2024_43_2416909.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384189",
+    "sha256": "e25b90f355927aa3d41286fc3effb61a5ee732f3ad754aac566de57377dbf95e",
+    "pages": 1,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_44_2416910",
+    "filename": "camara_pl_2024_44_2416910.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384190",
+    "sha256": "38747982ab147574a27439a2b70523fa9824bb9a13f5af4f3fbc2856c4c492c7",
+    "pages": 5,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_45_2416914",
+    "filename": "camara_pl_2024_45_2416914.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384195",
+    "sha256": "0865958ab747eaf9618fc8ad3f01385f9df12eea926fa96bb173d552d20782bf",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_46_2416919",
+    "filename": "camara_pl_2024_46_2416919.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384203",
+    "sha256": "9f682167b9d43fbd3e2d5e320f416f2ddecbba877dcf22ba57639910a946810a",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_47_2416920",
+    "filename": "camara_pl_2024_47_2416920.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384205",
+    "sha256": "376c51d64f77d0cc5beb67bed9f486b65a64d31b58a2a67cfc654e2d16416d32",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_48_2416921",
+    "filename": "camara_pl_2024_48_2416921.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384207",
+    "sha256": "fed1b25f84217dcf0d08332fdad093f61a133e194f8b592634582e7a9e3ba7c8",
+    "pages": 1,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_49_2416923",
+    "filename": "camara_pl_2024_49_2416923.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384210",
+    "sha256": "57644f2d2244d7c0ee94e35d5c4f4605414b0d5198743df59f59950654b96181",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_4_2416830",
+    "filename": "camara_pl_2024_4_2416830.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2383319",
+    "sha256": "fdb9bff30cc3d95cf440518e550c5cad4afd4504edd214533364026a979c48d6",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_50_2416925",
+    "filename": "camara_pl_2024_50_2416925.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384212",
+    "sha256": "194180af7a77da572aa3b231dc57b095c03c7f96c1fa0c6377862d9fff3a6eb0",
+    "pages": 6,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_51_2416929",
+    "filename": "camara_pl_2024_51_2416929.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384216",
+    "sha256": "3b4d70ca77a550494d8f1246145245dc3e79d02e461a2f783206356b9f19f6a2",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_52_2416937",
+    "filename": "camara_pl_2024_52_2416937.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384226",
+    "sha256": "71fbd4ded2229a3ab39ad1bfb500d4c2a46ef2fe54f2e4762f6d5e68035c102b",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_53_2416939",
+    "filename": "camara_pl_2024_53_2416939.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384229",
+    "sha256": "e41e47151bbdedac8aa556d8a7da5138a1ec6efd02b66e38a150193941a9e182",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_54_2416941",
+    "filename": "camara_pl_2024_54_2416941.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384232",
+    "sha256": "ce562b4485794795e8e6b24a05d0a7fc8ca94bdec045fc83911bd8f2a6657e63",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_55_2416944",
+    "filename": "camara_pl_2024_55_2416944.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384237",
+    "sha256": "1ae30d0b0220fed054d80ec1d7bc5db59924b553afd73d0c228c050c38c308b5",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_56_2416945",
+    "filename": "camara_pl_2024_56_2416945.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384238",
+    "sha256": "7497f2b6db85e8a5c94863cdeb20e4b54a097e5c9954fa40290d58c39163d171",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_57_2416947",
+    "filename": "camara_pl_2024_57_2416947.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384240",
+    "sha256": "4d0972b442f501cdddd88cb3f00170275668d9d92b1d7583b7f3a8baf56cd054",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_59_2416955",
+    "filename": "camara_pl_2024_59_2416955.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384253",
+    "sha256": "dde8cf19d0eb08cef32cfbdce4723abccc0a4055c98f3e2e90f6ed92c82f38a9",
+    "pages": 5,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_60_2416959",
+    "filename": "camara_pl_2024_60_2416959.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384261",
+    "sha256": "4acc2ea992d0df1b715d38798ebfb7c43f4b838db7bdbdf35a29c4ffa0940345",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_61_2416965",
+    "filename": "camara_pl_2024_61_2416965.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384270",
+    "sha256": "c3078b82e843a40de2beffebbcfb5e7e0cc5e188350c5057d45461dbaf3e007f",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_62_2416975",
+    "filename": "camara_pl_2024_62_2416975.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384287",
+    "sha256": "b1885e575a08782f3d0e929c483608695263cccb90228a786c035842fe8f23c1",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_63_2416987",
+    "filename": "camara_pl_2024_63_2416987.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384305",
+    "sha256": "9bfc5ad8ac003dd960881abdc99f5d75a51e3ab9ef6bdce85d8e313b4fc48505",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_64_2416990",
+    "filename": "camara_pl_2024_64_2416990.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384309",
+    "sha256": "4ecc19c964fd55aebca1b7e321b74a3cf0770f7797bb754b83a9060612f97ac6",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_65_2416993",
+    "filename": "camara_pl_2024_65_2416993.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384314",
+    "sha256": "b1bfaab9147b9ad33f7df0baea53ca4dfe82eb029861910b377fb8d72f5e1d0a",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_66_2416994",
+    "filename": "camara_pl_2024_66_2416994.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384315",
+    "sha256": "e1d25a6ca7cbdaf681b9d1d99e209871362bfe0fd3bf23f176882d843e90893b",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_67_2416999",
+    "filename": "camara_pl_2024_67_2416999.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384324",
+    "sha256": "1c2d56d51252ed1eb9eab7912411e56fc37b66ef0449bff94d61c73932ed0896",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_68_2417008",
+    "filename": "camara_pl_2024_68_2417008.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384335",
+    "sha256": "2b7507722241536fa125e5f97a9c6584b08d34c5b0cf0e26d3dcd51e9ba5a443",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_69_2417009",
+    "filename": "camara_pl_2024_69_2417009.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384337",
+    "sha256": "0fd6aeab532e30099ad0bb6daca87fd4c7b42d5ecba59f8fe60f458d5035e0e3",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_70_2417011",
+    "filename": "camara_pl_2024_70_2417011.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384341",
+    "sha256": "50ca5eb3b90adc9b3a7b0d5647b25db1ee0bc3c4fe2228b45e49163a8e3619e2",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_71_2417012",
+    "filename": "camara_pl_2024_71_2417012.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384342",
+    "sha256": "3f6ea0805b8901534195ba92443d03075a36e2e606ac11879a26386453f7acbc",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_72_2417013",
+    "filename": "camara_pl_2024_72_2417013.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384343",
+    "sha256": "e5f4d904f2f4326907e624fbf5fef7fec9c1ae97e9d6781f2f7d40b35da9014c",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_73_2417014",
+    "filename": "camara_pl_2024_73_2417014.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384344",
+    "sha256": "b7f6be9a9e4f8e29d4f3c670ec7e12f0f2338ea1ac4a91d71dd85cf1b2a2b9e7",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_74_2417015",
+    "filename": "camara_pl_2024_74_2417015.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384346",
+    "sha256": "17cf05c7e2c837b20789c19db880ace39cf20ccd91eef28bddec8bd7c784355b",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_75_2417016",
+    "filename": "camara_pl_2024_75_2417016.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384347",
+    "sha256": "465f64d26dc40ae5e6793227d4236df93c70ac6507ddaaaeb1321cdc03990abb",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_76_2417017",
+    "filename": "camara_pl_2024_76_2417017.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384348",
+    "sha256": "7dad5d4b237e355013ecd583ac90ab34938ec867f978587883061db8f07fc63f",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_77_2417018",
+    "filename": "camara_pl_2024_77_2417018.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384349",
+    "sha256": "562c72a91e0237be63c6606f140fafca35128b655d9d49219bfacc64cb52a9de",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_78_2417019",
+    "filename": "camara_pl_2024_78_2417019.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384350",
+    "sha256": "42317750fd5daf5269d4f819f006e1dea9f1f270cb1cd61c50c6088c2bbd7c78",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_79_2417020",
+    "filename": "camara_pl_2024_79_2417020.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384351",
+    "sha256": "0fdcc834a146b582c0e4e6089d54272d863de072e82ab179e12426f0e2c0ec9b",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_80_2417022",
+    "filename": "camara_pl_2024_80_2417022.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384353",
+    "sha256": "41c3e770abea929b2d81d43736bde4cb0bf1ad440a95fee59055490fade4808e",
+    "pages": 4,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_81_2417025",
+    "filename": "camara_pl_2024_81_2417025.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384359",
+    "sha256": "2174dc5a1f81a376516388e9c1834280a4379caa3e8f4b8b29af6c1031edac59",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_82_2417026",
+    "filename": "camara_pl_2024_82_2417026.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384361",
+    "sha256": "c5605c85f04c72e245e12ff0ab27875e37a9ce412cb88e3f4b57631f3880cf5b",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_83_2417028",
+    "filename": "camara_pl_2024_83_2417028.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384379",
+    "sha256": "698898f20c298c1da8715e206ef22a8b5b3670cf96c38bbc2ddaefc91ec9b806",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_84_2417036",
+    "filename": "camara_pl_2024_84_2417036.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384411",
+    "sha256": "aa5b301e791b83661a824728aba012090db9ef831e018742a09dc6b61f4d4c80",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_85_2417038",
+    "filename": "camara_pl_2024_85_2417038.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384414",
+    "sha256": "361e4b67e0100085ce4dfd4e162836e117ccf49a0b0f486f0bae20bb82aead0c",
+    "pages": 2,
+    "doc_type": "camara_pl"
+  },
+  {
+    "doc_id": "camara_pl_2024_86_2417039",
+    "filename": "camara_pl_2024_86_2417039.pdf",
+    "url": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2384415",
+    "sha256": "ecddf3646170edf2e7c1ac0aca3516a39d2a132d7ad2b49f0b66ee319b230fdf",
+    "pages": 3,
+    "doc_type": "camara_pl"
+  }
+]

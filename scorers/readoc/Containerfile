@@ -1,0 +1,26 @@
+FROM python:3.11-slim-bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV NLTK_DATA=/opt/nltk_data
+ARG READOC_COMMIT=afa047715184ac319046ce0230a6109cd270e6fc
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    git \
+    pandoc \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/readoc
+RUN git clone https://github.com/icip-cas/READoc.git /opt/readoc \
+    && git checkout "${READOC_COMMIT}" \
+    && grep -vx 'PIL' /opt/readoc/requirements.txt > /tmp/reqs.txt \
+    && pip install --no-cache-dir -r /tmp/reqs.txt Pillow fire \
+    && rm -f /tmp/reqs.txt \
+    && mkdir -p "${NLTK_DATA}" \
+    && python -c "import nltk; nltk.download('wordnet', download_dir='/opt/nltk_data', quiet=True); nltk.download('omw-1.4', download_dir='/opt/nltk_data', quiet=True)" \
+    && chmod -R a+rwX "${NLTK_DATA}"
+
+COPY score_entrypoint.py /opt/readoc/score_entrypoint.py
+RUN chmod -R a+rX /opt/readoc
+
+ENTRYPOINT ["python", "/opt/readoc/score_entrypoint.py"]

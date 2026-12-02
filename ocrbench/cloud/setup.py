@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -108,9 +109,13 @@ def stage_init(ctx: CloudContext) -> int:
     default_zone = cfg.zone if cfg.zone.startswith(region) else f"{region}-b"
     zone = ctx.prompter.ask_text("GCP zone", default=default_zone).strip()
     default_work = cfg.working_bucket or f"{project_id}-ocrbench-work-{region}"
-    working_bucket = ctx.prompter.ask_text("Working GCS bucket", default=default_work).strip()
+    working_bucket = _validate_bucket_name(
+        ctx.prompter.ask_text("Working GCS bucket", default=default_work), "working_bucket"
+    )
     default_state = cfg.state_bucket or f"{project_id}-ocrbench-tfstate"
-    state_bucket = ctx.prompter.ask_text("Terraform state bucket", default=default_state).strip()
+    state_bucket = _validate_bucket_name(
+        ctx.prompter.ask_text("Terraform state bucket", default=default_state), "state_bucket"
+    )
 
     updated = LocalConfig(
         project_id=project_id,
@@ -129,14 +134,41 @@ def stage_init(ctx: CloudContext) -> int:
     return 0
 
 
+_BUCKET_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$")
+
+
+def _validate_bucket_name(bucket_name: str, label: str) -> str:
+    cleaned = bucket_name.strip()
+    if (
+        not cleaned
+        or cleaned.startswith("gs://")
+        or "/" in cleaned
+        or any(ch.isspace() for ch in cleaned)
+        or not _BUCKET_NAME_RE.match(cleaned)
+    ):
+        raise ConfigError(
+            f"Invalid {label} {bucket_name!r}: must be a bare GCS bucket name "
+            "(3-63 lowercase letters, digits, '.', '_', '-', no 'gs://' or slashes)."
+        )
+    return cleaned
+
+
 def stage_infra(ctx: CloudContext) -> int:
     """Create Terraform state bucket if missing, plan, confirm, and apply infra/."""
     cfg = require_cloud_config(ctx)
+    _validate_bucket_name(cfg.state_bucket, "state_bucket")
+    _validate_bucket_name(cfg.working_bucket, "working_bucket")
     infra_dir = ctx.infra_dir
     if not infra_dir.is_dir() or not list(infra_dir.glob("*.tf")):
         raise ConfigError(f"No Terraform files found in {infra_dir}")
 
     if not ctx.client.bucket_exists(cfg.state_bucket, cfg.project_id):
+        if not ctx.assume_yes and not ctx.prompter.confirm(
+            f"Create Terraform state bucket gs://{cfg.state_bucket} in {cfg.region}?",
+            default=False,
+        ):
+            ctx.prompter.info("State bucket creation cancelled.")
+            return 1
         ctx.prompter.info(f"Creating Terraform state bucket gs://{cfg.state_bucket}...")
         ctx.client.create_bucket(cfg.state_bucket, cfg.project_id, cfg.region)
 
@@ -168,6 +200,24 @@ def stage_infra(ctx: CloudContext) -> int:
     return 0
 
 
+def _has_containerfile(manifest_path: Path | None) -> bool:
+    return manifest_path is None or (manifest_path.parent / "Containerfile").is_file()
+
+
+def _resolve_pkg_image(
+    ctx: CloudContext,
+    *,
+    runtime: str,
+    registry: str,
+    image_name: str,
+    tag: str,
+) -> LockedImage:
+    pkg_tag = f"{image_name}-{tag}"
+    full_ref = f"{registry.rstrip('/')}:{pkg_tag}"
+    digest = ctx.client.resolve_image_digest(runtime, full_ref)
+    return LockedImage(image_name=image_name, tag=pkg_tag, digest=digest)
+
+
 def stage_lock_images(ctx: CloudContext) -> int:
     """Resolve container image digests into images.lock.yaml."""
     opts = ctx.options
@@ -186,27 +236,39 @@ def stage_lock_images(ctx: CloudContext) -> int:
         Path(opts["scorers_dir"]) if opts.get("scorers_dir") else ctx.repo_root / "scorers"
     )
 
-    locked_models: dict[str, LockedImage] = dict(existing.models) if existing else {}
-    for model_id, model in sorted(load_all_models(models_dir, include_disabled=True).items()):
-        img_name = str(model.container["image_name"])
-        full_ref = f"{registry.rstrip('/')}/{img_name}:{tag}"
-        digest = ctx.client.resolve_image_digest(runtime, full_ref)
-        locked_models[model_id] = LockedImage(image_name=img_name, tag=tag, digest=digest)
+    locked_models: dict[str, LockedImage] = {}
+    for model_id, model in sorted(load_all_models(models_dir, include_disabled=False).items()):
+        if not _has_containerfile(model.path):
+            continue
+        locked_models[model_id] = _resolve_pkg_image(
+            ctx,
+            runtime=runtime,
+            registry=registry,
+            image_name=str(model.container["image_name"]),
+            tag=tag,
+        )
 
-    locked_scorers: dict[str, LockedImage] = dict(existing.scorers) if existing else {}
+    locked_scorers: dict[str, LockedImage] = {}
     for scorer_id, scorer in sorted(load_all_scorers(scorers_dir).items()):
-        img_name = str(scorer.container["image_name"])
-        full_ref = f"{registry.rstrip('/')}/{img_name}:{tag}"
-        digest = ctx.client.resolve_image_digest(runtime, full_ref)
-        locked_scorers[scorer_id] = LockedImage(image_name=img_name, tag=tag, digest=digest)
+        if not _has_containerfile(scorer.path):
+            continue
+        locked_scorers[scorer_id] = _resolve_pkg_image(
+            ctx,
+            runtime=runtime,
+            registry=registry,
+            image_name=str(scorer.container["image_name"]),
+            tag=tag,
+        )
 
     locked_prepare: dict[str, LockedImage] = {}
     if existing:
         for prep_id, prep_entry in sorted(existing.prepare.items()):
-            full_ref = f"{registry.rstrip('/')}/{prep_entry.image_name}:{tag}"
-            digest = ctx.client.resolve_image_digest(runtime, full_ref)
-            locked_prepare[prep_id] = LockedImage(
-                image_name=prep_entry.image_name, tag=tag, digest=digest
+            locked_prepare[prep_id] = _resolve_pkg_image(
+                ctx,
+                runtime=runtime,
+                registry=registry,
+                image_name=prep_entry.image_name,
+                tag=tag,
             )
 
     updated = ImagesLock(

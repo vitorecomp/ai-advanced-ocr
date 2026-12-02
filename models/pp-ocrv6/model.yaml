@@ -1,0 +1,63 @@
+schema_version: 1
+id: pp-ocrv6
+name: PP-OCRv6 (medium, PaddleOCR 3.7.0)
+kind: cpu_classic
+wave: 1
+first_four: false
+enabled: false
+model_version: "3.7.0"
+adapter: "adapter:PPOCRv6Adapter"
+license:
+  spdx: Apache-2.0
+  name: Apache License 2.0
+  commercial_use: "yes"
+  url: https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE
+  notes: PP-OCRv6 weights and paddleocr/paddlepaddle packages are Apache-2.0.
+weights:
+  - id: pp_ocrv6_medium_det
+    source: huggingface
+    repo: PaddlePaddle/PP-OCRv6_medium_det
+    revision: 8e0f56fb2ef86b461d99cfc7ac5c137738985f61
+    gated: false
+    size_gb: 0.06
+    baked_in: true
+  - id: pp_ocrv6_medium_rec
+    source: huggingface
+    repo: PaddlePaddle/PP-OCRv6_medium_rec
+    revision: e5a92bcbc5cc1b494628e458d267778f0704fd7c
+    gated: false
+    size_gb: 0.07
+    baked_in: true
+container:
+  image_name: model-pp-ocrv6
+  context_dir: models/pp-ocrv6
+hardware:
+  supported_shapes:
+    - cpu16
+  accuracy_shape: cpu16
+  gpu_mem_min_gb: 0.0
+serving:
+  engine: paddleocr-cpu
+  precision: fp32
+  accuracy_pages_in_flight: 1
+  max_pages_in_flight: 16
+  prompt: null
+  image_settings:
+    use_doc_orientation_classify: false
+    use_doc_unwarping: false
+    use_textline_orientation: false
+  env:
+    PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK: "True"
+  extra_args: []
+capabilities:
+  output_formats:
+    - markdown
+    - json
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: "no"
+  forms: partial
+  evidence_urls:
+    - https://github.com/PaddlePaddle/PaddleOCR/releases/tag/v3.7.0
+    - https://github.com/PaddlePaddle/PaddleOCR/blob/v3.7.0/docs/version3.x/pipeline_usage/OCR.en.md
+published_scores: []

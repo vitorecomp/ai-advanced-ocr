@@ -1,0 +1,62 @@
+schema_version: 1
+id: chandra-2
+name: Chandra 2 (chandra-ocr-2)
+kind: ocr_vlm
+wave: 1
+first_four: false
+enabled: false
+model_version: "0.3.0"
+adapter: "adapter:Chandra2Adapter"
+license:
+  spdx: Apache-2.0
+  name: Apache-2.0 code / Modified AI Pubs Open RAIL-M weights
+  commercial_use: restricted
+  url: https://huggingface.co/datalab-to/chandra-ocr-2/blob/main/LICENSE
+  notes: chandra-ocr/vllm are Apache-2.0; weights restricted >$2M rev/funding and competing API.
+weights:
+  - id: chandra_ocr_2
+    source: huggingface
+    repo: datalab-to/chandra-ocr-2
+    revision: af93b47dba1b47b6640c86ccf487ed2260ab9a09
+    gated: false
+    size_gb: 10.6
+    baked_in: false
+container:
+  image_name: model-chandra-2
+  context_dir: models/chandra-2
+hardware:
+  supported_shapes:
+    - l4
+    - rtxpro6000
+  accuracy_shape: l4
+  gpu_mem_min_gb: 14.0
+serving:
+  engine: vllm-serve
+  precision: bf16
+  accuracy_pages_in_flight: 4
+  max_pages_in_flight: 16
+  prompt_type: ocr_layout
+  prompt: null
+  image_settings: {}
+  env: {}
+  extra_args:
+    - --tensor-parallel-size
+    - "1"
+capabilities:
+  output_formats:
+    - markdown
+    - html
+    - chunks
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: "yes"
+  forms: "yes"
+  evidence_urls:
+    - https://huggingface.co/datalab-to/chandra-ocr-2
+    - https://github.com/datalab-to/chandra/releases/tag/v0.3.0
+published_scores:
+  - dataset: olmOCR-bench
+    version: current
+    metric: overall
+    value: 85.8
+    url: https://huggingface.co/datalab-to/chandra-ocr-2

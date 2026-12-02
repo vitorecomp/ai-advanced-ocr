@@ -1,0 +1,31 @@
+schema_version: 1
+id: bressay
+name: BRESSAY Handwritten Portuguese Scorer
+version: "1.0.0"
+upstream:
+  repo_url: https://github.com/vitorecomp/ai-advanced-ocr
+  commit: bressay-cer-wer-v1
+container:
+  image_name: scorer-bressay
+  context_dir: scorers/bressay
+command:
+  - python3
+  - /opt/scorer/score.py
+  - --predictions-dir
+  - "{predictions_dir}"
+  - --ground-truth-dir
+  - "{ground_truth_dir}"
+  - --manifest
+  - "{manifest}"
+  - --output-json
+  - "{output_json}"
+metrics_schema:
+  overall_key: overall
+  higher_is_better: true
+  submetrics:
+    - char_accuracy
+    - word_accuracy
+    - cer
+    - wer
+    - pages_total
+    - pages_nonempty

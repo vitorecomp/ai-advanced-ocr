@@ -41,6 +41,7 @@ COPY ocrbench/runner /app/ocrbench/runner
 COPY models/tesseract/adapter.py /app/adapter.py
 RUN touch /app/ocrbench/__init__.py \
     && printf '#!/bin/sh\nexec python3 -m ocrbench.runner "$@"\n' > /usr/local/bin/ocrbench-runner \
-    && chmod +x /usr/local/bin/ocrbench-runner
+    && chmod -R a+rX /app \
+    && chmod 0755 /usr/local/bin/ocrbench-runner
 
 ENTRYPOINT ["ocrbench-runner"]

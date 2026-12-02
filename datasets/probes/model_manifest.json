@@ -1,0 +1,18 @@
+{
+  "dataset": "probes",
+  "version": "1",
+  "pages": [
+    {
+      "page_id": "probe_bbox",
+      "rel_image_path": "probe_bbox.png"
+    },
+    {
+      "page_id": "probe_chart",
+      "rel_image_path": "probe_chart.png"
+    },
+    {
+      "page_id": "probe_form",
+      "rel_image_path": "probe_form.png"
+    }
+  ]
+}

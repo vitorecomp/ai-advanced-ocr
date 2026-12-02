@@ -159,8 +159,11 @@ class LocalToolsMixin:
                 "git add",
             )
 
-    def git_commit(self, repo_root: Path, message: str) -> str:
-        require_ok(self._runner.run(["git", "commit", "-m", message], cwd=repo_root), "git commit")
+    def git_commit(self, repo_root: Path, message: str, *, paths: list[Path] | None = None) -> str:
+        cmd = ["git", "commit", "-m", message]
+        if paths:
+            cmd.extend(["--", *[str(p) for p in paths]])
+        require_ok(self._runner.run(cmd, cwd=repo_root), "git commit")
         return require_ok(
             self._runner.run(["git", "rev-parse", "HEAD"], cwd=repo_root), "git rev-parse"
         ).strip()

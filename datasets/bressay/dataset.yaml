@@ -1,0 +1,43 @@
+schema_version: 1
+id: bressay
+name: BRESSAY Handwritten Brazilian Portuguese Essays
+wave: 2
+kind: public
+enabled: true
+version: "zenodo_11637681"
+license:
+  spdx: CC-BY-4.0
+  name: CC BY 4.0 (Zenodo record; embedded README notes non-commercial research and teaching)
+  allow_output_redistribution: false
+  allow_image_redistribution: false
+  url: https://zenodo.org/records/11637681
+source:
+  type: zenodo
+  url_or_repo: https://zenodo.org/records/11637681
+  revision: "zenodo_11637681"
+  prepare_script: datasets/bressay/prepare.py
+render:
+  dpi: null
+  format: png
+  color: rgb
+page_count: 1000
+doc_types:
+  - test
+  - training
+  - validation
+hashes:
+  manifest_sha256: 46f0b3e06820baad0404cd5a683d92dd8a8c3a92f56c7edeb9434ba8f205b45f
+  checksums_file: checksums.sha256
+scorer: bressay
+metrics:
+  headline: overall
+  higher_is_better: true
+  fields:
+    - overall
+    - char_accuracy
+    - word_accuracy
+    - cer
+    - wer
+feature_mapping:
+  - handwritten
+  - portuguese

@@ -168,6 +168,7 @@ class CloudClient(Protocol):
         metadata: dict[str, str],
         labels: dict[str, str],
         provisioning: str,
+        metadata_from_file: dict[str, Path] | None = None,
     ) -> VMInstance:
         """Create a Compute Engine VM from an instance template."""
 
@@ -212,7 +213,7 @@ class CloudClient(Protocol):
     def git_add(self, repo_root: Path, paths: list[Path]) -> None:
         """Stage paths with git add."""
 
-    def git_commit(self, repo_root: Path, message: str) -> str:
+    def git_commit(self, repo_root: Path, message: str, *, paths: list[Path] | None = None) -> str:
         """Create a git commit and return the commit hash."""
 
     def git_push(self, repo_root: Path) -> None:

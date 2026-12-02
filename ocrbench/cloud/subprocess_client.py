@@ -6,7 +6,13 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ocrbench.cloud.clients import CommandRunner, LockError, ProvisioningError, VMInstance
+from ocrbench.cloud.clients import (
+    CloudToolError,
+    CommandRunner,
+    LockError,
+    ProvisioningError,
+    VMInstance,
+)
 from ocrbench.cloud.tool_client import LocalToolsMixin, SubprocessCommandRunner, require_ok
 
 
@@ -147,6 +153,11 @@ class SubprocessCloudClient(LocalToolsMixin):
         require_ok(res, f"write {gcs_uri}")
 
     def gs_delete(self, gcs_uri: str) -> None:
+        if not gcs_uri.startswith("gs://") or any(ch in gcs_uri for ch in "*?["):
+            raise CloudToolError(f"Refusing unsafe gs_delete URI: {gcs_uri!r}")
+        parts = gcs_uri[5:].split("/", 1)
+        if len(parts) != 2 or not parts[0].strip() or not parts[1].strip():
+            raise CloudToolError(f"gs_delete requires gs://<bucket>/<object>, got {gcs_uri!r}")
         require_ok(
             self._runner.run(["gcloud", "storage", "rm", gcs_uri, "--quiet"]),
             f"delete {gcs_uri}",
@@ -242,6 +253,7 @@ class SubprocessCloudClient(LocalToolsMixin):
         metadata: dict[str, str],
         labels: dict[str, str],
         provisioning: str,
+        metadata_from_file: dict[str, Path] | None = None,
     ) -> VMInstance:
         cmd = [
             "gcloud",
@@ -258,6 +270,9 @@ class SubprocessCloudClient(LocalToolsMixin):
             cmd.append(f"--request-valid-for-duration={request_valid_for_duration}s")
         if metadata:
             cmd.append("--metadata=" + ",".join(f"{k}={v}" for k, v in sorted(metadata.items())))
+        if metadata_from_file:
+            pairs = ",".join(f"{k}={v}" for k, v in sorted(metadata_from_file.items()))
+            cmd.append(f"--metadata-from-file={pairs}")
         if labels:
             cmd.append("--labels=" + ",".join(f"{k}={v}" for k, v in sorted(labels.items())))
         res = self._runner.run(cmd)
@@ -281,6 +296,8 @@ class SubprocessCloudClient(LocalToolsMixin):
         )
 
     def list_vms(self, project_id: str, *, name_prefix: str = "ocrbench-") -> list[VMInstance]:
+        if not name_prefix or not name_prefix.strip():
+            raise CloudToolError("list_vms requires a non-empty name_prefix")
         res = self._runner.run(
             [
                 "gcloud",
@@ -311,6 +328,11 @@ class SubprocessCloudClient(LocalToolsMixin):
         return vms
 
     def delete_vm(self, project_id: str, zone: str, name: str) -> None:
+        if not project_id.strip() or not zone.strip() or not name.startswith("ocrbench-"):
+            raise CloudToolError(
+                f"Refusing delete_vm for non-ocrbench or empty target: "
+                f"project={project_id!r}, zone={zone!r}, name={name!r}"
+            )
         require_ok(
             self._runner.run(
                 [

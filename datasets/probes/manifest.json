@@ -1,0 +1,30 @@
+{
+  "dataset": "probes",
+  "version": "1",
+  "pages": [
+    {
+      "page_id": "probe_bbox",
+      "rel_image_path": "probe_bbox.png",
+      "doc_id": "probe_bbox_doc",
+      "page_index": 1,
+      "doc_type": "bounding_boxes",
+      "sha256": "7d89018af11ad070918752d9c7e9961a40ff737f7c350dd73a0fd5baa99dbb13"
+    },
+    {
+      "page_id": "probe_chart",
+      "rel_image_path": "probe_chart.png",
+      "doc_id": "probe_chart_doc",
+      "page_index": 1,
+      "doc_type": "figures_charts",
+      "sha256": "264c77a7f8bd0c1a09c4be86ddd3810e74b6b54d333e7c06bdbb3a81f3470f2a"
+    },
+    {
+      "page_id": "probe_form",
+      "rel_image_path": "probe_form.png",
+      "doc_id": "probe_form_doc",
+      "page_index": 1,
+      "doc_type": "forms",
+      "sha256": "85c28267be453b73c1aecfcf7d4e779516ed2bd0728426bbeeceee1c8fe3a496"
+    }
+  ]
+}

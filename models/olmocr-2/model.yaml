@@ -1,0 +1,64 @@
+schema_version: 1
+id: olmocr-2
+name: olmOCR 2 (7B-1025-FP8)
+kind: ocr_vlm
+wave: 1
+first_four: false
+enabled: false
+model_version: 7B-1025-FP8
+adapter: "adapter:OlmOCR2Adapter"
+license:
+  spdx: Apache-2.0
+  name: Apache License 2.0
+  commercial_use: "yes"
+  url: https://huggingface.co/allenai/olmOCR-2-7B-1025-FP8
+  notes: Weights, olmocr==0.4.27, and vllm are Apache-2.0.
+weights:
+  - id: olmocr_2
+    source: huggingface
+    repo: allenai/olmOCR-2-7B-1025-FP8
+    revision: 40bd7202494b8264ee17ada08b401b5aab7a9ce1
+    gated: false
+    size_gb: 10.0
+    baked_in: false
+container:
+  image_name: model-olmocr-2
+  context_dir: models/olmocr-2
+hardware:
+  supported_shapes:
+    - l4
+    - rtxpro6000
+  accuracy_shape: l4
+  gpu_mem_min_gb: 12.0
+serving:
+  engine: vllm-serve
+  precision: fp8
+  accuracy_pages_in_flight: 4
+  max_pages_in_flight: 16
+  max_tokens: 8000
+  temperature: 0.1
+  prompt: null
+  image_settings:
+    target_longest_image_dim: 1288
+  env: {}
+  extra_args:
+    - --tensor-parallel-size
+    - "1"
+    - --max-model-len
+    - "16384"
+capabilities:
+  output_formats:
+    - markdown
+  returns_boxes: false
+  bounding_boxes: "no"
+  figures_charts: "no"
+  forms: partial
+  evidence_urls:
+    - https://huggingface.co/allenai/olmOCR-2-7B-1025-FP8
+    - https://github.com/allenai/olmocr/blob/main/README.md
+published_scores:
+  - dataset: olmOCR-bench
+    version: v0.4.0
+    metric: overall
+    value: 82.4
+    url: https://huggingface.co/allenai/olmOCR-2-7B-1025-FP8

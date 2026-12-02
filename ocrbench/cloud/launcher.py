@@ -26,6 +26,7 @@ from ocrbench.cloud.jobs import (
     pack_batches,
     release_bucket_lock,
     template_ref,
+    vm_metadata_and_labels,
 )
 from ocrbench.constants import DEFAULT_SPENDING_LIMIT_USD, MAX_CRASH_ATTEMPTS, SCHEMA_VERSION
 from ocrbench.planner import PlannedTest, RunPlan, build_plan
@@ -60,11 +61,6 @@ class LaunchSummary:
 
 def _new_run_id() -> str:
     return f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}_{uuid.uuid4().hex[:8]}"
-
-
-def _sanitize_label(val: str) -> str:
-    cleaned = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in val.lower())
-    return cleaned[:63].strip("-_") or "none"
 
 
 def _count_attempts(ctx: CloudContext, bucket: str, test_key: str) -> int:
@@ -118,18 +114,17 @@ def _launch_batch_vm(
 
         tpl = template_ref(templates, shape.id, prov)
         wait_s = shape.flex_start_wait_seconds if prov == "flex_start" else None
-        metadata = {
-            "ocrbench-job-uri": job_uri,
-            "ocrbench-bucket": bucket,
-            "ocrbench-machine-name": machine_name,
-            "ocrbench-zone": zone,
-            "ocrbench-hf-secret": hf_secret,
-        }
-        labels = {
-            "ocrbench-run-id": _sanitize_label(run_id),
-            "ocrbench-shape": _sanitize_label(shape.id),
-            "ocrbench-provisioning": _sanitize_label(prov),
-        }
+        metadata, labels, metadata_from_file = vm_metadata_and_labels(
+            ctx,
+            run_id=run_id,
+            shape_id=shape.id,
+            prov=prov,
+            machine_name=machine_name,
+            zone=zone,
+            bucket=bucket,
+            job_uri=job_uri,
+            hf_secret=hf_secret,
+        )
         try:
             vm = ctx.client.create_vm_from_template(
                 project_id=project_id,
@@ -140,6 +135,7 @@ def _launch_batch_vm(
                 metadata=metadata,
                 labels=labels,
                 provisioning=prov,
+                metadata_from_file=metadata_from_file,
             )
             summary.vms_launched += 1
             if idx > 0 and prov == "spot":

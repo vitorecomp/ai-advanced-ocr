@@ -1,0 +1,9 @@
+FROM python:3.11-slim-bookworm
+
+RUN pip install --no-cache-dir rapidfuzz==3.10.1
+
+WORKDIR /opt/scorer
+COPY score.py /opt/scorer/score.py
+RUN chmod -R a+rX /opt/scorer
+
+ENTRYPOINT ["python3", "/opt/scorer/score.py"]

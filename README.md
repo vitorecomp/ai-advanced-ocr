@@ -1,49 +1,88 @@
-# 🚀 Enterprise Advanced OCR Suite
+# ai-advanced-ocr
 
-An engineering repository dedicated to designing, benchmarking, and deploying cutting-edge Document Intelligence and Optical Character Recognition (OCR) pipelines. 
+Public, reproducible benchmark of open-weights OCR models on Google Cloud machines, measuring **cost per 1,000 pages**, **sustained throughput (pages/s)**, **accuracy on public datasets**, and **verified capabilities**.
 
-This repository focuses on integrating heavy machine learning models (such as **Docling**, **PyTorch**, and **RapidOCR**) across highly scaled **Google Cloud Platform (GCP)** architectures and local processing environments.
+Every page is rendered to an image so all models perform visual OCR under one standardized runner, with immutable container digests, pinned weights, and offline (`--network=none`) evaluation.
+
+<!-- BENCHMARK_HEADLINE_START -->
+## Benchmark Headline
+
+_No cloud benchmark results are published in `results/tests/` yet. Run `./bench run --local` for a local end-to-end sample run or `./bench report` once results are collected._
+<!-- BENCHMARK_HEADLINE_END -->
 
 ---
 
-## 📁 Repository Architecture
+## Quickstart
 
-The project codebase is organized into focused implementation modules under the `models/` directory:
+### 1. Local Setup and Quality Checks
 
+Requires Python `>= 3.11`:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+./bench check
 ```
+
+### 2. Hermetic Local Run (No Cloud / No GPU)
+
+Runs dataset preparation, planning, the deterministic fake OCR model on the 5-page synthetic sample (`datasets/sample/`), scoring, report generation, and static website generation into `.bench_work/local/`:
+
+```bash
+./bench run --local
+./bench run --local   # second run skips already-completed tests (0 executed)
+```
+
+### 3. Cloud Benchmark Pipeline
+
+Each stage can run independently or sequentially via `./bench run` (all commands support `--help`):
+
+```bash
+./bench init          # configure GCP project, region, quota, and HF secret
+./bench infra         # provision Terraform network, bucket, templates, and IAM
+./bench prepare       # prepare datasets, verify SHA-256 manifests, upload images
+./bench plan          # list pending tests and check spending limit
+./bench launch        # start self-deleting Flex-start / Spot VMs
+./bench collect       # harvest outputs, verify run_meta, write results/tests/
+./bench score         # run pinned official scorers offline in containers
+./bench report        # rebuild reports/latest/, README headline table, and _site/
+./bench publish       # upload redistributable archives and commit results
+```
+
+To preview the static site locally after generating a report:
+
+```bash
+./bench report --price-file pricing/gcp/2026-12-02.yaml --serve
+```
+
+---
+
+## Repository Layout
+
+```text
 ai-advanced-ocr/
-├── models/
-│   └── docling/
-│       ├── main.py              # 💻 Local bulk multi-threaded converter
-│       ├── README.md            # Local usage benchmarks & pricing
-│       └── cloud-run/           # ☁️ Enterprise Cloud Run / Eventarc Processor
-│           ├── main.py          # Cloud Functions framework handler
-│           ├── README.md        # Eventarc architectures & shell flags
-│           └── deploy.sh        # Secure deployment automation script
+├── bench                    CLI entry point
+├── ocrbench/                Core planner, identity/cost math, runner, cloud, scoring, report, site
+├── models/<name>/           Model manifests (model.yaml), Containerfiles, and adapters
+├── datasets/<name>/         Dataset manifests, SHA-256 checksums, prepare scripts, speed_set.yaml
+├── scorers/<name>/          Pinned official dataset scorers and Containerfiles
+├── pricing/gcp/             Dated GCP compute, GPU, and boot-disk price snapshots
+├── infra/                   Terraform infrastructure, machine shapes, startup runner, trial script
+├── results/                 Versioned test result JSONs and run ledgers (private/ gitignored)
+├── reports/latest/          Canonical data.json, Markdown report, and SVG charts
+├── site/                    Static GitHub Pages HTML/CSS/JS assets
+├── docs/                    Design contracts, kickoff verification notes, and methodology
+├── tests/                   Hermetic unit and end-to-end tests
+└── .github/workflows/       CI checks, container image builds, and GitHub Pages deploy
 ```
 
 ---
 
-## 🧠 Deep Learning Engines & Modules
+## Documentation
 
-- **[Docling](https://github.com/DS4SD/docling)**: Advanced PDF Document Layout Analysis and Structure Recognition utilizing deep learning components (`TableFormer` grids, object detection boundaries).
-- **PyTorch Compute Engine**: Optimized tensor math backends operating natively on CPU core structures.
-- **RapidOCR**: High-throughput text extractor modules configured to run silently across underlying PyTorch compute backbones.
-
----
-
-## 💡 Key Production Learnings & Best Practices
-
-Through comprehensive load testing and operational alignment, this repository establishes definitive architectural standards for production ML deployments:
-
-1. **Cloud Run Resource Contention**: PyTorch multi-threaded execution loops heavily contend for shared virtual CPUs. Setting `--concurrency 1` completely isolates memory and execution threads per document trigger, accelerating real-world throughput without thread starvation.
-2. **Pre-Loading Remote Model Artifacts**: Embedding ML snapshots inside the base container layers paired with offline mode (`HF_HUB_OFFLINE=1`) ensures rapid cold-starts and uses the local cache downloaded during the docker build, preventing unauthenticated request warnings.
-3. **Absolute Execution Silence**: Explicitly muting low-level hardware compatibility traces (`TORCH_CPP_LOG_LEVEL=ERROR`) and overriding third-party library loggers (`logging.getLogger('rapidocr_torch').setLevel(...)`) prevents severe log stream pollution and controls Cloud Logging costs.
-4. **Data Privacy Hardening**: Using dynamic hash filenames (SHA-256) for runtime storage outputs paired with complete gitignore obfuscation rules permanently protects confidential operational documents from version control exposure.
-
----
-
-## 🧭 Quick Navigation
-
-- 📖 **[Explore the Local Batch Processor Benchmarks](file:///usr/local/google/home/vieiravitor/workspace/opensource-google/ai-advanced-ocr/models/docling/README.md)**
-- 📖 **[Read the Cloud Eventarc OCR Processor Guide](file:///usr/local/google/home/vieiravitor/workspace/opensource-google/ai-advanced-ocr/models/docling/cloud-run/README.md)**
+- [Benchmark Design & Contracts](docs/design.md)
+- [Benchmark Methodology](docs/methodology.md)
+- [Dataset & Scorer Verification](docs/kickoff/datasets.md)
+- [GCP Pricing & Provisioning Verification](docs/kickoff/gcp.md)
+- [Docling Local Batch Processor Guide](models/docling/README.md)
+- [Docling Cloud Eventarc Processor Guide](models/docling/cloud-run/README.md)

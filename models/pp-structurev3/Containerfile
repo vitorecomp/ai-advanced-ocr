@@ -1,0 +1,26 @@
+FROM python:3.12-slim-bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True \
+    HF_HUB_OFFLINE=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 libglib2.0-0 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir \
+    paddleocr==3.7.0 \
+    paddlepaddle==3.3.1 \
+    huggingface-hub
+
+WORKDIR /app
+COPY ocrbench/runner /app/ocrbench/runner
+COPY models/pp-structurev3/adapter.py /app/adapter.py
+RUN touch /app/ocrbench/__init__.py \
+    && printf '#!/bin/sh\nexec python3 -m ocrbench.runner "$@"\n' > /usr/local/bin/ocrbench-runner \
+    && chmod -R a+rX /app \
+    && chmod 0755 /usr/local/bin/ocrbench-runner
+
+ENTRYPOINT ["ocrbench-runner"]

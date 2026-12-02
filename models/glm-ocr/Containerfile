@@ -1,0 +1,26 @@
+FROM vllm/vllm-openai:v0.19.0
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
+RUN python3 -m pip install --no-cache-dir --break-system-packages \
+    "glmocr[selfhosted]==0.1.5" \
+    "transformers>=5.3.0" \
+    huggingface-hub
+
+ARG DOCLAYOUT_REV=e4f489dc536556fc1be02b973ba06756e0d4a2ac
+RUN HF_HUB_OFFLINE=0 python3 -c "\
+from huggingface_hub import snapshot_download; \
+snapshot_download('PaddlePaddle/PP-DocLayoutV3_safetensors', revision='${DOCLAYOUT_REV}', local_dir='/opt/paddlex/PP-DocLayoutV3_safetensors')"
+
+WORKDIR /app
+COPY ocrbench/runner /app/ocrbench/runner
+COPY models/glm-ocr/adapter.py /app/adapter.py
+RUN touch /app/ocrbench/__init__.py \
+    && printf '#!/bin/sh\nexec python3 -m ocrbench.runner "$@"\n' > /usr/local/bin/ocrbench-runner \
+    && chmod -R a+rX /app \
+    && chmod 0755 /usr/local/bin/ocrbench-runner
+
+ENTRYPOINT ["ocrbench-runner"]

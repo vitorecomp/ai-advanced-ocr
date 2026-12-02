@@ -288,7 +288,7 @@ def test_publish_excludes_private_and_non_redistributable_and_push_flag(tmp_path
     priv_dir = add_private_dataset(repo, tmp_path, "internal_docs")
     rest_dir = _write_restricted_dataset(repo)
 
-    client = FakeCloudClient(git_dirty=["M results/tests/accuracy/fake.json"])
+    client = FakeCloudClient(git_dirty=["M  unrelated.txt", "M  results/tests/accuracy/fake.json"])
     pub_key, _ = _upload_test_outputs(
         client,
         bucket="example-work-bucket",
@@ -332,7 +332,24 @@ def test_publish_excludes_private_and_non_redistributable_and_push_flag(tmp_path
     assert uploaded == [f"fake_ocr__sample__{pub_key[:12]}.tar.gz"]
     assert client.git_pushed == 0
     assert len(client.git_commits) == 1
+    assert client.git_commit_paths[0] is not None
     assert not any("private" in p.relative_to(repo).as_posix() for p in client.git_staged)
+    assert not any("unrelated" in str(p) for p in client.git_commit_paths[0])
+
+    # Path traversal in raw_outputs.archive_name is rejected on publish.
+    pub_res_path = (
+        repo / "results" / "tests" / "accuracy" / f"fake_ocr__sample__{pub_key[:12]}.json"
+    )
+    tampered_pub = load_result(pub_res_path)
+    tampered_pub["raw_outputs"]["archive_name"] = "../../etc/passwd"
+    write_result(pub_res_path, tampered_pub)
+    with pytest.raises(ValidationError, match="Unsafe archive_name"):
+        run_stage(
+            "publish",
+            {"repo_root": repo, "client": client, "release_tag": "results-2026-12-02"},
+        )
+    tampered_pub["raw_outputs"]["archive_name"] = f"fake_ocr__sample__{pub_key[:12]}.tar.gz"
+    write_result(pub_res_path, tampered_pub)
 
     rest_res = load_result(
         repo / "results" / "tests" / "accuracy" / f"fake_ocr__restricted_ds__{rest_key[:12]}.json"

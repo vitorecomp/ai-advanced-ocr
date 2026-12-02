@@ -7,8 +7,9 @@ on:
     paths:
       - "models/*/Containerfile"
       - "models/*/adapter.py"
+      - "models/*/model.yaml"
       - "scorers/*/Containerfile"
-      - "scorers/*/score_entrypoint.py"
+      - "scorers/*/score*.py"
       - "ocrbench/runner/**"
       - ".github/workflows/images.yml"
 
@@ -31,9 +32,13 @@ jobs:
           python3 - <<'PY'
           import json, os, pathlib
 
-          def read_image_name(manifest_path: pathlib.Path, fallback: str) -> str:
+          def read_manifest_meta(
+              manifest_path: pathlib.Path, fallback_name: str, check_enabled: bool
+          ) -> tuple[bool, str]:
               if not manifest_path.is_file():
-                  return fallback
+                  return True, fallback_name
+              enabled = True
+              image_name = fallback_name
               in_container = False
               for line in manifest_path.read_text(encoding="utf-8").splitlines():
                   stripped = line.strip()
@@ -41,12 +46,15 @@ jobs:
                       continue
                   if not line[0].isspace():
                       in_container = stripped == "container:"
+                      if check_enabled and stripped.startswith("enabled:"):
+                          val = stripped.split(":", 1)[1].split("#", 1)[0].strip().lower()
+                          enabled = val not in ("false", "no", "0")
                       continue
                   if in_container and stripped.startswith("image_name:"):
                       val = stripped.split(":", 1)[1].split("#", 1)[0].strip().strip("\"'")
                       if val:
-                          return val
-              return fallback
+                          image_name = val
+              return enabled, image_name
 
           entries = []
           for root_dir in ("models", "scorers"):
@@ -58,7 +66,11 @@ jobs:
               for cf in sorted(base.glob("*/Containerfile")):
                   name = cf.parent.name
                   fallback = f"{prefix}-{name.replace('_', '-')}"
-                  image_name = read_image_name(cf.parent / manifest_file, fallback)
+                  enabled, image_name = read_manifest_meta(
+                      cf.parent / manifest_file, fallback, root_dir == "models"
+                  )
+                  if not enabled:
+                      continue
                   ctx = "." if root_dir == "models" else str(cf.parent)
                   entries.append({
                       "containerfile": str(cf),
@@ -98,11 +110,10 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/${{ github.repository }}/${{ matrix.image_name }}
+          images: ghcr.io/${{ github.repository }}
           tags: |
-            type=sha,prefix=sha-
-            type=raw,value=main
-            type=raw,value=latest
+            type=raw,value=${{ matrix.image_name }}-main
+            type=sha,prefix=${{ matrix.image_name }}-sha-
 
       - name: Build and push container image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

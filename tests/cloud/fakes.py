@@ -18,7 +18,7 @@ from ocrbench.cloud.clients import (
     ProvisioningError,
     VMInstance,
 )
-from ocrbench.config import LocalConfig, PrivateDatasetRef, save_local_config
+from ocrbench.config import LocalConfig, PrivateDatasetRef, load_local_config, save_local_config
 from ocrbench.fake import make_synthetic_png, sha256_file
 from ocrbench.manifests import canonical_pages_sha256
 
@@ -89,6 +89,7 @@ class FakeCloudClient:
     git_dirty: list[str] = field(default_factory=list)
     git_staged: list[Path] = field(default_factory=list)
     git_commits: list[str] = field(default_factory=list)
+    git_commit_paths: list[list[Path] | None] = field(default_factory=list)
     git_pushed: int = 0
     tf_init_called: bool = False
     tf_applied: bool = False
@@ -199,6 +200,7 @@ class FakeCloudClient:
         metadata: dict[str, str],
         labels: dict[str, str],
         provisioning: str,
+        metadata_from_file: dict[str, Path] | None = None,
     ) -> VMInstance:
         call = {
             "name": name,
@@ -206,6 +208,7 @@ class FakeCloudClient:
             "source_template": source_template,
             "request_valid_for_duration": request_valid_for_duration,
             "metadata": dict(metadata),
+            "metadata_from_file": dict(metadata_from_file or {}),
             "labels": dict(labels),
             "provisioning": provisioning,
         }
@@ -273,9 +276,10 @@ class FakeCloudClient:
     def git_add(self, repo_root: Path, paths: list[Path]) -> None:
         self.git_staged.extend(paths)
 
-    def git_commit(self, repo_root: Path, message: str) -> str:
+    def git_commit(self, repo_root: Path, message: str, *, paths: list[Path] | None = None) -> str:
         sha = hashlib.sha256(message.encode("utf-8")).hexdigest()[:40]
         self.git_commits.append(message)
+        self.git_commit_paths.append(list(paths) if paths is not None else None)
         return sha
 
     def git_push(self, repo_root: Path) -> None:
@@ -319,6 +323,12 @@ def setup_fake_repo(tmp_path: Path, *, include_gpu_model: bool = False) -> Path:
     shutil.copytree(CORE_FIXTURE / "infra", repo / "infra")
     shutil.copy2(CORE_FIXTURE / "images.lock.yaml", repo / "images.lock.yaml")
     (repo / "infra" / "main.tf").write_text("# fake tf\n", encoding="utf-8")
+    (repo / "infra" / "startup").mkdir(parents=True, exist_ok=True)
+    (repo / "infra" / "startup" / "runner.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+    (repo / "models" / "fake_ocr" / "Containerfile").write_text("FROM scratch\n", encoding="utf-8")
+    (repo / "scorers" / "local_exact" / "Containerfile").write_text(
+        "FROM scratch\n", encoding="utf-8"
+    )
 
     if include_gpu_model:
         gpu_dir = repo / "models" / "gpu_ocr"
@@ -330,6 +340,7 @@ def setup_fake_repo(tmp_path: Path, *, include_gpu_model: bool = False) -> Path:
         model_yaml["hardware"]["supported_shapes"] = ["l4"]
         model_yaml["hardware"]["accuracy_shape"] = "l4"
         (gpu_dir / "model.yaml").write_text(yaml.safe_dump(model_yaml, sort_keys=False))
+        (gpu_dir / "Containerfile").write_text("FROM scratch\n", encoding="utf-8")
         lock = yaml.safe_load((repo / "images.lock.yaml").read_text())
         lock["images"]["models"]["gpu_ocr"] = {
             "image_name": "model-gpu-ocr",
@@ -381,17 +392,7 @@ def add_private_dataset(repo: Path, tmp_path: Path, name: str = "internal_docs")
     }
     manifest_yaml = priv_dir / "dataset.yaml"
     manifest_yaml.write_text(yaml.safe_dump(ds_yaml, sort_keys=False))
-    save_local_config(
-        repo / ".bench.local.yaml",
-        LocalConfig(
-            project_id="example-project",
-            region="us-central1",
-            zone="us-central1-b",
-            working_bucket="example-work-bucket",
-            state_bucket="example-tfstate",
-            private_datasets={
-                name: PrivateDatasetRef(name=name, manifest=str(manifest_yaml)),
-            },
-        ),
-    )
+    cfg = load_local_config(repo / ".bench.local.yaml")
+    cfg.private_datasets[name] = PrivateDatasetRef(name=name, manifest=str(manifest_yaml))
+    save_local_config(repo / ".bench.local.yaml", cfg)
     return priv_dir

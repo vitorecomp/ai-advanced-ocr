@@ -1,0 +1,73 @@
+schema_version: 1
+id: glm-ocr
+name: GLM-OCR (0.9B)
+kind: ocr_vlm
+wave: 1
+first_four: false
+enabled: false
+model_version: "1.0"
+adapter: "adapter:GLMOCRAdapter"
+license:
+  spdx: MIT
+  name: MIT License (PP-DocLayoutV3 and glmocr Apache-2.0)
+  commercial_use: "yes"
+  url: https://huggingface.co/zai-org/GLM-OCR
+  notes: GLM-OCR weights are MIT; PP-DocLayoutV3 and glmocr SDK==0.1.5 are Apache-2.0.
+weights:
+  - id: glm_ocr
+    source: huggingface
+    repo: zai-org/GLM-OCR
+    revision: 2e85a62840ccac27daa451df36c736c4636b8628
+    gated: false
+    size_gb: 2.7
+    baked_in: false
+  - id: pp_doclayout_v3_safetensors
+    source: huggingface
+    repo: PaddlePaddle/PP-DocLayoutV3_safetensors
+    revision: e4f489dc536556fc1be02b973ba06756e0d4a2ac
+    gated: false
+    size_gb: 0.1
+    baked_in: true
+container:
+  image_name: model-glm-ocr
+  context_dir: models/glm-ocr
+hardware:
+  supported_shapes:
+    - l4
+    - rtxpro6000
+  accuracy_shape: l4
+  gpu_mem_min_gb: 6.0
+serving:
+  engine: glmocr-vllm
+  precision: bf16
+  accuracy_pages_in_flight: 4
+  max_pages_in_flight: 32
+  prompt: null
+  image_settings: {}
+  env: {}
+  extra_args:
+    - --speculative-config
+    - '{"method": "mtp", "num_speculative_tokens": 3}'
+capabilities:
+  output_formats:
+    - markdown
+    - json
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: "yes"
+  forms: "yes"
+  evidence_urls:
+    - https://huggingface.co/zai-org/GLM-OCR
+    - https://github.com/zai-org/GLM-OCR
+    - https://github.com/opendatalab/OmniDocBench
+published_scores:
+  - dataset: OmniDocBench
+    version: v1.6_full
+    metric: overall
+    value: 95.22
+    url: https://github.com/opendatalab/OmniDocBench
+  - dataset: OmniDocBench
+    version: v1_5
+    metric: overall
+    value: 94.62
+    url: https://huggingface.co/zai-org/GLM-OCR

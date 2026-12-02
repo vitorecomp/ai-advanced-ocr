@@ -1,0 +1,49 @@
+schema_version: 1
+id: probes
+name: Synthetic Capability Probe Pages
+wave: 1
+kind: probe
+enabled: true
+version: '1'
+license:
+  spdx: CC0-1.0
+  name: Creative Commons Zero v1.0 Universal
+  allow_output_redistribution: true
+  allow_image_redistribution: true
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+source:
+  type: local_generator
+  url_or_repo: datasets/probes/generate.py
+  revision: 1.0.0
+  prepare_script: null
+render:
+  dpi: 150
+  format: png
+  color: rgb
+page_count: 3
+doc_types:
+- bounding_boxes
+- figures_charts
+- forms
+hashes:
+  manifest_sha256: 359384f4ceaf4354055315949b22543d89aa701823328ae9591d36e3b7b35368
+  files:
+    pages/probe_bbox.png: 7d89018af11ad070918752d9c7e9961a40ff737f7c350dd73a0fd5baa99dbb13
+    ground_truth/probe_bbox.md: 8938ed2b6f4e0d4a3d306ad8f081ef4c70580ff74b0bf906691019d24abb14ee
+    pages/probe_chart.png: 264c77a7f8bd0c1a09c4be86ddd3810e74b6b54d333e7c06bdbb3a81f3470f2a
+    ground_truth/probe_chart.md: e12227d928d690409050a43d6d20bca5b9bbc5d73e4d418fc29896d51d914740
+    pages/probe_form.png: 85c28267be453b73c1aecfcf7d4e779516ed2bd0728426bbeeceee1c8fe3a496
+    ground_truth/probe_form.md: 7a8dea32932c6eab846758701487c2660109b4fe3e2bd19f7c29fac884394707
+    ground_truth/probe_gt.json: 4ed03c3128eae551b107adfeb70b93ed589166369eec19ca1b78bbabf259ae9b
+scorer: null
+metrics:
+  headline: checks_passed
+  higher_is_better: true
+  fields:
+  - bounding_boxes
+  - figures_charts
+  - forms
+feature_mapping:
+- bounding_boxes
+- figures_charts
+- forms

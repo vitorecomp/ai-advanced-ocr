@@ -1,0 +1,65 @@
+schema_version: 1
+id: granite-docling-v2-2b
+name: Granite Docling V2 2B
+kind: ocr_vlm
+wave: 1
+first_four: false
+enabled: false
+model_version: "2.0"
+adapter: "adapter:GraniteDoclingV2Adapter"
+license:
+  spdx: Apache-2.0
+  name: Apache License 2.0
+  commercial_use: "yes"
+  url: https://huggingface.co/ibm-granite/granite-docling-v2-2b
+  notes: Weights, vllm, and transformers are Apache-2.0; docling-core is MIT.
+weights:
+  - id: granite_docling_v2_2b
+    source: huggingface
+    repo: ibm-granite/granite-docling-v2-2b
+    revision: 1a542535d21bf6cc423f9b0fa96e94641b65217a
+    gated: false
+    size_gb: 5.4
+    baked_in: false
+container:
+  image_name: model-granite-docling-v2-2b
+  context_dir: models/granite-docling-v2-2b
+hardware:
+  supported_shapes:
+    - l4
+    - rtxpro6000
+  accuracy_shape: l4
+  gpu_mem_min_gb: 6.0
+serving:
+  engine: vllm-serve
+  precision: bf16
+  accuracy_pages_in_flight: 4
+  max_pages_in_flight: 16
+  max_tokens: 16384
+  temperature: 0.0
+  prompt: "<doclang>"
+  image_settings: {}
+  env: {}
+  extra_args:
+    - --model-impl
+    - transformers
+    - --max-model-len
+    - "32768"
+    - --max-num-batched-tokens
+    - "16384"
+    - --limit-mm-per-prompt
+    - '{"image": 1}'
+    - --speculative-config
+    - '{"method": "mtp", "num_speculative_tokens": 3}'
+capabilities:
+  output_formats:
+    - markdown
+    - doctags
+    - json
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: "yes"
+  forms: "yes"
+  evidence_urls:
+    - https://huggingface.co/ibm-granite/granite-docling-v2-2b
+published_scores: []

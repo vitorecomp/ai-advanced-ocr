@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from ocrbench.cloud.clients import LockError
 from ocrbench.cloud.context import CloudContext, RepoAssets
+from ocrbench.errors import ConfigError
 from ocrbench.identity import normalize_model_settings
 from ocrbench.planner import PlannedTest, RunPlan
 from ocrbench.shapes import ShapeSpec
@@ -103,9 +105,8 @@ def build_job_test_entry(
 ) -> dict[str, Any]:
     """Build one test entry inside runs/<run_id>/jobs/<machine_name>.json."""
     model = assets.models[item.model]
-    digest = assets.images_lock.model_digest(model.id)
-    registry = assets.images_lock.registry.rstrip("/")
-    image_ref = f"{registry}/{model.container['image_name']}@{digest}"
+    assets.images_lock.model_digest(model.id)
+    image_ref = assets.images_lock.models[model.id].full_ref(assets.images_lock.registry)
     if item.kind == "accuracy":
         ds = assets.datasets[str(item.identity["dataset"])]
         input_uri = f"gs://{bucket}/datasets/{ds.id}/{ds.manifest_sha256[:12]}"
@@ -164,3 +165,45 @@ def pack_batches(plan: RunPlan, shapes: dict[str, ShapeSpec]) -> list[QueuedBatc
         if cur:
             batches.append(QueuedBatch(shape=shape, tests=cur))
     return batches
+
+
+def sanitize_label(val: str) -> str:
+    """Normalize a string for GCP Compute Engine resource labels."""
+    cleaned = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in val.lower())
+    return cleaned[:63].strip("-_") or "none"
+
+
+def vm_metadata_and_labels(
+    ctx: CloudContext,
+    *,
+    run_id: str,
+    shape_id: str,
+    prov: str,
+    machine_name: str,
+    zone: str,
+    bucket: str,
+    job_uri: str,
+    hf_secret: str,
+) -> tuple[dict[str, str], dict[str, str], dict[str, Path]]:
+    """Build explicit VM metadata, labels, and startup-script file mapping."""
+    startup_script = ctx.infra_dir / "startup" / "runner.sh"
+    if not startup_script.is_file():
+        raise ConfigError(f"Missing VM startup script: {startup_script}")
+    metadata = {
+        "block-project-ssh-keys": "TRUE",
+        "enable-oslogin": "FALSE",
+        "ocrbench-job-uri": job_uri,
+        "ocrbench-bucket": bucket,
+        "ocrbench-machine-name": machine_name,
+        "ocrbench-zone": zone,
+        "ocrbench-hf-secret": hf_secret,
+    }
+    metadata_from_file = {"startup-script": startup_script}
+    labels = {
+        "managed-by": "ocrbench",
+        "workload": "ocrbench",
+        "ocrbench-run-id": sanitize_label(run_id),
+        "ocrbench-shape": sanitize_label(shape_id),
+        "ocrbench-provisioning": sanitize_label(prov),
+    }
+    return metadata, labels, metadata_from_file

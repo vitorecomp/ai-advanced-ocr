@@ -246,11 +246,15 @@ def test_launch_flex_start_to_spot_fallback_and_metadata(tmp_path: Path) -> None
     assert client.create_vm_calls[0]["request_valid_for_duration"] == 300
     assert client.create_vm_calls[1]["request_valid_for_duration"] is None
     assert client.create_vm_calls[1]["source_template"] == "tpl-l4-spot"
-    job = json.loads(
-        client.gs_read_bytes(client.create_vm_calls[1]["metadata"]["ocrbench-job-uri"]).decode(
-            "utf-8"
-        )
+    vm_call = client.create_vm_calls[1]
+    assert vm_call["labels"]["workload"] == "ocrbench"
+    assert vm_call["metadata"]["block-project-ssh-keys"] == "TRUE"
+    assert vm_call["metadata"]["enable-oslogin"] == "FALSE"
+    assert (
+        vm_call["metadata_from_file"]["startup-script"] == repo / "infra" / "startup" / "runner.sh"
     )
+    job = json.loads(client.gs_read_bytes(vm_call["metadata"]["ocrbench-job-uri"]).decode("utf-8"))
+    assert job["tests"][0]["image_ref"] == ("ghcr.io/example/ai-advanced-ocr@sha256:" + ("2" * 64))
     mcfg = job["tests"][0]["model_config"]
     assert mcfg["model_version"] == "0.1.0"
     assert mcfg["returns_boxes"] is False
