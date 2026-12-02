@@ -4,55 +4,96 @@ locals {
       machine_type        = "c4-standard-16"
       boot_disk_type      = "hyperdisk-balanced"
       provisioning_models = ["SPOT"]
+      supported_regions = [
+        "us-central1",
+        "us-east1",
+        "us-east4",
+        "us-west1",
+        "us-west4",
+        "europe-west4",
+        "southamerica-east1",
+      ]
     }
     l4 = {
       machine_type        = "g2-standard-8"
       boot_disk_type      = "pd-balanced"
       provisioning_models = ["FLEX_START", "SPOT"]
+      supported_regions = [
+        "us-central1",
+        "us-east1",
+        "us-east4",
+        "us-west1",
+        "us-west4",
+        "europe-west4",
+      ]
     }
     rtxpro6000 = {
       machine_type        = "g4-standard-48"
       boot_disk_type      = "hyperdisk-balanced"
       provisioning_models = ["FLEX_START", "SPOT"]
+      supported_regions = [
+        "us-central1",
+        "us-east1",
+        "us-east4",
+        "us-west1",
+        "us-west4",
+        "europe-west4",
+        "southamerica-east1",
+      ]
     }
     a100_40gb = {
       machine_type        = "a2-highgpu-1g"
       boot_disk_type      = "pd-balanced"
       provisioning_models = ["FLEX_START", "SPOT"]
+      supported_regions = [
+        "us-central1",
+        "us-east1",
+        "us-west1",
+        "us-west4",
+        "europe-west4",
+      ]
     }
   }
 
-  template_matrix = merge([
-    for shape_id in var.enabled_shapes : {
-      for prov in local.shape_catalog[shape_id].provisioning_models :
-      "${shape_id}_${lower(prov)}" => {
-        shape_id           = shape_id
-        machine_type       = local.shape_catalog[shape_id].machine_type
-        boot_disk_type     = local.shape_catalog[shape_id].boot_disk_type
-        provisioning_model = prov
-        short_prov         = prov == "FLEX_START" ? "flex" : lower(prov)
-        is_hyperdisk       = startswith(local.shape_catalog[shape_id].boot_disk_type, "hyperdisk")
+  template_matrix = merge({}, [
+    for r in local.effective_regions : merge({}, [
+      for shape_id in var.enabled_shapes : {
+        for prov in local.shape_catalog[shape_id].provisioning_models :
+        "${r}__${shape_id}_${prov == "FLEX_START" ? "flex" : lower(prov)}" => {
+          region             = r
+          shape_id           = shape_id
+          machine_type       = local.shape_catalog[shape_id].machine_type
+          boot_disk_type     = local.shape_catalog[shape_id].boot_disk_type
+          provisioning_model = prov
+          short_prov         = prov == "FLEX_START" ? "flex" : lower(prov)
+          is_hyperdisk       = startswith(local.shape_catalog[shape_id].boot_disk_type, "hyperdisk")
+        }
+        if contains(local.shape_catalog[shape_id].supported_regions, r)
       }
-    }
+    ]...)
   ]...)
 }
 
-# One instance template per enabled shape and provisioning model.
+# One regional instance template per supported (region, shape, provisioning_model).
+# Regional templates keep name_prefix <= 33 chars (within Terraform's <= 37-char
+# deterministic suffix rule and Compute Engine's 63-char limit) and bind directly
+# to each region's private subnet.
 # Every template enforces:
 #   - no external IP address (no access_config block),
 #   - Shielded VM with Secure Boot enabled (Ubuntu 24.04 signed NVIDIA open modules),
 #   - hard Compute Engine max_run_duration with instance_termination_action = "DELETE",
 #   - least-privilege runner service account.
-resource "google_compute_instance_template" "runner" {
+resource "google_compute_region_instance_template" "runner" {
   for_each = local.template_matrix
 
   project      = var.project_id
   name_prefix  = "${var.name_prefix}-${replace(each.value.shape_id, "_", "-")}-${each.value.short_prov}-"
-  region       = var.region
+  region       = each.value.region
   machine_type = each.value.machine_type
   tags         = ["${var.name_prefix}-vm"]
 
   labels = merge(var.labels, {
+    ocrbench-region       = each.value.region
     ocrbench-shape        = replace(each.value.shape_id, "_", "-")
     ocrbench-provisioning = lower(replace(each.value.provisioning_model, "_", "-"))
   })
@@ -70,7 +111,7 @@ resource "google_compute_instance_template" "runner" {
   }
 
   network_interface {
-    subnetwork = google_compute_subnetwork.subnet.id
+    subnetwork = google_compute_subnetwork.subnet[each.value.region].id
     nic_type   = "GVNIC"
   }
 

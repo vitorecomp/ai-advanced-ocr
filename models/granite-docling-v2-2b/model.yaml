@@ -4,7 +4,7 @@ name: Granite Docling V2 2B
 kind: ocr_vlm
 wave: 1
 first_four: false
-enabled: false
+enabled: true
 model_version: "2.0"
 adapter: "adapter:GraniteDoclingV2Adapter"
 license:

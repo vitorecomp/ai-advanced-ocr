@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-import tarfile
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -11,19 +11,24 @@ from typing import Any
 from ocrbench.cloud.collector import harvest_bucket_results, stage_collect
 from ocrbench.cloud.context import (
     CloudContext,
+    RepoAssets,
     build_context,
     require_cloud_config,
     resolve_repo_assets,
 )
 from ocrbench.cloud.launcher import stage_launch
+from ocrbench.cloud.payloads import pack_archive, sha256_file
+from ocrbench.cloud.placement import pricing_region
 from ocrbench.cloud.prepare import stage_prepare
 from ocrbench.cloud.setup import (
+    build_tf_vars,
     stage_infra,
     stage_init,
     stage_lock_images,
 )
 from ocrbench.constants import DEFAULT_SPENDING_LIMIT_USD
 from ocrbench.errors import ConfigError, ValidationError
+from ocrbench.manifests import DatasetManifest
 from ocrbench.planner import build_plan, format_plan_summary
 from ocrbench.pricing import find_latest_price_file
 from ocrbench.results import load_result, write_result
@@ -37,7 +42,7 @@ def _ensure_archive(
     dataset_id: str,
     raw_outputs: dict[str, Any],
     work_dir: Path,
-) -> tuple[Path, str] | None:
+) -> tuple[Path, str, str] | None:
     archives_dir = (work_dir / "archives").resolve()
     name = str(
         raw_outputs.get("archive_name") or f"{model_id}__{dataset_id}__{test_key[:12]}.tar.gz"
@@ -48,15 +53,87 @@ def _ensure_archive(
     if not archive_path.is_relative_to(archives_dir):
         raise ValidationError(f"archive_name escapes archives directory: {name!r}")
     if archive_path.is_file():
-        return archive_path, name
+        return archive_path, name, sha256_file(archive_path)
     outputs_dir = work_dir / "collect" / test_key / "outputs"
     if not outputs_dir.is_dir():
         return None
-    archive_path.parent.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(archive_path, "w:gz") as tar:
-        for child in sorted(outputs_dir.rglob("*")):
-            tar.add(child, arcname=child.relative_to(outputs_dir).as_posix(), recursive=False)
-    return archive_path, str(name)
+    archive_sha = pack_archive(outputs_dir, archive_path)
+    return archive_path, str(name), archive_sha
+
+
+def _resolve_dataset_source_url(ds: DatasetManifest) -> str:
+    src = ds.source or {}
+    raw = str(src.get("url_or_repo") or "").strip()
+    src_type = str(src.get("type") or "").strip().lower()
+    if raw.startswith(("http://", "https://")):
+        return raw
+    if src_type == "huggingface" and raw:
+        return f"https://huggingface.co/datasets/{raw.lstrip('/')}"
+    if raw:
+        return raw
+    return str((ds.license or {}).get("url") or "").strip()
+
+
+def _format_publish_release_notes(published_datasets: Mapping[str, DatasetManifest]) -> str:
+    lines = [
+        "Raw page outputs for datasets permitting redistribution.",
+        "",
+        "## Dataset Attribution",
+    ]
+    for ds_id, ds in sorted(published_datasets.items()):
+        lic = ds.license or {}
+        spdx = str(lic.get("spdx") or "").strip()
+        lic_name = str(lic.get("name") or spdx or "Unknown").strip()
+        lic_url = str(lic.get("url") or "").strip()
+        src_url = _resolve_dataset_source_url(ds)
+        lic_part = f"{spdx} ({lic_name})" if spdx and lic_name != spdx else lic_name
+        if lic_url:
+            lic_part = f"{lic_part} ({lic_url})"
+        line = f"- {ds.name} ({ds_id} v{ds.version}) — License: {lic_part}"
+        if src_url:
+            line += f" | Source: {src_url}"
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def _commit_public_results(ctx: CloudContext, assets: RepoAssets, release_tag: str) -> None:
+    candidate_paths = [
+        p
+        for p in (
+            assets.results_dir / "tests",
+            assets.results_dir / "ledgers",
+            ctx.repo_root / "reports",
+            ctx.repo_root / "README.md",
+        )
+        if p.exists()
+    ]
+    if not candidate_paths:
+        return
+    ctx.client.git_add(ctx.repo_root, candidate_paths)
+    rel_candidates = [
+        p.resolve().relative_to(ctx.repo_root.resolve()).as_posix() for p in candidate_paths
+    ]
+    status_lines = ctx.client.git_status_porcelain(ctx.repo_root)
+    staged_public = [
+        line
+        for line in status_lines
+        if len(line) >= 3
+        and line[0] not in (" ", "?")
+        and any(
+            line.split()[-1].strip('"') == cp or line.split()[-1].strip('"').startswith(cp + "/")
+            for cp in rel_candidates
+        )
+    ]
+    if staged_public:
+        commit_msg = str(
+            ctx.options.get("commit_message")
+            or f"results: publish benchmark results ({release_tag})"
+        )
+        sha = ctx.client.git_commit(ctx.repo_root, commit_msg, paths=candidate_paths)
+        ctx.prompter.info(f"Committed public results/reports at {sha[:8]}.")
+        if ctx.options.get("push"):
+            ctx.client.git_push(ctx.repo_root)
+            ctx.prompter.info("Pushed commit to origin.")
 
 
 def stage_publish(ctx: CloudContext) -> int:
@@ -67,6 +144,7 @@ def stage_publish(ctx: CloudContext) -> int:
     )
     acc_dir = assets.results_dir / "tests" / "accuracy"
     archives_to_upload: list[Path] = []
+    published_datasets: dict[str, DatasetManifest] = {}
 
     if acc_dir.is_dir():
         for rpath in sorted(acc_dir.glob("*.json")):
@@ -93,10 +171,13 @@ def stage_publish(ctx: CloudContext) -> int:
             )
             if ensured is None:
                 continue
-            archive_path, archive_name = ensured
+            assert ds is not None
+            archive_path, archive_name, archive_sha = ensured
             archives_to_upload.append(archive_path)
+            published_datasets[ds.id] = ds
             raw_out["publishable"] = True
             raw_out["archive_name"] = archive_name
+            raw_out["archive_sha256"] = archive_sha
             raw_out["archive_tag"] = release_tag
             data["raw_outputs"] = raw_out
             write_result(rpath, data)
@@ -106,7 +187,7 @@ def stage_publish(ctx: CloudContext) -> int:
             ctx.client.gh_release_create(
                 release_tag,
                 f"Benchmark Outputs {release_tag}",
-                "Raw page outputs for datasets permitting redistribution.",
+                _format_publish_release_notes(published_datasets),
                 repo_root=ctx.repo_root,
             )
         ctx.client.gh_release_upload(release_tag, archives_to_upload, repo_root=ctx.repo_root)
@@ -114,43 +195,7 @@ def stage_publish(ctx: CloudContext) -> int:
             f"Uploaded {len(archives_to_upload)} archive(s) to GitHub release {release_tag!r}."
         )
 
-    candidate_paths = [
-        p
-        for p in (
-            assets.results_dir / "tests",
-            assets.results_dir / "ledgers",
-            ctx.repo_root / "reports",
-            ctx.repo_root / "README.md",
-        )
-        if p.exists()
-    ]
-    if candidate_paths:
-        ctx.client.git_add(ctx.repo_root, candidate_paths)
-        rel_candidates = [
-            p.resolve().relative_to(ctx.repo_root.resolve()).as_posix() for p in candidate_paths
-        ]
-        status_lines = ctx.client.git_status_porcelain(ctx.repo_root)
-        staged_public = [
-            line
-            for line in status_lines
-            if len(line) >= 3
-            and line[0] not in (" ", "?")
-            and any(
-                line.split()[-1].strip('"') == cp
-                or line.split()[-1].strip('"').startswith(cp + "/")
-                for cp in rel_candidates
-            )
-        ]
-        if staged_public:
-            commit_msg = str(
-                ctx.options.get("commit_message")
-                or f"results: publish benchmark results ({release_tag})"
-            )
-            sha = ctx.client.git_commit(ctx.repo_root, commit_msg, paths=candidate_paths)
-            ctx.prompter.info(f"Committed public results/reports at {sha[:8]}.")
-            if ctx.options.get("push"):
-                ctx.client.git_push(ctx.repo_root)
-                ctx.prompter.info("Pushed commit to origin.")
+    _commit_public_results(ctx, assets, release_tag)
     return 0
 
 
@@ -180,7 +225,7 @@ def stage_status(ctx: CloudContext) -> int:
         price_file=assets.price_file,
         images_lock=assets.images_lock,
         results_root=assets.results_dir,
-        region=cfg.region,
+        region=pricing_region(cfg.region, assets),
         enforce_limit=False,
     )
     ctx.prompter.info(format_plan_summary(plan))
@@ -220,11 +265,7 @@ def stage_down(ctx: CloudContext) -> int:
         ):
             ctx.prompter.info("Terraform destroy cancelled.")
             return 1
-        tf_vars = {
-            "project_id": cfg.project_id,
-            "region": cfg.region,
-            "working_bucket_name": cfg.working_bucket,
-        }
+        tf_vars = build_tf_vars(cfg, ctx.options)
         ctx.client.terraform_init(ctx.infra_dir, cfg.state_bucket, state_prefix="ocrbench/infra")
         ctx.client.terraform_destroy(ctx.infra_dir, tf_vars)
         ctx.prompter.info("Destroyed Terraform infrastructure.")
@@ -242,9 +283,14 @@ def stage_run(ctx: CloudContext) -> int:
     assets = resolve_repo_assets(ctx, include_private=True)
     opts = ctx.options
     force = bool(opts.get("force", False))
+    plan_region = pricing_region(cfg.region, assets)
     if not force:
         harvest_bucket_results(
-            ctx, assets, bucket=cfg.working_bucket, region=cfg.region, force=False
+            ctx,
+            assets,
+            bucket=cfg.working_bucket,
+            region=plan_region,
+            force=False,
         )
     plan = build_plan(
         models=assets.models,
@@ -257,7 +303,7 @@ def stage_run(ctx: CloudContext) -> int:
         wave=opts.get("wave"),
         model_filter=set(opts["model"]) if opts.get("model") else None,
         dataset_filter=set(opts["dataset"]) if opts.get("dataset") else None,
-        region=cfg.region,
+        region=plan_region,
         price_tier=str(opts.get("price_tier") or "on_demand"),
         spending_limit_usd=float(opts.get("max_spend_usd") or DEFAULT_SPENDING_LIMIT_USD),
         enforce_limit=True,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,11 +16,13 @@ from ocrbench.cloud.context import (
     resolve_repo_assets,
 )
 from ocrbench.cloud.payloads import (
+    CandidateTest,
     build_accuracy_payload,
     build_candidate_index,
     build_probe_payload,
     build_speed_payload,
 )
+from ocrbench.cloud.placement import pricing_region
 from ocrbench.constants import SCHEMA_VERSION
 from ocrbench.errors import ValidationError
 from ocrbench.identity import result_path
@@ -65,6 +68,16 @@ def _discover_bucket_markers(ctx: CloudContext, bucket: str) -> dict[str, str]:
     return dict(sorted(merged.items()))
 
 
+_SAFE_RUN_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+
+
+def _sanitize_run_id(raw: Any) -> str:
+    val = str(raw or "").strip()
+    if not val or ".." in val or not _SAFE_RUN_ID_RE.match(val):
+        return "unknown"
+    return val
+
+
 def _write_run_ledgers(
     ctx: CloudContext,
     assets: RepoAssets,
@@ -73,7 +86,9 @@ def _write_run_ledgers(
     markers_by_run: dict[str, list[dict[str, Any]]],
 ) -> list[Path]:
     written: list[Path] = []
+    ledgers_dir = (assets.results_dir / "ledgers").resolve()
     for run_id, markers in sorted(markers_by_run.items()):
+        safe_run_id = _sanitize_run_id(run_id)
         machine_stats: dict[tuple[str, str, str], dict[str, Any]] = {}
         seen_machines: dict[tuple[str, str, str], set[str]] = {}
         for m in markers:
@@ -112,19 +127,21 @@ def _write_run_ledgers(
         timestamps = sorted(str(m["finished_at"]) for m in markers if m.get("finished_at"))
         completed = sum(1 for m in markers if m.get("status") == "finished")
         failed = sum(1 for m in markers if m.get("status") == "failed_permanent")
-        job_uris = ctx.client.gs_list(f"gs://{bucket}/runs/{run_id}/jobs")
+        job_uris = ctx.client.gs_list(f"gs://{bucket}/runs/{safe_run_id}/jobs")
         planned = 0
         for juri in job_uris:
             if juri.endswith(".json"):
                 jdata = json.loads(ctx.client.gs_read_bytes(juri).decode("utf-8"))
                 planned += len(jdata.get("tests", []))
         now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-        ledger_path = assets.results_dir / "ledgers" / f"{run_id}.json"
+        ledger_path = (ledgers_dir / f"{safe_run_id}.json").resolve()
+        if not ledger_path.is_relative_to(ledgers_dir):
+            raise ValidationError(f"Unsafe ledger path for run_id {safe_run_id!r}")
         write_ledger(
             ledger_path,
             {
                 "schema_version": SCHEMA_VERSION,
-                "run_id": run_id,
+                "run_id": safe_run_id,
                 "started_at": timestamps[0] if timestamps else now_iso,
                 "finished_at": timestamps[-1] if timestamps else now_iso,
                 "mode": "cloud",
@@ -140,6 +157,49 @@ def _write_run_ledgers(
         )
         written.append(ledger_path)
     return written
+
+
+def _build_candidate_payload(
+    cand: CandidateTest,
+    assets: RepoAssets,
+    marker: dict[str, Any],
+    run_meta: dict[str, Any] | None,
+    outputs_dir: Path,
+    archives_dir: Path,
+    *,
+    status: str,
+    pack_archives: bool,
+) -> dict[str, Any]:
+    if cand.kind == "accuracy":
+        return build_accuracy_payload(
+            cand,
+            marker,
+            run_meta,
+            outputs_dir,
+            archives_dir,
+            status=status,
+            pack_archives=pack_archives,
+        )
+    if cand.kind == "speed":
+        return build_speed_payload(
+            cand,
+            marker,
+            run_meta,
+            outputs_dir,
+            archives_dir,
+            status=status,
+            pack_archives=pack_archives,
+        )
+    return build_probe_payload(
+        cand,
+        marker,
+        run_meta,
+        outputs_dir,
+        archives_dir,
+        status=status,
+        pack_archives=pack_archives,
+        datasets_dir=assets.datasets_dir,
+    )
 
 
 def harvest_bucket_results(
@@ -168,14 +228,20 @@ def harvest_bucket_results(
             continue
         marker = json.loads(ctx.client.gs_read_bytes(marker_uri).decode("utf-8"))
         status = "finished" if marker_uri.endswith("/DONE.json") else "failed_permanent"
-        markers_by_run.setdefault(str(marker.get("run_id", "unknown")), []).append(marker)
+        markers_by_run.setdefault(_sanitize_run_id(marker.get("run_id")), []).append(marker)
 
         dest = result_path(assets.results_dir, cand.identity, test_key, is_private=cand.is_private)
         stage_dir = collect_work / test_key
         outputs_dir = stage_dir / "outputs"
         logs_dir = stage_dir / "logs"
-        ctx.client.gs_rsync_download(f"gs://{bucket}/tests/{test_key}/outputs", outputs_dir)
-        ctx.client.gs_rsync_download(f"gs://{bucket}/tests/{test_key}/logs", logs_dir)
+        outputs_dir.mkdir(parents=True, exist_ok=True)
+        logs_dir.mkdir(parents=True, exist_ok=True)
+        outputs_uri = f"gs://{bucket}/tests/{test_key}/outputs"
+        logs_uri = f"gs://{bucket}/tests/{test_key}/logs"
+        if ctx.client.gs_list(outputs_uri):
+            ctx.client.gs_rsync_download(outputs_uri, outputs_dir)
+        if ctx.client.gs_list(logs_uri):
+            ctx.client.gs_rsync_download(logs_uri, logs_dir)
 
         run_meta: dict[str, Any] | None = None
         meta_path = outputs_dir / "run_meta.json"
@@ -186,20 +252,19 @@ def harvest_bucket_results(
                 raise ValidationError(f"Finished test {test_key} missing outputs/run_meta.json")
             verify_run_meta_matches_identity(run_meta, cand.identity)
 
-        if cand.kind == "accuracy":
-            payload = build_accuracy_payload(
-                cand, marker, run_meta, outputs_dir, archives_dir, status=status
-            )
-        elif cand.kind == "speed":
-            payload = build_speed_payload(
-                cand, marker, run_meta, outputs_dir, archives_dir, status=status
-            )
-        else:
-            payload = build_probe_payload(
-                cand, marker, run_meta, outputs_dir, archives_dir, status=status
-            )
+        skip_write = dest.is_file() and not force
+        payload = _build_candidate_payload(
+            cand,
+            assets,
+            marker,
+            run_meta,
+            outputs_dir,
+            archives_dir,
+            status=status,
+            pack_archives=not skip_write,
+        )
 
-        if dest.is_file() and not force:
+        if skip_write:
             existing = load_result(dest, expected_key=test_key)
             cmp_payload = dict(payload)
             scoring_path = outputs_dir / "scoring.json"
@@ -227,7 +292,7 @@ def stage_collect(ctx: CloudContext) -> int:
         ctx,
         assets,
         bucket=cfg.working_bucket,
-        region=cfg.region,
+        region=pricing_region(cfg.region, assets),
         force=bool(ctx.options.get("force", False)),
     )
     ctx.prompter.info(

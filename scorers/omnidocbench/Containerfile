@@ -30,7 +30,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install modern TeX Live (xcolor \mathcolor support + CJK for OmniDocBench CDM)
-RUN curl -fsSL https://mirror.ctan.org/systems/texlive/tlnet/install-tl-unx.tar.gz -o /tmp/tl.tar.gz \
+RUN TL_REPO="" \
+    && for repo in \
+      https://mirrors.mit.edu/CTAN/systems/texlive/tlnet \
+      https://mirrors.rit.edu/CTAN/systems/texlive/tlnet \
+      https://mirror.las.iastate.edu/tex-archive/systems/texlive/tlnet \
+      https://ftp.tu-chemnitz.de/pub/tex/systems/texlive/tlnet; do \
+      if curl -fsSL --retry 3 --retry-delay 2 "${repo}/install-tl-unx.tar.gz" -o /tmp/tl.tar.gz; then \
+        TL_REPO="${repo}"; \
+        break; \
+      fi; \
+    done \
+    && [ -n "${TL_REPO}" ] \
     && mkdir -p /tmp/tl \
     && tar -xzf /tmp/tl.tar.gz -C /tmp/tl --strip-components=1 \
     && printf '%s\n' \
@@ -42,8 +53,8 @@ RUN curl -fsSL https://mirror.ctan.org/systems/texlive/tlnet/install-tl-unx.tar.
       'TEXMFHOME ~/.texmf' \
       'option_doc 0' \
       'option_src 0' > /tmp/tl/tl.profile \
-    && /tmp/tl/install-tl --no-interaction --profile=/tmp/tl/tl.profile \
-    && tlmgr install booktabs multirow cjk cjkutils arphic was xcolor amsmath amsfonts geometry \
+    && /tmp/tl/install-tl --no-interaction --repository="${TL_REPO}" --profile=/tmp/tl/tl.profile \
+    && tlmgr --repository="${TL_REPO}" install booktabs multirow cjk cjkutils arphic was xcolor amsmath amsfonts geometry \
     && rm -rf /tmp/tl /tmp/tl.tar.gz
 
 # Build ImageMagick 7.1.1-47 from source (Ubuntu 22.04 ships 6.x; CDM requires 7.x)

@@ -8,7 +8,7 @@ version: public_2720
 license:
   spdx: Apache-2.0
   name: Apache-2.0 (HF dataset card); underlying documents retain original rights
-  allow_output_redistribution: false
+  allow_output_redistribution: true
   allow_image_redistribution: false
   url: https://huggingface.co/datasets/Delores-Lin/MDPBench
 source:

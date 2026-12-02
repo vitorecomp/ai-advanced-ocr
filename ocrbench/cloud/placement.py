@@ -1,0 +1,368 @@
+"""Multi-region/zone candidate placement and provisioning failover helpers."""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from ocrbench.cloud.clients import ProvisioningError, VMInstance
+from ocrbench.cloud.context import CloudContext, RepoAssets
+from ocrbench.cloud.jobs import (
+    QueuedBatch,
+    build_job_test_entry,
+    template_ref,
+    template_ref_or_none,
+    vm_metadata_and_labels,
+)
+from ocrbench.config import LocalConfig, parse_regions
+from ocrbench.constants import DEFAULT_REGIONS, SCHEMA_VERSION
+from ocrbench.shapes import ShapeSpec
+
+DEFAULT_MAX_PROVISION_ROUNDS = 3
+DEFAULT_PROVISION_RETRY_BACKOFF_SECONDS = 30.0
+
+
+@dataclass(frozen=True)
+class ProvisionOutcome:
+    """Result of a successful VM creation across multi-region placement failover."""
+
+    vm: VMInstance
+    region: str
+    zone: str
+    provisioning: str
+    allow_spot_fallback: bool
+    used_spot_fallback: bool
+    deprioritized_zones: tuple[str, ...] = ()
+    deprioritized_regions: tuple[str, ...] = ()
+
+
+def parse_list_arg(raw: Any) -> list[str]:
+    """Parse a comma-separated string or iterable of strings into stripped items."""
+    if isinstance(raw, str):
+        return [item.strip() for item in raw.split(",") if item.strip()]
+    if isinstance(raw, (list, tuple, set)):
+        return [str(item).strip() for item in raw if str(item).strip()]
+    return []
+
+
+def parse_regions_option(raw: Any) -> list[str]:
+    """Parse optional CLI/options regions via canonical config.parse_regions."""
+    if raw is None or raw == "" or raw == []:
+        return []
+    if isinstance(raw, str):
+        return parse_regions(raw)
+    if isinstance(raw, Sequence):
+        return parse_regions(list(raw))
+    return parse_regions(str(raw))
+
+
+def merge_regions(primary_region: str, candidate_regions: Iterable[str]) -> tuple[str, ...]:
+    """Build an ordered unique region tuple with primary_region first when set."""
+    ordered: list[str] = []
+    seen: set[str] = set()
+    primary = primary_region.strip()
+    if primary:
+        ordered.append(primary)
+        seen.add(primary)
+    for item in candidate_regions:
+        cleaned = str(item).strip()
+        if cleaned and cleaned not in seen:
+            ordered.append(cleaned)
+            seen.add(cleaned)
+    return tuple(ordered)
+
+
+def configured_regions(cfg: LocalConfig) -> tuple[str, ...]:
+    """Resolve ordered candidate regions from LocalConfig."""
+    seeds = cfg.regions if cfg.regions else DEFAULT_REGIONS
+    return merge_regions(cfg.region, seeds)
+
+
+def pricing_region(region: str, assets: RepoAssets) -> str:
+    """Return canonical pricing region for build_plan and ledger cost estimation."""
+    if region in assets.price_file.regions:
+        return region
+    return assets.price_file.reference_region
+
+
+def zone_to_region(zone: str) -> str:
+    """Extract GCP region name from a zone like 'us-central1-b'."""
+    cleaned = zone.strip()
+    return cleaned.rsplit("-", 1)[0] if "-" in cleaned else ""
+
+
+def has_regional_templates(templates: Mapping[str, Any]) -> bool:
+    """Return True if Terraform instance_templates use regional keys or metadata."""
+    for key, entry in templates.items():
+        if "__" in str(key):
+            return True
+        if isinstance(entry, dict) and str(entry.get("region") or "").strip():
+            return True
+    return False
+
+
+def ordered_zone_candidates(
+    shape: ShapeSpec,
+    *,
+    regions: Sequence[str],
+    preferred_zone: str,
+    templates: dict[str, dict[str, Any]],
+    provisioning: str,
+    deprioritized_zones: Sequence[str] = (),
+    deprioritized_regions: Sequence[str] = (),
+) -> list[tuple[str, str, str]]:
+    """Return ordered (region, zone, template_ref) tuples for (shape, provisioning)."""
+    regional_tpls = has_regional_templates(templates)
+    zones_map = shape.zones_by_region
+    base: list[tuple[str, str, str]] = []
+    seen_zones: set[str] = set()
+
+    for r_idx, region in enumerate(regions):
+        tpl = template_ref_or_none(
+            templates,
+            shape.id,
+            provisioning,
+            region=region,
+            allow_legacy=(not regional_tpls and r_idx == 0),
+        )
+        if not tpl:
+            continue
+        if zones_map:
+            region_zones = [str(z).strip() for z in zones_map.get(region, ()) if str(z).strip()]
+        elif r_idx == 0 and preferred_zone:
+            region_zones = [preferred_zone]
+        else:
+            region_zones = []
+        if not region_zones:
+            continue
+        if preferred_zone and preferred_zone in region_zones:
+            region_zones = [preferred_zone, *[z for z in region_zones if z != preferred_zone]]
+        for zone in region_zones:
+            if zone not in seen_zones:
+                base.append((region, zone, tpl))
+                seen_zones.add(zone)
+
+    return [
+        pair
+        for _, pair in sorted(
+            enumerate(base),
+            key=lambda item: (
+                deprioritized_regions.count(item[1][0]),
+                deprioritized_zones.count(item[1][1]),
+                item[0],
+            ),
+        )
+    ]
+
+
+def build_provision_phases(
+    shape: ShapeSpec,
+    forced_provisioning: str | None,
+    *,
+    is_final_round: bool,
+) -> list[tuple[str, int | None]]:
+    """Return ordered (provisioning, request_valid_for_duration) steps for one round."""
+    prov_order = (forced_provisioning,) if forced_provisioning else tuple(shape.provisioning_order)
+    phases: list[tuple[str, int | None]] = []
+    if "flex_start" in prov_order:
+        phases.append(("flex_start", 0))
+    if "spot" in prov_order:
+        phases.append(("spot", None))
+    if is_final_round and "flex_start" in prov_order and shape.flex_start_wait_seconds > 0:
+        phases.append(("flex_start", shape.flex_start_wait_seconds))
+    return phases
+
+
+def _write_job_manifest(
+    ctx: CloudContext,
+    *,
+    job_uri: str,
+    run_id: str,
+    machine_name: str,
+    shape: ShapeSpec,
+    prov: str,
+    region: str,
+    zone: str,
+    hf_secret: str,
+    test_entries: list[dict[str, Any]],
+) -> None:
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "run_id": run_id,
+        "machine_name": machine_name,
+        "shape": shape.id,
+        "machine_type": shape.machine_type,
+        "provisioning": prov,
+        "region": region,
+        "zone": zone,
+        "gpu": shape.gpu is not None,
+        "hf_secret_name": hf_secret,
+        "tests": test_entries,
+    }
+    ctx.client.gs_write_bytes(job_uri, json.dumps(payload, indent=2).encode("utf-8"))
+
+
+def _try_phase_candidates(
+    ctx: CloudContext,
+    *,
+    run_id: str,
+    machine_name: str,
+    job_uri: str,
+    batch: QueuedBatch,
+    test_entries: list[dict[str, Any]],
+    templates: dict[str, dict[str, Any]],
+    project_id: str,
+    regions: Sequence[str],
+    preferred_zone: str,
+    bucket: str,
+    hf_secret: str,
+    prov: str,
+    wait_s: int | None,
+    failed_zones: list[str],
+    failed_regions: list[str],
+) -> tuple[ProvisionOutcome | None, Exception | None]:
+    shape = batch.shape
+    candidates = ordered_zone_candidates(
+        shape,
+        regions=regions,
+        preferred_zone=preferred_zone,
+        templates=templates,
+        provisioning=prov,
+        deprioritized_zones=failed_zones,
+        deprioritized_regions=failed_regions,
+    )
+    last_err: Exception | None = None
+    skip_regions: set[str] = set()
+    for region, zone, tpl in candidates:
+        if region in skip_regions:
+            continue
+        _write_job_manifest(
+            ctx,
+            job_uri=job_uri,
+            run_id=run_id,
+            machine_name=machine_name,
+            shape=shape,
+            prov=prov,
+            region=region,
+            zone=zone,
+            hf_secret=hf_secret,
+            test_entries=test_entries,
+        )
+        metadata, labels, metadata_from_file = vm_metadata_and_labels(
+            ctx,
+            run_id=run_id,
+            shape_id=shape.id,
+            prov=prov,
+            machine_name=machine_name,
+            zone=zone,
+            bucket=bucket,
+            job_uri=job_uri,
+            hf_secret=hf_secret,
+        )
+        try:
+            vm = ctx.client.create_vm_from_template(
+                project_id=project_id,
+                zone=zone,
+                name=machine_name,
+                source_template=tpl,
+                request_valid_for_duration=wait_s,
+                metadata=metadata,
+                labels=labels,
+                provisioning=prov,
+                metadata_from_file=metadata_from_file,
+            )
+            outcome = ProvisionOutcome(
+                vm=vm,
+                region=region,
+                zone=zone,
+                provisioning=prov,
+                allow_spot_fallback=("spot" in shape.provisioning_order and prov == "flex_start"),
+                used_spot_fallback=(
+                    prov == "spot"
+                    and "flex_start" in shape.provisioning_order
+                    and batch.forced_provisioning != "spot"
+                ),
+                deprioritized_zones=tuple(failed_zones),
+                deprioritized_regions=tuple(failed_regions),
+            )
+            return outcome, None
+        except ProvisioningError as exc:
+            last_err = exc
+            if not exc.retryable_fallback:
+                raise
+            failed_zones.append(zone)
+            if "QUOTA_EXCEEDED" in str(exc).upper():
+                failed_regions.append(region)
+                skip_regions.add(region)
+            ctx.prompter.warn(
+                f"Provisioning {prov} unavailable in {zone} for {machine_name}; failing over."
+            )
+    return None, last_err
+
+
+def provision_batch_vm(
+    ctx: CloudContext,
+    *,
+    run_id: str,
+    machine_name: str,
+    job_uri: str,
+    batch: QueuedBatch,
+    assets: RepoAssets,
+    templates: dict[str, dict[str, Any]],
+    project_id: str,
+    regions: Sequence[str],
+    preferred_zone: str,
+    bucket: str,
+    hf_secret: str,
+    max_rounds: int = DEFAULT_MAX_PROVISION_ROUNDS,
+    backoff_seconds: float = DEFAULT_PROVISION_RETRY_BACKOFF_SECONDS,
+) -> ProvisionOutcome:
+    """Provision a batch VM across regions, zones, and Flex->Spot->Wait phases."""
+    shape = batch.shape
+    test_entries = [build_job_test_entry(item, assets, bucket) for item in batch.tests]
+    failed_zones = list(batch.deprioritized_zones)
+    failed_regions = list(batch.deprioritized_regions)
+    last_err: Exception | None = None
+    rounds = max(1, max_rounds)
+
+    for round_idx in range(rounds):
+        if round_idx > 0 and backoff_seconds > 0:
+            time.sleep(backoff_seconds)
+        for prov, wait_s in build_provision_phases(
+            shape, batch.forced_provisioning, is_final_round=(round_idx == rounds - 1)
+        ):
+            outcome, phase_err = _try_phase_candidates(
+                ctx,
+                run_id=run_id,
+                machine_name=machine_name,
+                job_uri=job_uri,
+                batch=batch,
+                test_entries=test_entries,
+                templates=templates,
+                project_id=project_id,
+                regions=regions,
+                preferred_zone=preferred_zone,
+                bucket=bucket,
+                hf_secret=hf_secret,
+                prov=prov,
+                wait_s=wait_s,
+                failed_zones=failed_zones,
+                failed_regions=failed_regions,
+            )
+            if outcome is not None:
+                return outcome
+            if phase_err is not None:
+                last_err = phase_err
+
+    if last_err is not None:
+        raise last_err
+    prov_needed = batch.forced_provisioning or (
+        shape.provisioning_order[0] if shape.provisioning_order else "spot"
+    )
+    template_ref(templates, shape.id, prov_needed, region=regions[0] if regions else None)
+    raise ProvisioningError(
+        f"No eligible zone/template candidates for shape={shape.id!r} in regions={list(regions)}"
+    )

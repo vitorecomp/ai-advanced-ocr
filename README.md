@@ -35,7 +35,17 @@ Runs dataset preparation, planning, the deterministic fake OCR model on the 5-pa
 
 ### 3. Cloud Benchmark Pipeline
 
-Each stage can run independently or sequentially via `./bench run` (all commands support `--help`):
+Run the full lifecycle (create/validate Terraform infra, run the benchmark, and destroy infra on exit) with one script (`./run_benchmark.sh --help`), saving all logs automatically to `.bench_work/logs/run_benchmark.log`:
+
+```bash
+./run_benchmark.sh --project <PROJECT_ID>               # default: --infra + --bench + --destroy
+./run_benchmark.sh --project <PROJECT_ID> --infra       # create or validate infra only
+./run_benchmark.sh --project <PROJECT_ID> --bench       # validate infra exists and run benchmark only
+./run_benchmark.sh --project <PROJECT_ID> --destroy     # stop VMs and destroy Terraform infra only
+./run_benchmark.sh --project <PROJECT_ID> --infra --trial --destroy  # run GPU Flex-start trial
+```
+
+Each stage can also run independently via `./bench` (all commands support `--help`):
 
 ```bash
 ./bench init          # configure GCP project, region, quota, and HF secret
@@ -62,6 +72,7 @@ To preview the static site locally after generating a report:
 ```text
 ai-advanced-ocr/
 ├── bench                    CLI entry point
+├── run_benchmark.sh         Single-script cloud lifecycle runner (--infra/--bench/--destroy)
 ├── ocrbench/                Core planner, identity/cost math, runner, cloud, scoring, report, site
 ├── models/<name>/           Model manifests (model.yaml), Containerfiles, and adapters
 ├── datasets/<name>/         Dataset manifests, SHA-256 checksums, prepare scripts, speed_set.yaml
@@ -82,7 +93,14 @@ ai-advanced-ocr/
 
 - [Benchmark Design & Contracts](docs/design.md)
 - [Benchmark Methodology](docs/methodology.md)
+- [Pinned Model List & Verification](docs/kickoff/models.md)
 - [Dataset & Scorer Verification](docs/kickoff/datasets.md)
 - [GCP Pricing & Provisioning Verification](docs/kickoff/gcp.md)
 - [Docling Local Batch Processor Guide](models/docling/README.md)
 - [Docling Cloud Eventarc Processor Guide](models/docling/cloud-run/README.md)
+
+---
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).

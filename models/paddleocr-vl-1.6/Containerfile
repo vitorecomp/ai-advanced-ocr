@@ -14,16 +14,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Separate client and vllm-server environments as documented in PaddleOCR 3.7.0.
 RUN python3 -m pip install --no-cache-dir --break-system-packages \
     "paddleocr[doc-parser]==3.7.0" \
+    paddlepaddle==3.3.1 \
     huggingface-hub
 
 RUN python3 -m venv /opt/vllm-venv \
     && /opt/vllm-venv/bin/pip install --no-cache-dir "paddleocr[doc-parser]==3.7.0" \
-    && /opt/vllm-venv/bin/paddleocr install_genai_server_deps vllm
+    && PATH="/opt/vllm-venv/bin:${PATH}" VIRTUAL_ENV="/opt/vllm-venv" PIP_NO_CACHE_DIR=1 \
+       /opt/vllm-venv/bin/paddleocr install_genai_server_deps vllm \
+    && CXX11_ABI=$(/opt/vllm-venv/bin/python -c "import torch; print('TRUE' if torch._C._GLIBCXX_USE_CXX11_ABI else 'FALSE')") \
+    && /opt/vllm-venv/bin/pip install --no-cache-dir --no-deps \
+       "https://github.com/Dao-AILab/flash-attention/releases/download/v2.8.3/flash_attn-2.8.3%2Bcu12torch2.8cxx11abi${CXX11_ABI}-cp312-cp312-linux_x86_64.whl" \
+    && /opt/vllm-venv/bin/python -c "import importlib.metadata, paddlex; print('vllm', importlib.metadata.version('vllm'), 'flash-attn', importlib.metadata.version('flash-attn'))"
 
 ARG DOCLAYOUT_REV=241f8bdfc77a7c7bee915a5057aaee58c235a8d3
 RUN HF_HUB_OFFLINE=0 python3 -c "\
 from huggingface_hub import snapshot_download; \
-snapshot_download('PaddlePaddle/PP-DocLayoutV3', revision='${DOCLAYOUT_REV}', local_dir='/opt/paddlex/PP-DocLayoutV3')"
+snapshot_download('PaddlePaddle/PP-DocLayoutV3', revision='${DOCLAYOUT_REV}', local_dir='/opt/paddlex/PP-DocLayoutV3')" \
+    && chmod -R a+rX /opt/paddlex
 
 WORKDIR /app
 ENV HOME=/tmp \

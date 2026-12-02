@@ -16,6 +16,36 @@ shapes:
       - spot
     flex_start_wait_seconds: 0
     max_run_seconds: 14400
+    zones_by_region:
+      us-central1:
+        - us-central1-a
+        - us-central1-b
+        - us-central1-c
+        - us-central1-f
+      us-east1:
+        - us-east1-b
+        - us-east1-c
+        - us-east1-d
+      us-east4:
+        - us-east4-a
+        - us-east4-b
+        - us-east4-c
+      us-west1:
+        - us-west1-a
+        - us-west1-b
+        - us-west1-c
+      us-west4:
+        - us-west4-a
+        - us-west4-b
+        - us-west4-c
+      europe-west4:
+        - europe-west4-a
+        - europe-west4-b
+        - europe-west4-c
+      southamerica-east1:
+        - southamerica-east1-a
+        - southamerica-east1-b
+        - southamerica-east1-c
 
   l4:
     description: "Single NVIDIA L4 (24 GB VRAM) on G2 (Flex-start with Spot fallback)."
@@ -34,6 +64,27 @@ shapes:
       - spot
     flex_start_wait_seconds: 600
     max_run_seconds: 14400
+    zones_by_region:
+      us-central1:
+        - us-central1-a
+        - us-central1-b
+        - us-central1-c
+      us-east1:
+        - us-east1-b
+        - us-east1-c
+      us-east4:
+        - us-east4-a
+        - us-east4-c
+      us-west1:
+        - us-west1-a
+        - us-west1-b
+      us-west4:
+        - us-west4-a
+        - us-west4-c
+      europe-west4:
+        - europe-west4-a
+        - europe-west4-b
+        - europe-west4-c
 
   rtxpro6000:
     description: "Single NVIDIA RTX PRO 6000 Blackwell (96 GB VRAM) on G4 (Flex-start with Spot fallback)."
@@ -54,9 +105,35 @@ shapes:
       - spot
     flex_start_wait_seconds: 600
     max_run_seconds: 14400
+    zones_by_region:
+      us-central1:
+        - us-central1-b
+        - us-central1-c
+        - us-central1-f
+      us-east1:
+        - us-east1-b
+        - us-east1-d
+      us-east4:
+        - us-east4-b
+        - us-east4-c
+      us-west1:
+        - us-west1-a
+        - us-west1-b
+        - us-west1-c
+      us-west4:
+        - us-west4-a
+        - us-west4-b
+        - us-west4-c
+      europe-west4:
+        - europe-west4-a
+        - europe-west4-b
+        - europe-west4-c
+      southamerica-east1:
+        - southamerica-east1-a
+        - southamerica-east1-b
 
   a100_40gb:
-    description: "Single NVIDIA A100 (40 GB VRAM) on A2 (optional alternative large GPU, us-central1 only)."
+    description: "Single NVIDIA A100 (40 GB VRAM) on A2 Standard (optional alternative large GPU)."
     machine_type: a2-highgpu-1g
     vcpus: 12
     memory_gb: 85
@@ -72,3 +149,18 @@ shapes:
       - spot
     flex_start_wait_seconds: 600
     max_run_seconds: 14400
+    zones_by_region:
+      us-central1:
+        - us-central1-a
+        - us-central1-b
+        - us-central1-c
+        - us-central1-f
+      us-east1:
+        - us-east1-b
+      us-west1:
+        - us-west1-b
+      us-west4:
+        - us-west4-b
+      europe-west4:
+        - europe-west4-a
+        - europe-west4-b

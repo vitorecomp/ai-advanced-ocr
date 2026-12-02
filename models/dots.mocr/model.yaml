@@ -4,7 +4,7 @@ name: dots.mocr (3B)
 kind: ocr_vlm
 wave: 1
 first_four: false
-enabled: false
+enabled: true
 model_version: "1.0"
 adapter: "adapter:DotsMOCRAdapter"
 license:

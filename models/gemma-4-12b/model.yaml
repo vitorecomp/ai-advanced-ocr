@@ -4,7 +4,7 @@ name: Gemma 4 12B Unified (it)
 kind: general_vlm
 wave: 1
 first_four: false
-enabled: false
+enabled: true
 model_version: "4-12B-it"
 adapter: "adapter:Gemma4Adapter"
 license:

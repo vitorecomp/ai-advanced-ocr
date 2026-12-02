@@ -1,7 +1,7 @@
 """Machine shape manifest loader (infra/shapes.yaml)."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +11,8 @@ from ocrbench.constants import SCHEMA_VERSION
 from ocrbench.errors import ManifestError
 
 SHAPE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+_REGION_RE = re.compile(r"^[a-z]+-[a-z]+[0-9]+$")
+_ZONE_RE = re.compile(r"^[a-z]+-[a-z]+[0-9]+-[a-z0-9-]+$")
 
 
 @dataclass(frozen=True)
@@ -27,6 +29,7 @@ class ShapeSpec:
     provisioning_order: tuple[str, ...]
     flex_start_wait_seconds: int
     max_run_seconds: int
+    zones_by_region: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     @property
     def gpu_type(self) -> str | None:
@@ -61,6 +64,37 @@ def _validate_boot_disk(boot_disk: Any, ctx: str) -> dict[str, Any]:
         if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val <= 0):
             raise ManifestError(f"{ctx}.boot_disk: {opt_int} must be int > 0 when set")
     return dict(boot_disk)
+
+
+def _parse_zones_by_region(raw: Any, ctx: str) -> dict[str, tuple[str, ...]]:
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ManifestError(f"{ctx}: zones_by_region must be a mapping")
+    parsed: dict[str, tuple[str, ...]] = {}
+    for region_raw, zones_raw in raw.items():
+        if not isinstance(region_raw, str) or not _REGION_RE.match(region_raw.strip()):
+            raise ManifestError(f"{ctx}.zones_by_region: invalid region key {region_raw!r}")
+        region = region_raw.strip()
+        if not isinstance(zones_raw, list) or not zones_raw:
+            raise ManifestError(
+                f"{ctx}.zones_by_region.{region}: must be a non-empty list of zones"
+            )
+        deduped: list[str] = []
+        for zone_raw in zones_raw:
+            if not isinstance(zone_raw, str):
+                raise ManifestError(
+                    f"{ctx}.zones_by_region.{region}: zone must be string, got {zone_raw!r}"
+                )
+            zone = zone_raw.strip()
+            if not _ZONE_RE.match(zone) or not zone.startswith(f"{region}-"):
+                raise ManifestError(
+                    f"{ctx}.zones_by_region.{region}: invalid zone {zone!r} for region {region!r}"
+                )
+            if zone not in deduped:
+                deduped.append(zone)
+        parsed[region] = tuple(deduped)
+    return parsed
 
 
 def load_shapes_config(path: Path) -> ShapesConfig:
@@ -117,5 +151,6 @@ def load_shapes_config(path: Path) -> ShapesConfig:
             provisioning_order=tuple(str(p) for p in prov),
             flex_start_wait_seconds=int(entry.get("flex_start_wait_seconds", 0)),
             max_run_seconds=max_run,
+            zones_by_region=_parse_zones_by_region(entry.get("zones_by_region"), f"{ctx}.{sid}"),
         )
     return ShapesConfig(shapes=specs, path=path)

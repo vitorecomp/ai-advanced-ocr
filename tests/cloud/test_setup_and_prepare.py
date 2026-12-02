@@ -56,7 +56,7 @@ def test_init_rejects_missing_tool_auth_quota_and_secret(tmp_path: Path) -> None
     with pytest.raises(ConfigError, match="Insufficient GPU quota"):
         run_stage("init", {"repo_root": repo, "client": zero_quota, "yes": True})
 
-    # Verify nvidia-a100-40gb shape quota check is enforced too.
+    # Optional a100_40gb is skipped by default, but enforced when enabled_shapes includes it.
     shapes_path = repo / "infra" / "shapes.yaml"
     shapes_text = shapes_path.read_text(encoding="utf-8").replace(
         "nvidia-tesla-a100", "nvidia-a100-40gb"
@@ -70,8 +70,17 @@ def test_init_rejects_missing_tool_auth_quota_and_secret(tmp_path: Path) -> None
             "NVIDIA_A100_GPUS": 0.0,
         }
     )
+    assert run_stage("init", {"repo_root": repo, "client": zero_a100, "yes": True}) == 0
     with pytest.raises(ConfigError, match="a100_40gb"):
-        run_stage("init", {"repo_root": repo, "client": zero_a100, "yes": True})
+        run_stage(
+            "init",
+            {
+                "repo_root": repo,
+                "client": zero_a100,
+                "yes": True,
+                "enabled_shapes": ["l4", "a100_40gb"],
+            },
+        )
 
     empty_secret = FakeCloudClient(secrets={"ocrbench-hf-token": []})
     with pytest.raises(ConfigError, match="without an enabled version"):

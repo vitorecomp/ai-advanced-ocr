@@ -219,6 +219,26 @@ def _render_method_shapes_and_datasets(method: Mapping[str, Any]) -> list[str]:
                 ds_rows,
             )
         )
+        attr_rows = [
+            [
+                str(attr.get("dataset_name") or d.get("id")),
+                str(attr.get("license_spdx") or "none"),
+                str(attr.get("license_name") or "—"),
+                str(attr.get("license_url") or "—"),
+                str(attr.get("source_url") or "—"),
+            ]
+            for d in datasets
+            for attr in [d.get("attribution")]
+            if isinstance(attr, Mapping)
+        ]
+        if attr_rows:
+            lines.extend(["### Published Output Attribution", ""])
+            lines.append(
+                md_table(
+                    ["Dataset", "License SPDX", "License Name", "License URL", "Source URL"],
+                    attr_rows,
+                )
+            )
     return lines
 
 

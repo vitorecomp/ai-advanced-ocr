@@ -9,13 +9,24 @@ variable "project_id" {
 }
 
 variable "region" {
-  description = "Google Cloud region for the VPC subnet, Cloud NAT, working bucket, and instance templates."
+  description = "Primary Google Cloud region for the working GCS bucket and default pricing reference."
   type        = string
   default     = "us-central1"
 
   validation {
     condition     = can(regex("^[a-z]+-[a-z]+[0-9]+$", var.region))
     error_message = "region must be a valid Google Cloud region (e.g. us-central1)."
+  }
+}
+
+variable "regions" {
+  description = "Ordered list of Google Cloud regions for multi-region private subnets, Cloud NAT, and regional instance templates."
+  type        = list(string)
+  default     = ["us-central1", "us-east1", "us-east4", "us-west1", "us-west4", "europe-west4"]
+
+  validation {
+    condition     = length(var.regions) > 0 && alltrue([for r in var.regions : can(regex("^[a-z]+-[a-z]+[0-9]+$", r))])
+    error_message = "regions must be a non-empty list of valid Google Cloud regions (e.g. us-central1)."
   }
 }
 

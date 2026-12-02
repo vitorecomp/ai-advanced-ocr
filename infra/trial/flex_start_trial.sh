@@ -1,45 +1,44 @@
 #!/usr/bin/env bash
-# Flex-start GPU trial: launches one L4 VM and one large-GPU VM with
-# FLEX_START, a 15-minute max run duration, DELETE on termination, no VM
-# service account, and an Ubuntu 24.04 Secure Boot NVIDIA open-kernel check.
-# Safe to run twice; checks ocrbench-trial=true before deleting any existing VM.
-
+# Flex-start GPU trial: launches one L4 VM and one large-GPU VM with FLEX_START,
+# 15m max_run_duration, DELETE on termination, gVNIC, no service account, and an
+# Ubuntu 24.04 Secure Boot NVIDIA open-kernel check. Supports multi-region
+# fallback via --zones, auto-detects ocrbench-vpc, and logs to .bench_work/logs/.
 set -euo pipefail
 
-PROJECT="" ZONE=""
-LARGE_MACHINE_TYPE="g4-standard-48"
-L4_MACHINE_TYPE="g2-standard-8"
-WAIT_DURATION="10m"
-MAX_RUN_DURATION="15m"
-PREFIX="ocrbench-trial"
-NETWORK="" SUBNET=""
-NO_ADDRESS=false USE_TEMPLATE=true DRY_RUN=false CLEANUP_ONLY=false AUTO_YES=false
-BOOT_IMAGE_FAMILY="ubuntu-2404-lts-amd64"
-BOOT_IMAGE_PROJECT="ubuntu-os-cloud"
-BOOT_DISK_SIZE="60GB"
-
-STARTUP_FILE=""
-CREATED_TEMPLATES=()
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+PROJECT="" ZONE="" ZONES_RAW="" NETWORK="" SUBNET="" STARTUP_FILE=""
+LOG_FILE="${REPO_ROOT}/.bench_work/logs/flex_start_trial.log"
+LAUNCHED_ZONE_L4="" LAUNCHED_ZONE_LARGE=""
+ZONES_LIST=() REGIONS_LIST=() CREATED_TEMPLATES=()
+LARGE_MACHINE_TYPE="g4-standard-48" L4_MACHINE_TYPE="g2-standard-8"
+WAIT_DURATION="10m" WAIT_DURATION_SET=false MAX_RUN_DURATION="15m" PREFIX="ocrbench-trial"
+NO_ADDRESS=false USE_TEMPLATE=true DRY_RUN=false CLEANUP_ONLY=false AUTO_YES=false NO_LOG=false
+BOOT_IMAGE_FAMILY="ubuntu-2404-lts-amd64" BOOT_IMAGE_PROJECT="ubuntu-os-cloud" BOOT_DISK_SIZE="60GB"
+DEFAULT_ZONES="us-central1-b,us-central1-c,us-east1-b,us-east4-c,us-west1-b,us-west4-a,europe-west4-a"
 
 usage() {
   cat <<'EOF'
 Usage: flex_start_trial.sh [OPTIONS]
 Launch one L4 VM (g2-standard-8) and one large-GPU VM (default: g4-standard-48)
-with FLEX_START, 15m max_run_duration, DELETE on termination, no service account,
-and an Ubuntu 24.04 Secure Boot NVIDIA driver check on serial port 1.
+with FLEX_START, 15m max_run_duration, DELETE, gVNIC, no service account, and
+an Ubuntu 24.04 Secure Boot NVIDIA driver check on serial port 1.
 Options:
   --project ID              GCP project ID (prompted on TTY if omitted)
-  --zone ZONE               GCP zone (e.g. us-central1-b or us-central1-c)
+  --zone ZONE               Single GCP zone (e.g. us-central1-b)
+  --zones Z1,Z2,...         Comma-separated zones across regions (default: 7 dual-GPU zones)
   --large-machine-type TYPE Large-GPU type (default: g4-standard-48; or a2-highgpu-1g)
-  --wait-duration DUR       Flex-start wait: 0s or 90s..2h (default: 10m)
+  --wait-duration DUR       Wait: 0s or 90s..2h (default: 0s multi-zone + 2m retry; 10m single-zone)
   --max-run-duration DUR    Hard lifetime before DELETE: 10m..7d (default: 15m)
   --prefix NAME             Resource prefix (default: ocrbench-trial)
-  --network / --subnet NAME Optional VPC network / regional subnetwork
-  --no-address              Omit external IP (requires Cloud NAT)
+  --network / --subnet NAME Optional VPC / subnet (auto-falls back to ocrbench-vpc if default absent)
+  --no-address              Omit external IP (requires Cloud NAT per region)
   --direct                  Create VMs directly without temporary templates
   --cleanup                 Delete labeled trial VMs & temp templates, then exit
+  --log-file PATH           Save output to PATH (default: .bench_work/logs/flex_start_trial.log)
+  --no-log                  Disable automatic log file saving
   -y, --yes                 Skip interactive confirmation prompt
-  --dry-run                 Print gcloud commands without executing or prompting
+  --dry-run                 Print gcloud commands without executing, prompting, or logging
   -h, --help                Show this help message and exit
 EOF
 }
@@ -49,24 +48,22 @@ parse_args() {
     local opt="$1" val="" has_eq=false
     if [[ "$opt" == *=* ]]; then val="${opt#*=}"; opt="${opt%%=*}"; has_eq=true; fi
     case "$opt" in
-      --project|--zone|--large-machine-type|--wait-duration|--max-run-duration|--prefix|--network|--subnet)
+      --project|--zone|--zones|--large-machine-type|--wait-duration|--max-run-duration|--prefix|--network|--subnet|--log-file)
         if [[ "$has_eq" == false ]]; then
           [[ $# -lt 2 ]] && { echo "Error: ${opt} requires a value" >&2; exit 2; }
           val="$2"; shift
         fi
         case "$opt" in
           --project) PROJECT="$val" ;;             --zone) ZONE="$val" ;;
-          --large-machine-type) LARGE_MACHINE_TYPE="$val" ;;
-          --wait-duration) WAIT_DURATION="$val" ;; --max-run-duration) MAX_RUN_DURATION="$val" ;;
+          --zones) ZONES_RAW="$val" ;;             --large-machine-type) LARGE_MACHINE_TYPE="$val" ;;
+          --wait-duration) WAIT_DURATION="$val"; WAIT_DURATION_SET=true ;;
+          --max-run-duration) MAX_RUN_DURATION="$val" ;;
           --prefix) PREFIX="$val" ;;               --network) NETWORK="$val" ;;
-          --subnet) SUBNET="$val" ;;
-        esac
-        ;;
-      --no-address) NO_ADDRESS=true ;;
-      --direct)     USE_TEMPLATE=false ;;
-      --cleanup)    CLEANUP_ONLY=true ;;
-      -y|--yes)     AUTO_YES=true ;;
-      --dry-run)    DRY_RUN=true ;;
+          --subnet) SUBNET="$val" ;;               --log-file) LOG_FILE="$val" ;;
+        esac ;;
+      --no-address) NO_ADDRESS=true ;;   --direct) USE_TEMPLATE=false ;;
+      --cleanup)    CLEANUP_ONLY=true ;; --no-log) NO_LOG=true ;;
+      -y|--yes)     AUTO_YES=true ;;     --dry-run) DRY_RUN=true ;;
       -h|--help)    usage; exit 0 ;;
       *) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
     esac
@@ -74,41 +71,46 @@ parse_args() {
   done
 }
 
+region_from_zone() { printf '%s\n' "${1%-[a-z]}"; }
+
+array_contains() {
+  local needle="$1" item; shift
+  for item in "$@"; do [[ "$item" == "$needle" ]] && return 0; done
+  return 1
+}
+
 prompt_missing() {
   if [[ -z "$PROJECT" ]]; then
-    if [[ "$DRY_RUN" == true || ! -t 0 ]]; then
-      echo "Error: --project is required in non-interactive or --dry-run mode." >&2
-      exit 2
-    fi
-    local default_proj=""
+    [[ "$DRY_RUN" == true || ! -t 0 ]] && { echo "Error: --project is required in non-interactive or --dry-run mode." >&2; exit 2; }
+    local default_proj
     default_proj="$(gcloud config get-value project 2>/dev/null || true)"
     [[ "$default_proj" == "(unset)" ]] && default_proj=""
     read -r -p "GCP project ID${default_proj:+ [$default_proj]}: " PROJECT
     PROJECT="${PROJECT:-$default_proj}"
   fi
-  if [[ -z "$ZONE" ]]; then
-    if [[ "$DRY_RUN" == true || ! -t 0 ]]; then
-      echo "Error: --zone is required in non-interactive or --dry-run mode." >&2
-      exit 2
+  if [[ -z "$ZONES_RAW" && -z "$ZONE" ]]; then
+    if [[ "$DRY_RUN" == true || "$AUTO_YES" == true || ! -t 0 ]]; then ZONES_RAW="$DEFAULT_ZONES"
+    else read -r -p "GCP zone(s) [${DEFAULT_ZONES}]: " ZONES_RAW; ZONES_RAW="${ZONES_RAW:-$DEFAULT_ZONES}"; fi
+  fi
+  [[ -z "$PROJECT" ]] && { echo "Error: --project must be non-empty." >&2; exit 2; }
+  local combined="" raw_items=() z reg
+  [[ -n "$ZONE" ]] && combined="$ZONE"
+  [[ -n "$ZONES_RAW" ]] && combined="${combined:+${combined},}${ZONES_RAW}"
+  IFS=',' read -r -a raw_items <<< "$combined"
+  for z in "${raw_items[@]}"; do
+    z="${z// /}"; [[ -z "$z" ]] && continue
+    [[ ! "$z" =~ ^[a-z]+-[a-z]+[0-9]+-[a-z]$ ]] && { echo "Error: invalid zone format '$z' (expected e.g. us-central1-b)." >&2; exit 2; }
+    if ! array_contains "$z" "${ZONES_LIST[@]+"${ZONES_LIST[@]}"}"; then
+      ZONES_LIST+=("$z"); reg="$(region_from_zone "$z")"
+      array_contains "$reg" "${REGIONS_LIST[@]+"${REGIONS_LIST[@]}"}" || REGIONS_LIST+=("$reg")
     fi
-    read -r -p "GCP zone [us-central1-b]: " ZONE
-    ZONE="${ZONE:-us-central1-b}"
-  fi
-  if [[ -z "$PROJECT" || -z "$ZONE" ]]; then
-    echo "Error: both --project and --zone must be non-empty." >&2
-    exit 2
-  fi
-  if [[ ! "$ZONE" =~ ^[a-z]+-[a-z]+[0-9]+-[a-z]$ ]]; then
-    echo "Error: invalid zone format '$ZONE' (expected e.g. us-central1-b)." >&2
-    exit 2
-  fi
+  done
+  [[ ${#ZONES_LIST[@]} -eq 0 ]] && { echo "Error: at least one valid zone is required." >&2; exit 2; }
+  ZONE="${ZONES_LIST[0]}"
   if [[ ! "$PREFIX" =~ ^[a-z][a-z0-9-]{0,38}[a-z0-9]$ ]]; then
-    echo "Error: invalid --prefix '$PREFIX' (2-40 lowercase alnum/hyphens, no trailing hyphen)." >&2
-    exit 2
+    echo "Error: invalid --prefix '$PREFIX' (2-40 lowercase alnum/hyphens)." >&2; exit 2
   fi
 }
-
-region_from_zone() { printf '%s\n' "${1%-[a-z]}"; }
 
 boot_disk_type_for() {
   case "$1" in
@@ -119,8 +121,8 @@ boot_disk_type_for() {
 
 zones_hint_for() {
   case "$1" in
-    g4-*) printf 'us-central1-{b,c,f} and southamerica-east1-{a,b}\n' ;;
-    a2-*) printf 'us-central1-{a,b,c,f} (not southamerica-east1)\n' ;;
+    g4-*) printf 'us-central1-{b,c,f}, us-east1-{b,d}, us-east4-{b,c}, us-west1-{a,b,c}, us-west4-{a,b,c}, europe-west4-{a,b,c}\n' ;;
+    a2-*) printf 'us-central1-{a,b,c,f}, us-east1-b, us-west1-b, us-west4-b, europe-west4-{a,b}\n' ;;
     *)    printf 'check gcloud compute machine-types list --zones=%s\n' "$ZONE" ;;
   esac
 }
@@ -135,48 +137,65 @@ run_cmd_ignore_missing() {
   "$@" >/dev/null 2>&1 || true
 }
 
-# Verify all target VMs up front so nothing is deleted if any belongs to another workload.
+setup_logging() {
+  if [[ "$DRY_RUN" == true || "$NO_LOG" == true ]]; then return 0; fi
+  mkdir -p "$(dirname "$LOG_FILE")"
+  echo "[info] Saving trial output to ${LOG_FILE}"
+  exec > >(tee "$LOG_FILE") 2>&1
+}
+
+resolve_network() {
+  if [[ "$DRY_RUN" == true || "$CLEANUP_ONLY" == true || -n "$NETWORK" ]]; then return 0; fi
+  if gcloud compute networks describe default --project="$PROJECT" >/dev/null 2>&1; then return 0; fi
+  if gcloud compute networks describe ocrbench-vpc --project="$PROJECT" >/dev/null 2>&1; then
+    NETWORK="ocrbench-vpc"; NO_ADDRESS=true
+    echo "[info] VPC 'default' not found; using Terraform VPC 'ocrbench-vpc' with regional subnets and --no-address."
+    return 0
+  fi
+  echo "Error: VPC 'default' not found in ${PROJECT} and 'ocrbench-vpc' does not exist yet. Run './bench init --project ${PROJECT}' and './bench infra' first (or pass --network=<VPC>)." >&2
+  exit 1
+}
+
 verify_existing_trial_vms() {
-  local suffix vm_name label
-  for suffix in l4 large; do
-    vm_name="${PREFIX}-${suffix}"
-    if [[ "$DRY_RUN" == true ]]; then
-      printf '[dry-run] check label ocrbench-trial=true on %s: ' "$vm_name"
-      printf '%q ' gcloud compute instances describe "$vm_name" --project="$PROJECT" --zone="$ZONE" --format="value(labels.ocrbench-trial)"
-      printf '\n'
-      continue
-    fi
-    if label="$(gcloud compute instances describe "$vm_name" --project="$PROJECT" --zone="$ZONE" --format="value(labels.ocrbench-trial)" 2>/dev/null)"; then
-      if [[ "$label" != "true" ]]; then
-        echo "Error: existing VM '${vm_name}' in ${ZONE} lacks label ocrbench-trial=true; refusing to delete anything." >&2
-        exit 1
+  local z suffix vm_name label
+  for z in "${ZONES_LIST[@]}"; do
+    for suffix in l4 large; do
+      vm_name="${PREFIX}-${suffix}"
+      if [[ "$DRY_RUN" == true ]]; then
+        printf '[dry-run] check label ocrbench-trial=true on %s (%s): ' "$vm_name" "$z"
+        printf '%q ' gcloud compute instances describe "$vm_name" --project="$PROJECT" --zone="$z" --format="value(labels.ocrbench-trial)"
+        printf '\n'; continue
       fi
-    fi
+      if label="$(gcloud compute instances describe "$vm_name" --project="$PROJECT" --zone="$z" --format="value(labels.ocrbench-trial)" 2>/dev/null)"; then
+        if [[ "$label" != "true" ]]; then
+          echo "Error: existing VM '${vm_name}' in ${z} lacks label ocrbench-trial=true; refusing to delete." >&2; exit 1
+        fi
+      fi
+    done
   done
 }
 
 delete_trial_vm_if_present() {
-  local vm_name="$1" label
+  local vm_name="$1" zone="$2" label
   if [[ "$DRY_RUN" == true ]]; then
-    run_cmd_ignore_missing gcloud compute instances delete "$vm_name" --project="$PROJECT" --zone="$ZONE" --quiet
-    return 0
+    run_cmd_ignore_missing gcloud compute instances delete "$vm_name" --project="$PROJECT" --zone="$zone" --quiet; return 0
   fi
-  if label="$(gcloud compute instances describe "$vm_name" --project="$PROJECT" --zone="$ZONE" --format="value(labels.ocrbench-trial)" 2>/dev/null)"; then
-    [[ "$label" != "true" ]] && { echo "Error: existing VM '${vm_name}' in ${ZONE} lacks label ocrbench-trial=true; aborting." >&2; exit 1; }
-    gcloud compute instances delete "$vm_name" --project="$PROJECT" --zone="$ZONE" --quiet
+  if label="$(gcloud compute instances describe "$vm_name" --project="$PROJECT" --zone="$zone" --format="value(labels.ocrbench-trial)" 2>/dev/null)"; then
+    [[ "$label" != "true" ]] && { echo "Error: existing VM '${vm_name}' in ${zone} lacks label ocrbench-trial=true; aborting." >&2; exit 1; }
+    gcloud compute instances delete "$vm_name" --project="$PROJECT" --zone="$zone" --quiet
   fi
 }
 
 confirm_action() {
-  local region answer=""
-  region="$(region_from_zone "$ZONE")"
+  local zones_csv regions_csv answer=""
+  zones_csv="$(IFS=,; echo "${ZONES_LIST[*]}")"; regions_csv="$(IFS=,; echo "${REGIONS_LIST[*]}")"
   echo "=== Flex-start GPU Trial Confirmation ==="
-  echo "Project: ${PROJECT} | Zone: ${ZONE} (region: ${region})"
+  echo "Project: ${PROJECT} | Candidate zones: ${zones_csv} (regions: ${regions_csv})"
   echo "Will delete (if present AND labeled ocrbench-trial=true): ${PREFIX}-l4, ${PREFIX}-large"
   echo "Will delete temp templates (if present): ${PREFIX}-l4-tpl, ${PREFIX}-large-tpl"
   if [[ "$CLEANUP_ONLY" != true ]]; then
-    echo "Will create: ${PREFIX}-l4 (${L4_MACHINE_TYPE}), ${PREFIX}-large (${LARGE_MACHINE_TYPE}) with FLEX_START"
-    echo "Billing limit: each VM carries max_run_duration=${MAX_RUN_DURATION} and DELETE on termination (billed at most ${MAX_RUN_DURATION})."
+    echo "Will create: ${PREFIX}-l4 (${L4_MACHINE_TYPE}), ${PREFIX}-large (${LARGE_MACHINE_TYPE}) with FLEX_START (multi-region fallback)"
+    echo "Billing limit: each VM carries max_run_duration=${MAX_RUN_DURATION} and DELETE on termination."
   fi
   [[ "$DRY_RUN" == true || "$AUTO_YES" == true ]] && return 0
   [[ ! -t 0 ]] && { echo "Error: interactive confirmation required; re-run with --yes or --dry-run." >&2; exit 2; }
@@ -186,120 +205,101 @@ confirm_action() {
 }
 
 write_gpu_check_script() {
-  local out_file="$1"
-  cat <<'BOOTEOF' > "$out_file"
+  cat <<'BOOTEOF' > "$1"
 #!/usr/bin/env bash
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
+export HOME="${HOME:-/root}"
 exec > >(tee -a /var/log/ocrbench-gpu-trial.log /dev/console) 2>&1
-
-echo "=== [ocrbench-trial] Boot check started at $(date -Is) on $(hostname) ==="
-echo "[ocrbench-trial] Kernel: $(uname -r)"
+echo "=== [ocrbench-trial] Boot check started at $(date -Is) on $(hostname) (kernel $(uname -r)) ==="
 command -v mokutil >/dev/null 2>&1 && echo "[ocrbench-trial] Secure Boot: $(mokutil --sb-state 2>&1 || true)"
-
 if ! nvidia-smi >/dev/null 2>&1; then
   echo "[ocrbench-trial] Installing Ubuntu prebuilt signed NVIDIA open kernel driver..."
   apt-get -o DPkg::Lock::Timeout=180 update -qq || true
   apt-get -o DPkg::Lock::Timeout=180 install -y -qq --no-install-recommends ubuntu-drivers-common || true
   OPEN_DRV="$(ubuntu-drivers list --gpgpu 2>/dev/null | tr ',' '\n' | grep -Eo 'nvidia-driver-[0-9]+(-server)?-open' | sort -V | tail -n 1 || true)"
   if [[ -n "$OPEN_DRV" ]]; then
-    DRV_SUFFIX="${OPEN_DRV#nvidia-driver-}"
-    KMOD_PKG="linux-modules-nvidia-${DRV_SUFFIX}-$(uname -r)"
+    DRV_SUFFIX="${OPEN_DRV#nvidia-driver-}"; KMOD_PKG="linux-modules-nvidia-${DRV_SUFFIX}-$(uname -r)"
     apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$OPEN_DRV" "$KMOD_PKG" \
-      || apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$OPEN_DRV" \
-      || ubuntu-drivers install --gpgpu || true
-  else
-    ubuntu-drivers install --gpgpu || true
-  fi
+      || apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$OPEN_DRV" || ubuntu-drivers install --gpgpu || true
+  else ubuntu-drivers install --gpgpu || true; fi
   modprobe nvidia nvidia-uvm nvidia-modeset || true
 fi
-
 if ! nvidia-smi >/dev/null 2>&1 && [[ ! -f /var/lib/ocrbench-trial-rebooted ]]; then
   mkdir -p /var/lib && touch /var/lib/ocrbench-trial-rebooted && sync
   echo "[ocrbench-trial] Rebooting once to activate NVIDIA kernel modules..."
-  systemctl reboot
-  exit 0
+  systemctl reboot; exit 0
 fi
-
 if nvidia-smi; then
   GPU_INFO="$(nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader 2>&1 || true)"
   echo "=== OCRBENCH_GPU_CHECK_OK: ${GPU_INFO} ==="
-else
-  echo "=== OCRBENCH_GPU_CHECK_FAIL: nvidia-smi failed after driver install ==="
-fi
+else echo "=== OCRBENCH_GPU_CHECK_FAIL: nvidia-smi failed after driver install ==="; fi
 echo "=== [ocrbench-trial] Boot check finished at $(date -Is); awaiting Compute Engine auto-DELETE ==="
 BOOTEOF
 }
 
-on_exit() {
-  if [[ -n "$STARTUP_FILE" && "$DRY_RUN" != true ]]; then
-    rm -f "$STARTUP_FILE"
-  fi
-  cleanup_templates
-}
-
 cleanup_templates() {
-  local region tpl
-  region="$(region_from_zone "$ZONE")"
+  local entry reg tpl
   [[ ${#CREATED_TEMPLATES[@]} -eq 0 ]] && return 0
-  for tpl in "${CREATED_TEMPLATES[@]}"; do
-    [[ -z "$tpl" ]] && continue
-    run_cmd_ignore_missing gcloud compute instance-templates delete "$tpl" \
-      --project="$PROJECT" --region="$region" --quiet
+  for entry in "${CREATED_TEMPLATES[@]}"; do
+    [[ -z "$entry" ]] && continue
+    reg="${entry%%:*}"; tpl="${entry#*:}"
+    run_cmd_ignore_missing gcloud compute instance-templates delete "$tpl" --project="$PROJECT" --region="$reg" --quiet
   done
   CREATED_TEMPLATES=()
 }
 
+on_exit() {
+  [[ -n "$STARTUP_FILE" && "$DRY_RUN" != true ]] && rm -f "$STARTUP_FILE"
+  cleanup_templates
+  if [[ "$DRY_RUN" != true && "$NO_LOG" != true ]]; then sleep 0.1; sync; fi
+}
+
 remove_tracked_template() {
-  local target="$1" tpl updated=()
-  for tpl in "${CREATED_TEMPLATES[@]}"; do
-    [[ -n "$tpl" && "$tpl" != "$target" ]] && updated+=("$tpl")
+  local target="$1" item updated=()
+  for item in "${CREATED_TEMPLATES[@]+"${CREATED_TEMPLATES[@]}"}"; do
+    [[ -n "$item" && "$item" != "$target" ]] && updated+=("$item")
   done
-  CREATED_TEMPLATES=("${updated[@]}")
+  CREATED_TEMPLATES=("${updated[@]+"${updated[@]}"}")
 }
 
 cleanup_all() {
-  local region suffix
-  region="$(region_from_zone "$ZONE")"
+  local z reg suffix
   verify_existing_trial_vms
   echo "Cleaning up labeled trial VMs and temp templates with prefix '${PREFIX}'..."
-  for suffix in l4 large; do
-    delete_trial_vm_if_present "${PREFIX}-${suffix}"
-    run_cmd_ignore_missing gcloud compute instance-templates delete "${PREFIX}-${suffix}-tpl" \
-      --project="$PROJECT" --region="$region" --quiet
+  for z in "${ZONES_LIST[@]}"; do
+    for suffix in l4 large; do delete_trial_vm_if_present "${PREFIX}-${suffix}" "$z"; done
+  done
+  for reg in "${REGIONS_LIST[@]}"; do
+    for suffix in l4 large; do
+      run_cmd_ignore_missing gcloud compute instance-templates delete "${PREFIX}-${suffix}-tpl" \
+        --project="$PROJECT" --region="$reg" --quiet
+    done
   done
 }
 
 build_network_args() {
   local -n _arr="$1"
-  local net_parts=()
+  local region="$2" net_parts=("nic-type=GVNIC")
   [[ -n "$NETWORK" ]] && net_parts+=("network=${NETWORK}")
-  [[ -n "$SUBNET" ]] && net_parts+=("subnet=${SUBNET}")
-  [[ "$NO_ADDRESS" == true ]] && net_parts+=("no-address")
-  if [[ ${#net_parts[@]} -gt 0 ]]; then
-    local joined
-    joined="$(IFS=,; echo "${net_parts[*]}")"
-    _arr+=(--network-interface="$joined")
+  if [[ -n "$SUBNET" ]]; then net_parts+=("subnet=${SUBNET}")
+  elif [[ "$NETWORK" == *-vpc ]]; then
+    net_parts+=("subnet=${NETWORK%-vpc}-subnet-${region}")
+    _arr+=(--tags="${NETWORK%-vpc}-vm")
   fi
+  [[ "$NO_ADDRESS" == true ]] && net_parts+=("no-address")
+  _arr+=(--network-interface="$(IFS=,; echo "${net_parts[*]}")")
 }
 
-launch_trial_vm() {
-  local suffix="$1" machine_type="$2" startup_file="$3"
-  local region vm_name tpl_name disk_type
-  region="$(region_from_zone "$ZONE")"
-  vm_name="${PREFIX}-${suffix}"
-  tpl_name="${PREFIX}-${suffix}-tpl"
-  disk_type="$(boot_disk_type_for "$machine_type")"
-
-  echo ""
-  echo "--- Preparing ${vm_name} (${machine_type}, boot disk: ${disk_type}) ---"
-  delete_trial_vm_if_present "$vm_name"
-  run_cmd_ignore_missing gcloud compute instance-templates delete "$tpl_name" \
-    --project="$PROJECT" --region="$region" --quiet
-
-  local net_args=()
-  build_network_args net_args
-
+try_zone_for_vm() {
+  local suffix="$1" machine_type="$2" startup_file="$3" zone="$4" wait_dur="${5:-$WAIT_DURATION}"
+  local region vm_name tpl_name disk_type tracked net_args=()
+  region="$(region_from_zone "$zone")"
+  vm_name="${PREFIX}-${suffix}"; tpl_name="${PREFIX}-${suffix}-tpl"
+  disk_type="$(boot_disk_type_for "$machine_type")"; tracked="${region}:${tpl_name}"
+  delete_trial_vm_if_present "$vm_name" "$zone"
+  run_cmd_ignore_missing gcloud compute instance-templates delete "$tpl_name" --project="$PROJECT" --region="$region" --quiet
+  build_network_args net_args "$region"
   local common_args=(
     --project="$PROJECT" --machine-type="$machine_type"
     --provisioning-model=FLEX_START --max-run-duration="$MAX_RUN_DURATION"
@@ -309,78 +309,89 @@ launch_trial_vm() {
     --boot-disk-type="$disk_type" --boot-disk-size="$BOOT_DISK_SIZE" --boot-disk-auto-delete
     --shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring
     --labels="ocrbench-trial=true,ocrbench-shape=${suffix}"
-    --metadata-from-file="startup-script=${startup_file}"
-    "${net_args[@]}"
+    --metadata-from-file="startup-script=${startup_file}" "${net_args[@]+"${net_args[@]}"}"
   )
-
   if [[ "$USE_TEMPLATE" == true ]]; then
-    if ! run_cmd gcloud compute instance-templates create "$tpl_name" \
-      --instance-template-region="$region" --region="$region" "${common_args[@]}"; then
-      return 1
-    fi
-    CREATED_TEMPLATES+=("$tpl_name")
-
-    echo "[info] Requesting ${vm_name} (${machine_type}); this Flex-start call may wait up to ${WAIT_DURATION} for capacity..."
+    run_cmd gcloud compute instance-templates create "$tpl_name" \
+      --instance-template-region="$region" --region="$region" "${common_args[@]}" || return 1
+    CREATED_TEMPLATES+=("$tracked")
+    echo "[info] Requesting ${vm_name} (${machine_type}) in ${zone} (wait <= ${wait_dur})..."
     local rc=0
-    run_cmd gcloud compute instances create "$vm_name" \
-      --project="$PROJECT" --zone="$ZONE" \
+    run_cmd gcloud compute instances create "$vm_name" --project="$PROJECT" --zone="$zone" \
       --source-instance-template="projects/${PROJECT}/regions/${region}/instanceTemplates/${tpl_name}" \
-      --request-valid-for-duration="$WAIT_DURATION" || rc=$?
-
-    run_cmd_ignore_missing gcloud compute instance-templates delete "$tpl_name" \
-      --project="$PROJECT" --region="$region" --quiet
-    remove_tracked_template "$tpl_name"
+      --request-valid-for-duration="$wait_dur" || rc=$?
+    run_cmd_ignore_missing gcloud compute instance-templates delete "$tpl_name" --project="$PROJECT" --region="$region" --quiet
+    remove_tracked_template "$tracked"
     return "$rc"
-  else
-    echo "[info] Requesting ${vm_name} (${machine_type}); this Flex-start call may wait up to ${WAIT_DURATION} for capacity..."
-    run_cmd gcloud compute instances create "$vm_name" \
-      --zone="$ZONE" --request-valid-for-duration="$WAIT_DURATION" "${common_args[@]}" || return 1
   fi
+  echo "[info] Requesting ${vm_name} (${machine_type}) in ${zone} (wait <= ${wait_dur})..."
+  run_cmd gcloud compute instances create "$vm_name" --zone="$zone" --request-valid-for-duration="$wait_dur" "${common_args[@]}"
+}
+
+launch_trial_vm() {
+  local suffix="$1" machine_type="$2" startup_file="$3" disk_type z probe_wait="$WAIT_DURATION"
+  disk_type="$(boot_disk_type_for "$machine_type")"
+  [[ ${#ZONES_LIST[@]} -gt 1 && "$WAIT_DURATION_SET" == false ]] && probe_wait="0s"
+  echo ""; echo "--- Preparing ${PREFIX}-${suffix} (${machine_type}, boot disk: ${disk_type}) ---"
+  for z in "${ZONES_LIST[@]}"; do
+    if try_zone_for_vm "$suffix" "$machine_type" "$startup_file" "$z" "$probe_wait"; then
+      [[ "$suffix" == "l4" ]] && LAUNCHED_ZONE_L4="$z" || LAUNCHED_ZONE_LARGE="$z"
+      if [[ "$DRY_RUN" == true && ${#ZONES_LIST[@]} -gt 1 ]]; then
+        local tail_note=""
+        [[ "$WAIT_DURATION_SET" == false ]] && tail_note=" (then 2m queued retry on ${ZONES_LIST[0]})"
+        echo "[dry-run] Fallback zones if ${z} lacks capacity (${probe_wait} probe): $(IFS=,; echo "${ZONES_LIST[*]:1}")${tail_note}"
+      fi
+      return 0
+    fi
+    echo "[warn] ${PREFIX}-${suffix} could not provision in ${z} (wait=${probe_wait}); trying next candidate zone..." >&2
+  done
+  if [[ ${#ZONES_LIST[@]} -gt 1 && "$WAIT_DURATION_SET" == false && "$DRY_RUN" != true ]]; then
+    echo "[info] All candidate zones lacked immediate (0s) capacity; retrying ${ZONES_LIST[0]} with 2m queued wait..."
+    if try_zone_for_vm "$suffix" "$machine_type" "$startup_file" "${ZONES_LIST[0]}" "2m"; then
+      [[ "$suffix" == "l4" ]] && LAUNCHED_ZONE_L4="${ZONES_LIST[0]}" || LAUNCHED_ZONE_LARGE="${ZONES_LIST[0]}"
+      return 0
+    fi
+  fi
+  return 1
 }
 
 print_followup_guide() {
-  local large_zones
-  large_zones="$(zones_hint_for "$LARGE_MACHINE_TYPE")"
-  cat <<EOF
-
-=== Reading the Flex-start trial results ===
-1. Watch VM status (PENDING -> RUNNING -> auto-deleted after ${MAX_RUN_DURATION}):
-   gcloud compute instances list --project=${PROJECT} \\
-     --filter="labels.ocrbench-trial=true" \\
-     --format="table(name,zone,machineType.basename(),status,scheduling.provisioningModel,scheduling.terminationTimestamp)"
-2. Read the GPU check from serial port 1 (no SSH; allow ~3-5 min for driver install + optional reboot):
-   gcloud compute instances get-serial-port-output ${PREFIX}-l4 --project=${PROJECT} --zone=${ZONE} --port=1 | grep -E "OCRBENCH_GPU_CHECK|NVIDIA|Driver"
-   gcloud compute instances get-serial-port-output ${PREFIX}-large --project=${PROJECT} --zone=${ZONE} --port=1 | grep -E "OCRBENCH_GPU_CHECK|NVIDIA|Driver"
-3. Verify automatic deletion after ${MAX_RUN_DURATION} (should list 0 VMs), or clean up early:
-   $0 --cleanup --project=${PROJECT} --zone=${ZONE} --prefix=${PREFIX}
-
-If a Flex-start request is NOT served:
-- PENDING until --wait-duration (${WAIT_DURATION}) expires, then fails: either preemptible/standard GPU quota is missing in this region, or Flex-start capacity is exhausted in ${ZONE} (try us-central1-b or us-central1-c, raise --wait-duration up to 2h, or use Spot fallback).
-- Immediate "machine type not found": ${L4_MACHINE_TYPE} is in us-central1-{a,b,c} (not f, not southamerica-east1); ${LARGE_MACHINE_TYPE} is in ${large_zones}.
-- Immediate failure on --source-instance-template + FLEX_START: re-run with --direct to isolate template vs standalone behavior.
-EOF
+  local large_zones zones_csv
+  large_zones="$(zones_hint_for "$LARGE_MACHINE_TYPE")"; zones_csv="$(IFS=,; echo "${ZONES_LIST[*]}")"
+  echo ""; echo "=== Reading the Flex-start trial results ==="
+  echo "1. Watch VM status (PENDING -> RUNNING -> auto-deleted after ${MAX_RUN_DURATION}):"
+  echo "   gcloud compute instances list --project=${PROJECT} --filter=\"labels.ocrbench-trial=true\" \\"
+  echo "     --format=\"table(name,zone,machineType.basename(),status,scheduling.provisioningModel,scheduling.terminationTimestamp)\""
+  echo "2. Read the GPU check from serial port 1 (no SSH; allow ~3-5 min for driver install + optional reboot):"
+  if [[ -n "$LAUNCHED_ZONE_L4" ]]; then
+    echo "   gcloud compute instances get-serial-port-output ${PREFIX}-l4 --project=${PROJECT} --zone=${LAUNCHED_ZONE_L4} --port=1 | grep -E \"OCRBENCH_GPU_CHECK|NVIDIA|Driver\""
+  else echo "   ${PREFIX}-l4: (not provisioned)"; fi
+  if [[ -n "$LAUNCHED_ZONE_LARGE" ]]; then
+    echo "   gcloud compute instances get-serial-port-output ${PREFIX}-large --project=${PROJECT} --zone=${LAUNCHED_ZONE_LARGE} --port=1 | grep -E \"OCRBENCH_GPU_CHECK|NVIDIA|Driver\""
+  else echo "   ${PREFIX}-large: (not provisioned)"; fi
+  echo "3. Verify automatic deletion after ${MAX_RUN_DURATION} (should list 0 VMs), or clean up early:"
+  echo "   $0 --cleanup --project=${PROJECT} --zones=${zones_csv} --prefix=${PREFIX}"
+  echo ""; echo "If a Flex-start request is NOT served across all candidate zones (${zones_csv}):"
+  echo "- Immediate 0s probe / 2m retry exhausted: GPU quota missing or capacity exhausted (pass --wait-duration=10m, add regions via --zones, or use Spot)."
+  echo "- Immediate \"machine type not found\": ${L4_MACHINE_TYPE} is in us-central1-{a,b,c}, us-east1-{b,c}, us-east4-{a,c}, us-west1-{a,b}, us-west4-{a,c}, europe-west4-{a,b,c}; ${LARGE_MACHINE_TYPE} is in ${large_zones}."
+  echo "- Immediate failure on --source-instance-template + FLEX_START: re-run with --direct to isolate template vs standalone behavior."
 }
 
 main() {
-  parse_args "$@"
-  prompt_missing
-  confirm_action
-  if [[ "$CLEANUP_ONLY" == true ]]; then
-    cleanup_all
-    exit 0
-  fi
-
+  parse_args "$@"; prompt_missing; confirm_action
+  setup_logging
+  if [[ "$DRY_RUN" != true ]]; then trap on_exit EXIT; fi
+  if [[ "$CLEANUP_ONLY" == true ]]; then cleanup_all; exit 0; fi
+  resolve_network
   verify_existing_trial_vms
   STARTUP_FILE="/tmp/ocrbench-trial-gpu-check.sh"
   if [[ "$DRY_RUN" != true ]]; then
     STARTUP_FILE="$(mktemp /tmp/ocrbench-trial-gpu-check.XXXXXX.sh)"
-    trap on_exit EXIT
     write_gpu_check_script "$STARTUP_FILE"
   fi
-
   local failures=0
-  launch_trial_vm "l4" "$L4_MACHINE_TYPE" "$STARTUP_FILE" || { echo "[warn] L4 trial VM creation failed." >&2; failures=$((failures + 1)); }
-  launch_trial_vm "large" "$LARGE_MACHINE_TYPE" "$STARTUP_FILE" || { echo "[warn] Large-GPU trial VM creation failed." >&2; failures=$((failures + 1)); }
+  launch_trial_vm "l4" "$L4_MACHINE_TYPE" "$STARTUP_FILE" || { echo "[warn] L4 trial VM failed in all candidate zones." >&2; failures=$((failures + 1)); }
+  launch_trial_vm "large" "$LARGE_MACHINE_TYPE" "$STARTUP_FILE" || { echo "[warn] Large-GPU trial VM failed in all candidate zones." >&2; failures=$((failures + 1)); }
   print_followup_guide
   [[ "$failures" -gt 0 ]] && exit 1
   return 0

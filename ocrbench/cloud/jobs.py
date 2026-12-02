@@ -23,6 +23,8 @@ class QueuedBatch:
     shape: ShapeSpec
     tests: list[PlannedTest]
     forced_provisioning: str | None = None
+    deprioritized_zones: tuple[str, ...] = ()
+    deprioritized_regions: tuple[str, ...] = ()
 
 
 def acquire_bucket_lock(ctx: CloudContext, bucket: str, run_id: str, ttl_seconds: int) -> str:
@@ -75,27 +77,103 @@ def lookup_templates(ctx: CloudContext) -> dict[str, dict[str, Any]]:
     explicit = ctx.options.get("templates")
     if isinstance(explicit, dict):
         return dict(explicit)
-    if ctx.infra_dir.is_dir() and list(ctx.infra_dir.glob("*.tf")):
+    if not (ctx.infra_dir.is_dir() and list(ctx.infra_dir.glob("*.tf"))):
+        raise ConfigError(
+            f"No Terraform files in {ctx.infra_dir} and no explicit 'templates' provided."
+        )
+    try:
+        outputs = ctx.client.terraform_output(ctx.infra_dir)
+    except Exception as first_exc:
+        state_bucket = ctx.local_config.state_bucket.strip()
+        if not state_bucket:
+            raise ConfigError(
+                f"Failed to read Terraform outputs in {ctx.infra_dir}: {first_exc}"
+            ) from first_exc
         try:
+            ctx.client.terraform_init(ctx.infra_dir, state_bucket, state_prefix="ocrbench/infra")
             outputs = ctx.client.terraform_output(ctx.infra_dir)
-            tpls = outputs.get("instance_templates")
-            if isinstance(tpls, dict):
-                return dict(tpls)
-        except Exception:
-            pass
-    return {}
+        except Exception as exc:
+            raise ConfigError(
+                f"Failed to read Terraform instance_templates in {ctx.infra_dir}: {exc}"
+            ) from exc
+    tpls = outputs.get("instance_templates")
+    if not isinstance(tpls, dict) or not tpls:
+        raise ConfigError(
+            f"Terraform output missing non-empty 'instance_templates' in {ctx.infra_dir}; "
+            "run './bench infra' first."
+        )
+    return dict(tpls)
 
 
-def template_ref(templates: dict[str, dict[str, Any]], shape_id: str, provisioning: str) -> str:
-    """Return instance template URI/name for (shape_id, provisioning)."""
+def _extract_tpl_ref(entry: Any) -> str | None:
+    if isinstance(entry, dict):
+        ref = entry.get("self_link_unique") or entry.get("self_link") or entry.get("id")
+        if isinstance(ref, str) and ref:
+            return ref
+    return None
+
+
+def _matches_tpl_meta(
+    entry: Any, *, region: str, shape_id: str, provisioning: str, short_prov: str
+) -> bool:
+    if not isinstance(entry, dict):
+        return False
+    if entry.get("region") != region or entry.get("shape") != shape_id:
+        return False
+    prov_val = str(entry.get("provisioning_model") or "").strip().lower()
+    return prov_val in {provisioning.lower(), short_prov.lower()}
+
+
+def template_ref_or_none(
+    templates: dict[str, dict[str, Any]],
+    shape_id: str,
+    provisioning: str,
+    *,
+    region: str | None = None,
+    allow_legacy: bool = True,
+) -> str | None:
+    """Resolve template URI/name for (shape_id, provisioning, region), or None if absent."""
     short_prov = "flex" if provisioning == "flex_start" else provisioning
-    for key in (f"{shape_id}_{provisioning}", f"{shape_id}_{short_prov}"):
-        entry = templates.get(key)
-        if isinstance(entry, dict):
-            ref = entry.get("self_link_unique") or entry.get("id")
-            if isinstance(ref, str) and ref:
+    if region:
+        for key in (f"{region}__{shape_id}_{provisioning}", f"{region}__{shape_id}_{short_prov}"):
+            ref = _extract_tpl_ref(templates.get(key))
+            if ref:
                 return ref
-    return f"ocrbench-{shape_id.replace('_', '-')}-{short_prov}"
+        for entry in templates.values():
+            if _matches_tpl_meta(
+                entry,
+                region=region,
+                shape_id=shape_id,
+                provisioning=provisioning,
+                short_prov=short_prov,
+            ):
+                ref = _extract_tpl_ref(entry)
+                if ref:
+                    return ref
+    if allow_legacy:
+        for key in (f"{shape_id}_{provisioning}", f"{shape_id}_{short_prov}"):
+            ref = _extract_tpl_ref(templates.get(key))
+            if ref:
+                return ref
+    return None
+
+
+def template_ref(
+    templates: dict[str, dict[str, Any]],
+    shape_id: str,
+    provisioning: str,
+    *,
+    region: str | None = None,
+) -> str:
+    """Return instance template URI/name for (shape_id, provisioning, optional region)."""
+    ref = template_ref_or_none(templates, shape_id, provisioning, region=region, allow_legacy=True)
+    if ref:
+        return ref
+    region_desc = f"region={region!r}, " if region else ""
+    raise ConfigError(
+        f"Missing Terraform instance template for {region_desc}shape={shape_id!r}, "
+        f"provisioning={provisioning!r}; run './bench infra' first."
+    )
 
 
 def build_job_test_entry(

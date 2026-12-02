@@ -1,4 +1,4 @@
-"""Hermetic tests for Batch B wave-one model adapters (all disabled by default)."""
+"""Hermetic tests for Batch B wave-one model adapters."""
 
 from __future__ import annotations
 
@@ -67,11 +67,11 @@ class _FakeHttpResp:
 
 
 class BatchBAdapterTests(unittest.TestCase):
-    def test_batch_b_manifests_valid_and_disabled(self) -> None:
+    def test_batch_b_manifests_valid_and_enabled(self) -> None:
         for model_id in BATCH_B_IDS:
             manifest = load_model_manifest(REPO_ROOT / "models" / model_id / "model.yaml")
             self.assertEqual(manifest.id, model_id)
-            self.assertFalse(manifest.enabled)
+            self.assertTrue(manifest.enabled)
             self.assertFalse(manifest.first_four)
             self.assertTrue((REPO_ROOT / "models" / model_id / "Containerfile").is_file())
             self.assertTrue((REPO_ROOT / "models" / model_id / "adapter.py").is_file())

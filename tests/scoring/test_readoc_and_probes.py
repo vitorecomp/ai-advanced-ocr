@@ -28,6 +28,8 @@ def test_probes_and_readoc_manifests_valid() -> None:
     assert readoc_ds.id == "readoc"
     assert readoc_ds.page_count == 1311
     assert readoc_ds.scorer == "readoc"
+    assert readoc_ds.allow_output_redistribution is True
+    assert readoc_ds.license.get("allow_image_redistribution") is False
     assert len(readoc_ds.manifest_sha256) == 64
 
     probes_dir = REPO_ROOT / "datasets" / "probes"
