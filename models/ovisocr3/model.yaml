@@ -4,7 +4,7 @@ name: OvisOCR3 (0.8B)
 kind: ocr_vlm
 wave: 1
 first_four: false
-enabled: false
+enabled: true
 model_version: "3.0"
 adapter: "adapter:OvisOCR3Adapter"
 license:

@@ -4,7 +4,7 @@ name: PP-OCRv6 (medium, PaddleOCR 3.7.0)
 kind: cpu_classic
 wave: 1
 first_four: false
-enabled: false
+enabled: true
 model_version: "3.7.0"
 adapter: "adapter:PPOCRv6Adapter"
 license:

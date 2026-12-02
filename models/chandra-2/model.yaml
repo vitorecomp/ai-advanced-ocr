@@ -4,7 +4,7 @@ name: Chandra 2 (chandra-ocr-2)
 kind: ocr_vlm
 wave: 1
 first_four: false
-enabled: false
+enabled: true
 model_version: "0.3.0"
 adapter: "adapter:Chandra2Adapter"
 license:
