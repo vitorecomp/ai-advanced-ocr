@@ -22,8 +22,12 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_wave2_dataset_and_scorer_manifests_valid() -> None:
-    expected_counts = {"mdpbench": 2720, "bressay": 1000, "portuguese": 401}
-    for ds_id, count in expected_counts.items():
+    expected = {
+        "mdpbench": (2720, True),
+        "bressay": (1000, True),
+        "portuguese": (401, False),
+    }
+    for ds_id, (count, allow_out) in expected.items():
         ds_dir = REPO_ROOT / "datasets" / ds_id
         ds = load_dataset_manifest(ds_dir / "dataset.yaml")
         assert ds.id == ds_id
@@ -31,7 +35,7 @@ def test_wave2_dataset_and_scorer_manifests_valid() -> None:
         assert ds.kind == "public"
         assert ds.enabled is True
         assert ds.page_count == count
-        assert ds.allow_output_redistribution is False
+        assert ds.allow_output_redistribution is allow_out
         assert ds.license.get("allow_image_redistribution") is False
         assert len(ds.manifest_sha256) == 64
         assert (ds_dir / "checksums.sha256").is_file()

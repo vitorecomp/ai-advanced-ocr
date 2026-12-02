@@ -8,7 +8,7 @@ version: "0.1"
 license:
   spdx: MIT
   name: MIT (dataset card); underlying arXiv/GitHub PDFs retain original rights
-  allow_output_redistribution: false
+  allow_output_redistribution: true
   allow_image_redistribution: false
   url: https://huggingface.co/datasets/lazyc/READoc
 source:

@@ -18,7 +18,9 @@ Every model performs visual OCR on a common task: **page image in, Markdown out*
 - **Offline pinned scorers**: Official dataset scorers run locally in isolated `--network=none` containers pinned to upstream commits:
   - `OmniDocBench` (`scorers/omnidocbench/`): `https://github.com/opendatalab/OmniDocBench` commit `3b9b0bb6c778fff2a28c9123e2616443f1888296` (`v1.6.0`).
   - `olmOCR-bench` (`scorers/olmocr_bench/`): `https://github.com/allenai/olmocr` commit `f7cfe4c22098b154c76b6ec950d1c0a464eecf8d`.
-  - `sample` (`scorers/sample/`): deterministic local baseline scorer for the 5-page synthetic dataset.
+  - `READoc` (`scorers/readoc/`): `https://github.com/icip-cas/READoc` commit `afa047715184ac319046ce0230a6109cd270e6fc`.
+  - `MDPBench` (`scorers/mdpbench/`): `https://github.com/Yuliang-Liu/MultimodalOCR` commit `5770b5c93855027207b3d6511f11d108853a18c3`.
+  - `BRESSAY` (`scorers/bressay/`), `portuguese` (`scorers/portuguese/`), and `sample` (`scorers/sample/`): deterministic containerized/local scorers using character/word edit distance against ground-truth text.
 - **Validation gate**: Before headline numbers are treated as verified, at least **2 models** must match their authors' published **OmniDocBench** score (on the matching dataset version) within **1.5 points**, or the report documents the gap.
 
 ## 3. Speed Protocol
@@ -63,13 +65,23 @@ Defined in `infra/shapes.yaml`:
 
 ## 6. Datasets and Output Redistribution Policy
 
-A dataset license covers the dataset compilation and annotations, not necessarily the copyrights of third-party documents collected inside it. Aggregate and per-dataset scores are published for all public datasets, while raw model outputs and example page images are redistributed **only** when both `allow_output_redistribution` and `allow_image_redistribution` are `true` in `datasets/<id>/dataset.yaml`.
+A dataset license covers the dataset compilation and annotations, not necessarily the copyrights of third-party documents collected inside it:
 
-| Dataset | Version | Pages | Rendering | Output / Image Redistribution |
-|---|---|---|---|---|
-| `sample` (`synthetic`) | `1` | 5 | 150 DPI synthetic PNGs | `true` / `true` (`CC0-1.0`) |
-| `omnidocbench` (`public`) | `v1.6_full` | 1,651 | Pre-rendered canonical images (670 PNG + 981 JPG) | `false` / `false` (research-only notice) |
-| `olmocr_bench` (`public`) | `2025.02` | 1,403 | 200 DPI PNGs via `pdftoppm` | `false` / `false` (`ODC-BY-1.0` database) |
+- Aggregate and per-dataset **scores** are published for all public datasets.
+- **OmniDocBench** (`v1.6_full`) serves as the main accuracy dataset: scores only, with raw model outputs and page images unpublished (`allow_output_redistribution: false`, `allow_image_redistribution: false`).
+- **Raw model outputs** are published **with dataset attribution** when `allow_output_redistribution: true` in `datasets/<id>/dataset.yaml` (`olmocr_bench`, `readoc`, `mdpbench`, `bressay`, plus synthetic `sample` and `probes`).
+- **Page images** remain unpublished everywhere for third-party datasets (`allow_image_redistribution: false`); only in-repo synthetic sets (`sample`, `probes`) redistribute images (`true`).
+
+| Dataset | Wave / Kind | Version | Pages | Rendering | Output / Image Redistribution |
+|---|---|---|---:|---|---|
+| `sample` | 1 (`synthetic`) | `1` | 5 | 150 DPI synthetic PNGs | `true` / `true` (`CC0-1.0`) |
+| `probes` | 1 (`probe`) | `1` | 3 | 150 DPI synthetic PNGs | `true` / `true` (`CC0-1.0`) |
+| `omnidocbench` | 1 (`public`) | `v1.6_full` | 1,651 | Pre-rendered canonical images (670 PNG + 981 JPG) | `false` / `false` (scores only; research-only notice) |
+| `olmocr_bench` | 1 (`public`) | `2025.02` | 1,403 | 200 DPI PNGs via `pdftoppm` | `true` / `false` (outputs with `ODC-BY-1.0` attribution) |
+| `readoc` | 1 (`public`) | `0.1` | 1,311 | 200 DPI PNGs via `pdftoppm` (`130` docs, seed `20261202`) | `true` / `false` (outputs with `MIT` card attribution) |
+| `mdpbench` | 2 (`public`) | `public_2720` | 2,720 | Pre-rendered canonical images (17 languages) | `true` / `false` (outputs with `Apache-2.0` attribution) |
+| `bressay` | 2 (`public`) | `zenodo_11637681` | 1,000 | Pre-rendered canonical handwritten essay PNGs | `true` / `false` (outputs with `CC-BY-4.0` attribution) |
+| `portuguese` | 2 (`public`) | `2024_camara_401` | 401 | 200 DPI PNGs via `pdftoppm` (`88` PDFs) | `false` / `false` (scores only; Brazilian open-data PDFs) |
 
 - Private datasets configured via `.bench.local.yaml` store results strictly under `results/private/<dataset>/` (gitignored), never upload archives to GitHub Releases, and never appear in `reports/latest/` or the static site.
 
