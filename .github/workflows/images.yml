@@ -9,9 +9,17 @@ on:
       - "models/*/adapter.py"
       - "models/*/model.yaml"
       - "scorers/*/Containerfile"
+      - "scorers/*/scorer.yaml"
       - "scorers/*/score*.py"
       - "ocrbench/runner/**"
       - ".github/workflows/images.yml"
+  workflow_dispatch:
+    inputs:
+      image_filter:
+        description: "Optional comma-separated image_name(s) to build (empty = all enabled)"
+        required: false
+        default: ""
+        type: string
 
 permissions: {}
 
@@ -28,9 +36,11 @@ jobs:
 
       - name: Discover model and scorer Containerfiles
         id: find
+        env:
+          IMAGE_FILTER: ${{ inputs.image_filter }}
         run: |
           python3 - <<'PY'
-          import json, os, pathlib
+          import json, os, pathlib, sys
 
           def read_manifest_meta(
               manifest_path: pathlib.Path, fallback_name: str, check_enabled: bool
@@ -77,6 +87,14 @@ jobs:
                       "context": ctx,
                       "image_name": image_name,
                   })
+          raw_filter = os.environ.get("IMAGE_FILTER", "").strip()
+          if raw_filter:
+              wanted = {item.strip() for item in raw_filter.split(",") if item.strip()}
+              known = {e["image_name"] for e in entries}
+              missing = sorted(wanted - known)
+              if missing:
+                  sys.exit(f"Unknown or disabled image_filter entries: {', '.join(missing)}")
+              entries = [e for e in entries if e["image_name"] in wanted]
           payload = json.dumps({"include": entries})
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"matrix={payload}\n")
@@ -95,6 +113,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Free runner disk space
+        id: prep
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+          echo "repo=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -123,5 +148,5 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.image_name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image_name }}
+          cache-from: type=registry,ref=ghcr.io/${{ steps.prep.outputs.repo }}:${{ matrix.image_name }}-main
+          cache-to: type=inline
