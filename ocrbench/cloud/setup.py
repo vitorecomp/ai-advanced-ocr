@@ -104,6 +104,9 @@ def _check_shape_quota_across_regions(
         )
 
 
+_DEFAULT_ENABLED_SHAPES: frozenset[str] = frozenset({"cpu16", "l4", "rtxpro6000"})
+
+
 def _check_gpu_quotas(ctx: CloudContext, cfg: LocalConfig) -> None:
     if ctx.options.get("skip_quota_check"):
         return
@@ -112,10 +115,11 @@ def _check_gpu_quotas(ctx: CloudContext, cfg: LocalConfig) -> None:
         return
     shapes: ShapesConfig = load_shapes_config(shapes_path)
     regions = configured_regions(cfg)
-    enabled_shapes = set(parse_list_arg(ctx.options.get("enabled_shapes")))
+    raw_enabled = parse_list_arg(ctx.options.get("enabled_shapes"))
+    enabled_shapes = set(raw_enabled) if raw_enabled else _DEFAULT_ENABLED_SHAPES
     quotas_by_region = _query_quotas_by_region(ctx, cfg.project_id, regions)
     for spec in shapes.shapes.values():
-        if enabled_shapes and spec.id not in enabled_shapes:
+        if spec.id not in enabled_shapes:
             continue
         _check_shape_quota_across_regions(
             ctx, spec=spec, regions=regions, quotas_by_region=quotas_by_region

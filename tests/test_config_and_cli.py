@@ -15,16 +15,17 @@ from ocrbench.errors import ConfigError
 
 def test_local_config_regions_defaults_and_roundtrip(tmp_path: Path) -> None:
     cfg = LocalConfig()
+    assert cfg.zone == "us-central1-b"
     assert cfg.regions == list(DEFAULT_REGIONS)
 
     legacy_path = tmp_path / "legacy.yaml"
     legacy_path.write_text(
-        "project_id: demo-proj\nregion: us-east1\nzone: us-east1-b\n",
+        "project_id: demo-proj\nregion: us-east1\n",
         encoding="utf-8",
     )
     legacy = load_local_config(legacy_path)
     assert legacy.region == "us-east1"
-    assert legacy.zone == "us-east1-b"
+    assert legacy.zone == "us-central1-b"
     assert legacy.regions == list(DEFAULT_REGIONS)
 
     custom_path = tmp_path / "custom.yaml"
@@ -38,6 +39,7 @@ def test_local_config_regions_defaults_and_roundtrip(tmp_path: Path) -> None:
     )
     save_local_config(custom_path, custom)
     reloaded = load_local_config(custom_path)
+    assert reloaded.zone == "us-west1-b"
     assert reloaded.regions == ["us-west1", "europe-west4"]
 
 

@@ -54,7 +54,7 @@ class LocalConfig:
 
     project_id: str = ""
     region: str = DEFAULT_REFERENCE_REGION
-    zone: str = "us-central1-a"
+    zone: str = "us-central1-b"
     regions: list[str] = field(default_factory=lambda: list(DEFAULT_REGIONS))
     working_bucket: str = ""
     state_bucket: str = ""
@@ -123,7 +123,7 @@ def load_local_config(path: Path) -> LocalConfig:
     return LocalConfig(
         project_id=str(raw.get("project_id", "")),
         region=str(raw.get("region", DEFAULT_REFERENCE_REGION)),
-        zone=str(raw.get("zone", "us-central1-a")),
+        zone=str(raw.get("zone", "us-central1-b")),
         regions=regions,
         working_bucket=str(raw.get("working_bucket", "")),
         state_bucket=str(raw.get("state_bucket", "")),
