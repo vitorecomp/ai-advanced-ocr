@@ -23,6 +23,8 @@ snapshot_download('PaddlePaddle/PP-OCRv6_medium_det', revision='${DET_REV}', loc
 snapshot_download('PaddlePaddle/PP-OCRv6_medium_rec', revision='${REC_REV}', local_dir='/opt/models/PP-OCRv6_medium_rec')"
 
 WORKDIR /app
+ENV HOME=/tmp \
+    PADDLE_PDX_CACHE_HOME=/tmp/.paddlex
 COPY ocrbench/runner /app/ocrbench/runner
 COPY models/pp-ocrv6/adapter.py /app/adapter.py
 RUN touch /app/ocrbench/__init__.py \

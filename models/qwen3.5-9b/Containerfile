@@ -6,6 +6,7 @@ ENV PYTHONUNBUFFERED=1 \
     TRANSFORMERS_OFFLINE=1
 
 WORKDIR /app
+ENV HOME=/tmp
 COPY ocrbench/runner /app/ocrbench/runner
 COPY models/qwen3.5-9b/adapter.py /app/adapter.py
 RUN touch /app/ocrbench/__init__.py \

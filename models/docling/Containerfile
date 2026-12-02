@@ -22,6 +22,7 @@ download_models(output_dir=Path('/opt/docling-models'), with_layout=True, with_t
 RUN pip install --no-cache-dir onnxruntime==1.32.0
 
 WORKDIR /app
+ENV HOME=/tmp
 COPY ocrbench/runner /app/ocrbench/runner
 COPY models/docling/adapter.py /app/adapter.py
 RUN touch /app/ocrbench/__init__.py \

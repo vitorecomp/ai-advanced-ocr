@@ -16,6 +16,8 @@ RUN pip install --no-cache-dir \
     huggingface-hub
 
 WORKDIR /app
+ENV HOME=/tmp \
+    PADDLE_PDX_CACHE_HOME=/tmp/.paddlex
 COPY ocrbench/runner /app/ocrbench/runner
 COPY models/pp-structurev3/adapter.py /app/adapter.py
 RUN touch /app/ocrbench/__init__.py \

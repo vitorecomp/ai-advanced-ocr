@@ -14,6 +14,7 @@ RUN python3 -m pip install --no-cache-dir --break-system-packages \
     marker-pdf==2.2.0
 
 WORKDIR /app
+ENV HOME=/tmp
 COPY ocrbench/runner /app/ocrbench/runner
 COPY models/marker/adapter.py /app/adapter.py
 RUN touch /app/ocrbench/__init__.py \

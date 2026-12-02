@@ -26,6 +26,8 @@ from huggingface_hub import snapshot_download; \
 snapshot_download('PaddlePaddle/PP-DocLayoutV3', revision='${DOCLAYOUT_REV}', local_dir='/opt/paddlex/PP-DocLayoutV3')"
 
 WORKDIR /app
+ENV HOME=/tmp \
+    PADDLE_PDX_CACHE_HOME=/tmp/.paddlex
 COPY ocrbench/runner /app/ocrbench/runner
 COPY models/paddleocr-vl-1.6/adapter.py /app/adapter.py
 RUN touch /app/ocrbench/__init__.py \

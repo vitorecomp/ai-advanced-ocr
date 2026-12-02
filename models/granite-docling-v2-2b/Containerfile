@@ -9,6 +9,7 @@ RUN python3 -m pip install --no-cache-dir --break-system-packages \
     "docling-core==2.109.0"
 
 WORKDIR /app
+ENV HOME=/tmp
 COPY ocrbench/runner /app/ocrbench/runner
 COPY models/granite-docling-v2-2b/adapter.py /app/adapter.py
 RUN touch /app/ocrbench/__init__.py \

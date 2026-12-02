@@ -16,6 +16,7 @@ from huggingface_hub import snapshot_download; \
 snapshot_download('PaddlePaddle/PP-DocLayoutV3_safetensors', revision='${DOCLAYOUT_REV}', local_dir='/opt/paddlex/PP-DocLayoutV3_safetensors')"
 
 WORKDIR /app
+ENV HOME=/tmp
 COPY ocrbench/runner /app/ocrbench/runner
 COPY models/glm-ocr/adapter.py /app/adapter.py
 RUN touch /app/ocrbench/__init__.py \

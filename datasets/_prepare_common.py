@@ -9,6 +9,7 @@ import struct
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zlib
 from concurrent.futures import ThreadPoolExecutor
@@ -129,7 +130,8 @@ def download_hf_file(
     expected_sha256: str | None = None,
 ) -> Path:
     """Download one dataset file from Hugging Face Hub if missing or hash-mismatched."""
-    url = f"https://huggingface.co/datasets/{repo_id}/resolve/{revision}/{rel_path}"
+    encoded_path = urllib.parse.quote(rel_path.lstrip("/"), safe="/-._~")
+    url = f"https://huggingface.co/datasets/{repo_id}/resolve/{revision}/{encoded_path}"
     return download_url(url, dest_path, expected_sha256=expected_sha256, label=rel_path)
 
 

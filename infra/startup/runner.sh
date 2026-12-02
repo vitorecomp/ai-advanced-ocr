@@ -11,6 +11,7 @@ export PATH="/snap/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/
 LOG_FILE="/var/log/ocrbench-startup.log"
 JOB_FILE="/tmp/ocrbench-job.json"
 REBOOT_SENTINEL="/var/lib/ocrbench-driver-rebooted"
+WORK_ROOT="${WORK_ROOT:-/work}"
 REBOOTING=false
 
 PROJECT_ID="" BUCKET="" JOB_URI="" MACHINE_NAME="" ZONE="" HF_SECRET=""
@@ -65,7 +66,11 @@ self_delete_vm() {
 
 on_exit() {
   local rc=$?
-  echo "=== [runner] Exiting at $(date -Is) (rc=${rc}, rebooting=${REBOOTING}) ==="
+  local banner="=== [runner] Exiting at $(date -Is) (rc=${rc}, rebooting=${REBOOTING}) ==="
+  echo "$banner"
+  sleep 0.2
+  [[ -f "$LOG_FILE" ]] && printf '%s\n' "$banner" >> "$LOG_FILE"
+  sync
   upload_startup_log
   [[ "$REBOOTING" != "true" ]] && self_delete_vm
 }
@@ -110,43 +115,33 @@ ensure_gpu_and_cdi() {
     local open_drv drv_suffix kmod_pkg
     open_drv="$(ubuntu-drivers list --gpgpu 2>/dev/null | tr ',' '\n' | grep -Eo 'nvidia-driver-[0-9]+(-server)?-open' | sort -V | tail -n 1 || true)"
     if [[ -n "$open_drv" ]]; then
-      drv_suffix="${open_drv#nvidia-driver-}"
-      kmod_pkg="linux-modules-nvidia-${drv_suffix}-$(uname -r)"
+      drv_suffix="${open_drv#nvidia-driver-}"; kmod_pkg="linux-modules-nvidia-${drv_suffix}-$(uname -r)"
       apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$open_drv" "$kmod_pkg" \
-        || apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$open_drv" \
-        || ubuntu-drivers install --gpgpu || true
+        || apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$open_drv" || ubuntu-drivers install --gpgpu || true
     else
       ubuntu-drivers install --gpgpu || true
     fi
     modprobe nvidia nvidia-uvm nvidia-modeset || true
   fi
-
   if ! nvidia-smi >/dev/null 2>&1; then
     if [[ ! -f "$REBOOT_SENTINEL" ]]; then
       mkdir -p "$(dirname "$REBOOT_SENTINEL")" && touch "$REBOOT_SENTINEL" && sync
       REBOOTING=true
       echo "[runner] Rebooting once to activate signed NVIDIA kernel modules..."
-      upload_startup_log
-      systemctl reboot
-      exit 0
+      upload_startup_log; systemctl reboot; exit 0
     fi
-    echo "[fatal] nvidia-smi still failed after guarded driver reboot." >&2
-    exit 1
+    echo "[fatal] nvidia-smi still failed after guarded driver reboot." >&2; exit 1
   fi
-
   if ! command -v nvidia-ctk >/dev/null 2>&1; then
     echo "[runner] Installing nvidia-container-toolkit for Podman CDI..."
-    curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey \
-      | gpg --dearmor --yes -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg || exit 1
+    curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | gpg --dearmor --yes -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg || exit 1
     curl -fsSL https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list \
       | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \
       > /etc/apt/sources.list.d/nvidia-container-toolkit.list || exit 1
     apt-get -o DPkg::Lock::Timeout=180 update -qq || exit 1
     apt-get -o DPkg::Lock::Timeout=180 install -y -qq --no-install-recommends nvidia-container-toolkit || exit 1
   fi
-  mkdir -p /etc/cdi
-  nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml >/dev/null || exit 1
-
+  mkdir -p /etc/cdi; nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml >/dev/null || exit 1
   GPU_MODEL="$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1 | xargs)"
   DRIVER_VERSION="$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -n 1 | xargs)"
   echo "[runner] GPU ready: ${GPU_MODEL} (driver ${DRIVER_VERSION})"
@@ -167,26 +162,24 @@ class StripAuthRedirect(urllib.request.HTTPRedirectHandler):
         new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new_req and urllib.parse.urlparse(newurl).netloc != urllib.parse.urlparse(req.full_url).netloc:
             for d in (new_req.headers, new_req.unredirected_hdrs):
-                for k in [k for k in d if k.lower() == "authorization"]:
-                    del d[k]
+                for k in [k for k in d if k.lower() == "authorization"]: del d[k]
         return new_req
 opener = urllib.request.build_opener(StripAuthRedirect())
-repo, rev, dest = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
+repo, rev, dest_root = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3]).resolve()
 hdrs = {"User-Agent": "ocrbench-runner"}
-if os.environ.get("HF_TOKEN_LOCAL"):
-    hdrs["Authorization"] = f"Bearer {os.environ['HF_TOKEN_LOCAL']}"
+if os.environ.get("HF_TOKEN_LOCAL"): hdrs["Authorization"] = f"Bearer {os.environ['HF_TOKEN_LOCAL']}"
 api = f"https://huggingface.co/api/models/{repo}/tree/{urllib.parse.quote(rev, safe='')}?recursive=true"
 with opener.open(urllib.request.Request(api, headers=hdrs), timeout=60) as resp:
     entries = json.loads(resp.read().decode("utf-8"))
 for item in entries:
-    if item.get("type") != "file":
-        continue
-    target = dest / item["path"]
+    if item.get("type") != "file": continue
+    target = (dest_root / item["path"]).resolve()
+    if not target.is_relative_to(dest_root):
+        raise ValueError(f"Unsafe Hugging Face path: {item['path']!r}")
     target.parent.mkdir(parents=True, exist_ok=True)
     url = f"https://huggingface.co/{repo}/resolve/{urllib.parse.quote(rev, safe='')}/{urllib.parse.quote(item['path'], safe='/')}"
     with opener.open(urllib.request.Request(url, headers=hdrs), timeout=600) as r, open(target, "wb") as out:
-        while chunk := r.read(1048576):
-            out.write(chunk)
+        while chunk := r.read(1048576): out.write(chunk)
 PY
 }
 
@@ -267,12 +260,13 @@ write_final_marker() {
 record_failed_attempt() {
   local output_uri="$1" test_key="$2" attempt="$3" rc="$4"
   local pull_s="$5" dl_s="$6" w_src="$7" wall_s="$8" timeout_s="$9"
-  local timed_out="false" category="crashed" log_tail
+  local log_src="${10:-${WORK_ROOT}/logs/container.log}" timed_out="false" category="crashed" log_tail
   if [[ "$rc" -eq 124 ]] || [[ "$rc" -eq 137 && "$wall_s" -ge "$timeout_s" ]]; then
-    timed_out="true"
-    category="timeout_exceeded"
+    timed_out="true"; category="timeout_exceeded"
   fi
-  log_tail="$(tail -n 50 /work/logs/container.log 2>/dev/null || true)"
+  [[ ! -s "$log_src" && -s "${WORK_ROOT}/logs/pull.log" ]] && log_src="${WORK_ROOT}/logs/pull.log"
+  [[ ! -s "$log_src" && -s "${WORK_ROOT}/logs/pre_container.log" ]] && log_src="${WORK_ROOT}/logs/pre_container.log"
+  log_tail="$(tail -n 50 "$log_src" 2>/dev/null || true)"
   jq -n --arg run_id "$RUN_ID" --argjson attempt "$attempt" --argjson exit_code "$rc" \
     --argjson timed_out "$timed_out" --arg log_tail "$log_tail" --arg finished_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     '{run_id:$run_id, attempt:$attempt, exit_code:$exit_code, timed_out:$timed_out, log_tail:$log_tail, finished_at:$finished_at}' \
@@ -287,6 +281,18 @@ record_failed_attempt() {
   fi
 }
 
+fail_pre_container() {
+  local output_uri="$1" test_key="$2" step="$3" rc="$4"
+  local pull_s="$5" dl_s="$6" w_src="$7" timeout_s="$8" err_file="$9"
+  echo "[error] Pre-container step '${step}' failed for ${test_key} (rc=${rc}):" >&2
+  [[ -s "$err_file" ]] && tail -n 20 "$err_file" >&2
+  gcloud storage rsync -r "${WORK_ROOT}/logs" "${output_uri}/logs" >/dev/null 2>&1 || true
+  local prior_attempts attempt
+  prior_attempts="$(gcloud storage ls "${output_uri}/attempts/*.json" 2>/dev/null | wc -l | tr -d ' ')"
+  attempt="$((prior_attempts + 1))"
+  record_failed_attempt "$output_uri" "$test_key" "$attempt" "$rc" "$pull_s" "$dl_s" "$w_src" 0 "$timeout_s" "$err_file" || true
+}
+
 run_single_test() {
   local test_json="$1" secret_id="$2"
   local test_key kind image_ref input_uri output_uri timeout_s cname
@@ -296,8 +302,7 @@ run_single_test() {
   input_uri="$(jq -r '.input_gcs_uri // empty' <<< "$test_json")"
   output_uri="$(jq -r '.output_gcs_uri // empty' <<< "$test_json")"
   timeout_s="$(jq -r '.timeout_seconds // 7200' <<< "$test_json")"
-  output_uri="${output_uri%/}"
-  input_uri="${input_uri%/}"
+  output_uri="${output_uri%/}"; input_uri="${input_uri%/}"
 
   if [[ -z "$test_key" || "$test_key" == "null" || ! "$test_key" =~ ^[a-zA-Z0-9_-]+$ ]] \
     || [[ -z "$kind" || -z "$image_ref" ]] \
@@ -310,21 +315,23 @@ run_single_test() {
 
   if gcloud storage ls "${output_uri}/DONE.json" >/dev/null 2>&1 \
     || gcloud storage ls "${output_uri}/FAILED_PERMANENT.json" >/dev/null 2>&1; then
-    echo "[runner] Skipping ${test_key}: final marker already exists."
-    return 0
+    echo "[runner] Skipping ${test_key}: final marker already exists."; return 0
   fi
 
   echo "[runner] Starting test ${test_key} (kind=${kind}, image=${image_ref})"
-  rm -rf /work/input /work/weights /work/output /work/logs
-  mkdir -p /work/input /work/weights /work/output /work/logs
-  gcloud storage rsync -r "$input_uri" /work/input >/dev/null || return 1
-  jq '.model_config' <<< "$test_json" > /work/input/model_config.json || return 1
+  rm -rf "${WORK_ROOT}/input" "${WORK_ROOT}/weights" "${WORK_ROOT}/output" "${WORK_ROOT}/logs"
+  mkdir -p "${WORK_ROOT}/input" "${WORK_ROOT}/weights" "${WORK_ROOT}/output" "${WORK_ROOT}/logs"
 
-  local t0 t1 dl_s pull_s wall_s w_src rc=0
-  t0="$(date +%s)"; w_src="$(stage_weights "$test_json" /work/weights "$secret_id")" || return 1; t1="$(date +%s)"
-  dl_s="$((t1 - t0))"
-  t0="$(date +%s)"; podman pull "$image_ref" >/work/logs/pull.log 2>&1 || return 1; t1="$(date +%s)"
-  pull_s="$((t1 - t0))"
+  local t0 t1 dl_s=0 pull_s=0 wall_s=0 w_src="unknown" rc=0
+  local pre_log="${WORK_ROOT}/logs/pre_container.log" pull_log="${WORK_ROOT}/logs/pull.log"
+  gcloud storage rsync -r "$input_uri" "${WORK_ROOT}/input" >"$pre_log" 2>&1 || { fail_pre_container "$output_uri" "$test_key" "input_rsync" "$?" 0 0 "unknown" "$timeout_s" "$pre_log"; return 1; }
+  jq '.model_config' <<< "$test_json" > "${WORK_ROOT}/input/model_config.json" 2>"$pre_log" || { fail_pre_container "$output_uri" "$test_key" "model_config" "$?" 0 0 "unknown" "$timeout_s" "$pre_log"; return 1; }
+  t0="$(date +%s)"
+  w_src="$(stage_weights "$test_json" "${WORK_ROOT}/weights" "$secret_id" 2>"$pre_log")" || { rc=$?; t1="$(date +%s)"; fail_pre_container "$output_uri" "$test_key" "stage_weights" "$rc" 0 "$((t1 - t0))" "origin" "$timeout_s" "$pre_log"; return 1; }
+  t1="$(date +%s)"; dl_s="$((t1 - t0))"
+  t0="$(date +%s)"
+  podman pull "$image_ref" >"$pull_log" 2>&1 || { rc=$?; t1="$(date +%s)"; fail_pre_container "$output_uri" "$test_key" "podman_pull" "$rc" "$((t1 - t0))" "$dl_s" "$w_src" "$timeout_s" "$pull_log"; return 1; }
+  t1="$(date +%s)"; pull_s="$((t1 - t0))"
 
   local gpu_args=()
   [[ "$IS_GPU" == "true" ]] && gpu_args=(--device nvidia.com/gpu=all)
@@ -333,18 +340,17 @@ run_single_test() {
   t0="$(date +%s)"
   timeout --signal=TERM --kill-after=30 "$timeout_s" \
     podman run --rm --name "$cname" --network=none \
-    --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 \
-    --volume /work/input:/work/input:ro --volume /work/weights:/work/weights:ro --volume /work/output:/work/output:rw \
+    --env HOME=/tmp --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 \
+    --volume "${WORK_ROOT}/input:/work/input:ro" --volume "${WORK_ROOT}/weights:/work/weights:ro" --volume "${WORK_ROOT}/output:/work/output:rw" \
     "${gpu_args[@]}" --entrypoint "" "$image_ref" \
     ocrbench-runner --mode "$kind" --input-dir /work/input --output-dir /work/output \
       --model-config /work/input/model_config.json --weights-dir /work/weights \
-    >/work/logs/container.log 2>&1 || rc=$?
-  t1="$(date +%s)"
-  wall_s="$((t1 - t0))"
+    >"${WORK_ROOT}/logs/container.log" 2>&1 || rc=$?
+  t1="$(date +%s)"; wall_s="$((t1 - t0))"
   podman rm -f "$cname" >/dev/null 2>&1 || true
 
-  gcloud storage rsync -r /work/output "${output_uri}/outputs" >/dev/null || return 1
-  gcloud storage rsync -r /work/logs "${output_uri}/logs" >/dev/null || return 1
+  gcloud storage rsync -r "${WORK_ROOT}/output" "${output_uri}/outputs" >/dev/null || return 1
+  gcloud storage rsync -r "${WORK_ROOT}/logs" "${output_uri}/logs" >/dev/null || return 1
 
   local prior_attempts attempt
   prior_attempts="$(gcloud storage ls "${output_uri}/attempts/*.json" 2>/dev/null | wc -l | tr -d ' ')"
@@ -354,8 +360,8 @@ run_single_test() {
     write_final_marker "$output_uri" "DONE.json" "$test_key" "$attempt" "finished" 0 "$pull_s" "$dl_s" "$w_src" "$wall_s" "null"
   elif [[ "$rc" -eq 2 ]]; then
     local reason_json='{"category":"model_error","message":"runner exited with code 2","detail":""}'
-    if [[ -f /work/output/run_meta.json ]] && jq -e '.failure_reason != null' /work/output/run_meta.json >/dev/null 2>&1; then
-      reason_json="$(jq -c '.failure_reason' /work/output/run_meta.json)"
+    if [[ -f "${WORK_ROOT}/output/run_meta.json" ]] && jq -e '.failure_reason != null' "${WORK_ROOT}/output/run_meta.json" >/dev/null 2>&1; then
+      reason_json="$(jq -c '.failure_reason' "${WORK_ROOT}/output/run_meta.json")"
     fi
     write_final_marker "$output_uri" "FAILED_PERMANENT.json" "$test_key" "$attempt" "failed_permanent" 2 "$pull_s" "$dl_s" "$w_src" "$wall_s" "$reason_json"
   else
@@ -367,24 +373,19 @@ main() {
   mkdir -p "$(dirname "$LOG_FILE")"
   exec > >(tee -a "$LOG_FILE" /dev/console) 2>&1
   trap on_exit EXIT
-
   echo "=== [runner] Starting at $(date -Is) on $(hostname) ==="
   load_metadata
   ensure_host_tools
-
   gcloud storage cp "$JOB_URI" "$JOB_FILE" >/dev/null || exit 1
   RUN_ID="$(jq -r '.run_id // empty' "$JOB_FILE")"
   SHAPE="$(jq -r '.shape // empty' "$JOB_FILE")"
   MACHINE_TYPE="$(jq -r '.machine_type // empty' "$JOB_FILE")"
   PROVISIONING="$(jq -r '.provisioning // empty' "$JOB_FILE")"
   IS_GPU="$(jq -r '.gpu // false' "$JOB_FILE")"
-  local job_secret
+  local job_secret count i test_json
   job_secret="$(jq -r '.hf_secret_name // empty' "$JOB_FILE")"
   [[ -n "$job_secret" ]] && HF_SECRET="$job_secret"
-
   [[ "$IS_GPU" == "true" ]] && ensure_gpu_and_cdi
-
-  local count i test_json
   count="$(jq '.tests | length' "$JOB_FILE")" || exit 1
   echo "[runner] Loaded job ${JOB_URI}: run_id=${RUN_ID}, shape=${SHAPE}, tests=${count}"
   for ((i = 0; i < count; i++)); do

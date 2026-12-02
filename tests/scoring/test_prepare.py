@@ -192,3 +192,36 @@ def test_prepare_cli_defaults_raw_dir_to_sibling(
 
     assert seen[0] == ("omni", out_omni.parent / "_omnidocbench_raw", out_omni)
     assert seen[1] == ("olm", out_olm.parent / "_olmocr_bench_raw", out_olm)
+
+
+def test_download_hf_file_quotes_spaces_and_special_chars(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import datasets._prepare_common as prep_common
+
+    seen_urls: list[str] = []
+
+    def fake_download_url(
+        url: str,
+        dest_path: Path,
+        expected_sha256: str | None = None,
+        label: str | None = None,
+        timeout: int = 120,
+    ) -> Path:
+        seen_urls.append(url)
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        dest_path.write_bytes(b"ok")
+        return dest_path
+
+    monkeypatch.setattr(prep_common, "download_url", fake_download_url)
+    out = prep_common.download_hf_file(
+        "opendatalab/OmniDocBench",
+        "aa1ee96d",
+        "images/PPT_13 fallacies #1 (2024).png",
+        tmp_path / "img.png",
+    )
+    assert out.is_file()
+    assert seen_urls == [
+        "https://huggingface.co/datasets/opendatalab/OmniDocBench/resolve/"
+        "aa1ee96d/images/PPT_13%20fallacies%20%231%20%282024%29.png"
+    ]

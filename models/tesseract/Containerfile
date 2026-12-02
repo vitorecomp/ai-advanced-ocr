@@ -37,6 +37,7 @@ COPY --from=builder /stage/usr/local /usr/local
 RUN ldconfig && tesseract --version
 
 WORKDIR /app
+ENV HOME=/tmp
 COPY ocrbench/runner /app/ocrbench/runner
 COPY models/tesseract/adapter.py /app/adapter.py
 RUN touch /app/ocrbench/__init__.py \
