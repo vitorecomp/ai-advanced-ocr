@@ -1,6 +1,6 @@
 # Pinned Model List (Kickoff Deliverable 1)
 
-This document pins the 14 models for wave one of the OCR benchmark, starting from the 14 provisional entries of plan section 5 and checking each against its upstream model card, repository, license file, and the live [OmniDocBench](https://github.com/opendatalab/OmniDocBench) (`v1.6_full` / `v1.5`) and [olmOCR-bench](https://github.com/allenai/olmocr/blob/main/olmocr/bench/README.md) leaderboards.
+This document pins the 14 models for wave one of the OCR benchmark, starting from the 14 provisional candidates and checking each against its upstream model card, repository, license file, and the live [OmniDocBench](https://github.com/opendatalab/OmniDocBench) (`v1.6_full` / `v1.5`) and [olmOCR-bench](https://github.com/allenai/olmocr/blob/main/olmocr/bench/README.md) leaderboards.
 
 Every external fact below carries its source URL and one of two labels per rule 5:
 - **confirmed at source**: read directly on the model card, repository README, license file, or official documentation.
@@ -27,11 +27,11 @@ Every external fact below carries its source URL and one of two labels per rule 
 | 13 | `pp-ocrv6` | PP-OCRv6 (`medium`, `PaddleOCR 3.7.0`) | `cpu_classic` | Wave one | `paddleocr==3.7.0` (`PP-OCRv6_medium_det` + `PP-OCRv6_medium_rec`) | Apache-2.0 (`yes`) | 34.5M params (59.4 MB det + 73.3 MB rec); CPU-only (`cpu16`) | Yes (polygons) |
 | 14 | `gemma-4-12b` | Gemma 4 12B Unified (`it`) | `general_vlm` | Wave one | `google/gemma-4-12B-it@43c9d014b231` | Apache-2.0 (`yes`, ungated) | 11.96B params (~23.9 GB BF16); `large` (40/96 GB) — min VRAM not confirmed at source | Optional (prompted) |
 
-Kind coverage (plan section 2 #3): `ocr_vlm` (7), `pipeline` (3), `cpu_classic` (2), `general_vlm` (2) — 14 models total.
+Kind coverage across all four model kinds: `ocr_vlm` (7), `pipeline` (3), `cpu_classic` (2), `general_vlm` (2) — 14 models total.
 
 ---
 
-## 2. Changes from the Provisional List (Plan Section 5)
+## 2. Changes from the Provisional Candidate List
 
 | Provisional Entry | Final Pinned Entry | Why Replaced / Updated |
 |---|---|---|
@@ -60,8 +60,8 @@ On the live [OmniDocBench `v1.6_full`](https://github.com/opendatalab/OmniDocBen
   2. **License & gating**: Apache-2.0, ungated (`confirmed at source`).
   3. **Published OmniDocBench overall score**: `Qwen3.5-9B` publishes an explicit OmniDocBench v1.5 Overall score of **87.7** on its [model card](https://huggingface.co/Qwen/Qwen3.5-9B), whereas the Gemma 4 card reports average edit distance (`0.164`) rather than the 3-metric OmniDocBench composite `Overall`.
 
-### Best Two Models for the Validation Gate (Plan Section 4)
-Plan section 4 requires at least two models to land within **1.5 points** of their authors' published OmniDocBench `Overall` score:
+### Best Two Models for the Validation Gate
+Before any benchmark number is published, our OmniDocBench `Overall` score for at least two models must land within **1.5 points** of the score their authors published (or the report explains the gap):
 
 1. **For Step 3 (First Four)**:
    - **`PaddleOCR-VL`** (`94.18` on OmniDocBench `v1.6_full`, `92.86` on `v1.5`) — `confirmed at source` in [`opendatalab/OmniDocBench`](https://github.com/opendatalab/OmniDocBench) (`main` and `v1_5`).
@@ -113,7 +113,7 @@ Plan section 4 requires at least two models to land within **1.5 points** of the
 - **Size & GPU memory**: **1.16B** BF16 parameters (`1,156,026,624` safetensors, ~2.3 GB BF16 weights). Tested by authors on A100 at 2.12 fps (`confirmed at source`); minimum VRAM not stated (`not confirmed`), ~2.3 GB weights fit easily on `l4` (24 GB).
 - **Documented serving setup**: `vllm-engine` / `vllm-async-engine` via `MinerUClient(backend="vllm-engine", vllm_llm=llm, image_analysis=False)` with `logits_processors=[MinerULogitsProcessor]` (for `vllm>=0.10.1`) and `client.two_step_extract(image)` -> `json2md(content_list)` ([HF card](https://huggingface.co/opendatalab/MinerU2.5-Pro-2605-1.2B)). Two-step layout + content prompts handled by `mineru-vl-utils`. Precision: BF16 (`auto`). (`confirmed at source`)
 - **Output format & boxes**: Structured JSON `content_list` converted to Markdown via `json2md`. **Returns boxes: Yes** (layout step outputs bounding boxes per block). (`confirmed at source`)
-- **Published scores**: OmniDocBench `v1.6_full` Overall **95.75** in [`opendatalab/OmniDocBench`](https://github.com/opendatalab/OmniDocBench) (`2604` entry) and **95.72** for `2605` on the [model card](https://huggingface.co/opendatalab/MinerU2.5-Pro-2605-1.2B). No official `olmOCR-bench` score published (`not confirmed`; Marker's README lists `MinerU 2.5-Pro` on OmniParseBench only, while `olmOCR` README lists `MinerU 2.5.4` at `75.2±1.1`).
+- **Published scores**: OmniDocBench `v1.6_full` Overall **95.75** in [`opendatalab/OmniDocBench`](https://github.com/opendatalab/OmniDocBench) (listed in the model-version table as `MinerU2.5-Pro-2605-1.2B`) and **95.72** for `2605` on the [model card](https://huggingface.co/opendatalab/MinerU2.5-Pro-2605-1.2B). No official `olmOCR-bench` score published (`not confirmed`; Marker's README lists `MinerU 2.5-Pro` on OmniParseBench only, while `olmOCR` README lists `MinerU 2.5.4` at `75.2±1.1`).
 
 ### 6. `dots.mocr` — dots.mocr (`3B`) (`ocr_vlm`, Wave one)
 - **Version & weights pin**: `dots-studio/dots.mocr` (also mirrored at `rednote-hilab/dots.mocr`) pinned at `7c53434cd403d2e7f5f1d745eb2a2467a6473423` ([HF card](https://huggingface.co/dots-studio/dots.mocr), [GitHub](https://github.com/rednote-hilab/dots.mocr)). (`confirmed at source`)
@@ -149,7 +149,7 @@ Plan section 4 requires at least two models to land within **1.5 points** of the
 
 ### 10. `chandra-2` — Chandra 2 (`ocr_vlm`, Wave one)
 - **Version & weights pin**: `datalab-to/chandra-ocr-2` pinned at `af93b47dba1b47b6640c86ccf487ed2260ab9a09` with `chandra-ocr==0.3.0` ([HF card](https://huggingface.co/datalab-to/chandra-ocr-2), [release v0.3.0](https://github.com/datalab-to/chandra/releases/tag/v0.3.0)). (`confirmed at source`)
-- **License & commercial use**: Code is **Apache-2.0**; weights are **Modified AI Pubs Open RAIL-M** ([HF LICENSE](https://huggingface.co/datalab-to/chandra/blob/main/LICENSE), [GitHub README](https://github.com/datalab-to/chandra/blob/master/README.md)). Commercial use: **`restricted`** (free for personal, research, and entities <=$2M annual revenue and <=$2M total funding, and cannot compete with Datalab API). (`confirmed at source`)
+- **License & commercial use**: Code is **Apache-2.0**; weights are **Modified AI Pubs Open RAIL-M** ([HF LICENSE](https://huggingface.co/datalab-to/chandra-ocr-2/blob/main/LICENSE), [GitHub README](https://github.com/datalab-to/chandra/blob/master/README.md)). Commercial use: **`restricted`** (free for personal, research, and entities <=$2M annual revenue and <=$2M total funding, and cannot compete with Datalab API). (`confirmed at source`)
 - **Size & GPU memory**: **5.30B** BF16 parameters (`5,295,564,288` safetensors, ~10.6 GB BF16 weights). Minimum VRAM not stated (`not confirmed`); ~10.6 GB weights fit on `l4` (24 GB).
 - **Documented serving setup**: `chandra_vllm` / `vllm serve datalab-to/chandra-ocr-2` + `InferenceManager(method="vllm")` with `prompt_type="ocr_layout"`, `MAX_OUTPUT_TOKENS=12384`, `IMAGE_DPI=192`, `MIN_IMAGE_DIM=1536`, BF16 ([HF card](https://huggingface.co/datalab-to/chandra-ocr-2), [`settings.py`](https://github.com/datalab-to/chandra/blob/master/chandra/settings.py)). (`confirmed at source`)
 - **Output format & boxes**: Markdown, HTML, and `<filename>_chunks.json`. **Returns boxes: Yes** (layout block chunks with bounding boxes on a 0–1000 scale). (`confirmed at source`)
