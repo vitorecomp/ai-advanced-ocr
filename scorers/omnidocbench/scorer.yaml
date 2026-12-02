@@ -1,0 +1,30 @@
+schema_version: 1
+id: omnidocbench
+name: OmniDocBench Official Scorer
+version: "1.6.0"
+upstream:
+  repo_url: https://github.com/opendatalab/OmniDocBench
+  commit: 3b9b0bb6c778fff2a28c9123e2616443f1888296
+container:
+  image_name: scorer-omnidocbench
+  context_dir: scorers/omnidocbench
+command:
+  - python
+  - /opt/omnidocbench/score_entrypoint.py
+  - --predictions-dir
+  - "{predictions_dir}"
+  - --ground-truth-dir
+  - "{ground_truth_dir}"
+  - --manifest
+  - "{manifest}"
+  - --output-json
+  - "{output_json}"
+metrics_schema:
+  overall_key: overall
+  higher_is_better: true
+  submetrics:
+    - text_edit_dist
+    - formula_cdm
+    - table_teds
+    - table_teds_s
+    - reading_order_edit_dist

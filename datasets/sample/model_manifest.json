@@ -1,0 +1,26 @@
+{
+  "dataset": "sample",
+  "version": "1",
+  "pages": [
+    {
+      "page_id": "sample_01",
+      "rel_image_path": "sample_01.png"
+    },
+    {
+      "page_id": "sample_02",
+      "rel_image_path": "sample_02.png"
+    },
+    {
+      "page_id": "sample_03",
+      "rel_image_path": "sample_03.png"
+    },
+    {
+      "page_id": "sample_04",
+      "rel_image_path": "sample_04.png"
+    },
+    {
+      "page_id": "sample_05",
+      "rel_image_path": "sample_05.png"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+schema_version: 1
+id: sample
+name: Synthetic 5-Page Sample Dataset
+wave: 1
+kind: synthetic
+enabled: true
+version: '1'
+license:
+  spdx: CC0-1.0
+  name: Creative Commons Zero v1.0 Universal
+  allow_output_redistribution: true
+  allow_image_redistribution: true
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+source:
+  type: local_generator
+  url_or_repo: datasets/sample/generate.py
+  revision: 1.0.0
+  prepare_script: null
+render:
+  dpi: 150
+  format: png
+  color: rgb
+page_count: 5
+doc_types:
+- book
+- academic_literature
+- research_report
+- newspaper
+- note
+hashes:
+  manifest_sha256: b7ae416d3d449eb117caa51507509a249a4113473f1b68cba6c98665dc47147d
+  files:
+    pages/sample_01.png: 07ba8eadabdbb9f28f85a8d7f986cad756c16ac3826286de8eaca4d022d4017f
+    ground_truth/sample_01.md: 940bf52a2fc2422c43b1f45f3b9618ed0a8f11211410e80a4b45995f3fc0a7f5
+    pages/sample_02.png: cd6b49066efe7e259689ab2a828d291c910e99473e7fd5b37a33c198758886ff
+    ground_truth/sample_02.md: 78a687b87c34159547ec0ca3cf31e69b637ae90296007514bbd33c1d1a7c072b
+    pages/sample_03.png: 66438dabe3fc024804901f27e10f48d7435eaf9de3600962300fb26dd00cb461
+    ground_truth/sample_03.md: 44fa9403cafb78a4a0ca7de7aa8da7fd8da188397f5bfcdaa272b541ae381c87
+    pages/sample_04.png: b3db0a806c6ce8424c1ff6ead496ec5dd82d925b8719b0cc719433950414272a
+    ground_truth/sample_04.md: 278fac6585c3cc16411f47bebcddd6a1a896ac7c4a3eb1c9007244a4b709dcc2
+    pages/sample_05.png: b7a97b8f0584ba7710dd104c047d7ffdd5e270a262b2db73e4aaa8e88b550434
+    ground_truth/sample_05.md: 70a49250227a58b08a00e5cc6d95ca241e9fad335736c78ce79e6b35cb6f612d
+    ground_truth/sample_gt.json: 35e8ed3b065e63d1edcc40151153b0a1da9e2d8349691ea53dc7561e8fed1a99
+scorer: sample
+metrics:
+  headline: overall
+  higher_is_better: true
+  fields:
+  - overall
+  - edit_similarity
+  - substring_recall
+feature_mapping:
+- heading_hierarchy
+- tables
+- formulas

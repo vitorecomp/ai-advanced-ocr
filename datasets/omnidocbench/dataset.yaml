@@ -1,0 +1,52 @@
+schema_version: 1
+id: omnidocbench
+name: OmniDocBench
+wave: 1
+kind: public
+enabled: true
+version: v1.6_full
+license:
+  spdx: NOASSERTION
+  name: Research-only non-commercial notice (underlying public PDFs)
+  allow_output_redistribution: false
+  allow_image_redistribution: false
+  url: https://huggingface.co/datasets/opendatalab/OmniDocBench
+source:
+  type: huggingface
+  url_or_repo: opendatalab/OmniDocBench
+  revision: aa1ee96d106dbe53d0ae59474d75c6e6d9b53fec
+  prepare_script: datasets/omnidocbench/prepare.py
+render:
+  dpi: null
+  format: png
+  color: rgb
+page_count: 1651
+doc_types:
+  - academic_literature
+  - PPT2PDF
+  - book
+  - colorful_textbook
+  - exam_paper
+  - note
+  - magazine
+  - research_report
+  - newspaper
+  - historical_document
+hashes:
+  manifest_sha256: 874e8eef3536ae0af441d7bb65f5a6db5bcf8ba83f97fcf0c1e47fde603327f1
+  checksums_file: checksums.sha256
+scorer: omnidocbench
+metrics:
+  headline: overall
+  higher_is_better: true
+  fields:
+    - overall
+    - text_edit_dist
+    - formula_cdm
+    - table_teds
+    - table_teds_s
+    - reading_order_edit_dist
+feature_mapping:
+  - tables
+  - formulas
+  - reading_order

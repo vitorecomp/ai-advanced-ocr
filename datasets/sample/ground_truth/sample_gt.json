@@ -1,0 +1,71 @@
+{
+  "dataset": "sample",
+  "version": "1",
+  "pages": {
+    "sample_01": {
+      "page_id": "sample_01",
+      "doc_id": "sample_book_01",
+      "page_index": 1,
+      "doc_type": "book",
+      "markdown_file": "sample_01.md",
+      "expected_markdown": "# Chapter 1: Document Parsing\n\nOptical character recognition converts rendered document pages into structured plain text and Markdown. Reliable evaluation separates image rendering from text extraction.\n\n## 1.1 Core Principles\n\nEvery test page is rendered to a raster image before any model inspects it. This ensures all systems perform visual recognition rather than reading embedded text streams.\n\n- Deterministic page manifests track file hashes.\n- Failed pages produce empty files and are never omitted.\n- Official scorers remain pinned to exact source commits.\n",
+      "required_substrings": [
+        "Chapter 1: Document Parsing",
+        "1.1 Core Principles",
+        "Deterministic page manifests"
+      ]
+    },
+    "sample_02": {
+      "page_id": "sample_02",
+      "doc_id": "sample_paper_01",
+      "page_index": 1,
+      "doc_type": "academic_literature",
+      "markdown_file": "sample_02.md",
+      "expected_markdown": "# Measuring Throughput and Cost\n\nWe model steady-state batch throughput $R$ in pages per second and machine hourly price $P$ in USD.\n\n## Cost Formulation\n\nThe steady-state cost per thousand pages is given by:\n\n$$C_{1000} = \\frac{P}{R \\times 3600} \\times 1000$$\n\nFor a finite batch of $N$ pages with startup overhead $S$, total job cost satisfies:\n\n$$C_{\\mathrm{job}}(N) = P \\cdot \\frac{S + N / R}{3600}$$\n",
+      "required_substrings": [
+        "Measuring Throughput and Cost",
+        "Cost Formulation",
+        "3600"
+      ]
+    },
+    "sample_03": {
+      "page_id": "sample_03",
+      "doc_id": "sample_report_01",
+      "page_index": 1,
+      "doc_type": "research_report",
+      "markdown_file": "sample_03.md",
+      "expected_markdown": "# Quarterly Synthetic Summary\n\nTable 1 reports synthetic baseline measurements across three fictional hardware shapes.\n\n| Shape | Pages/s | Cost/1k (USD) | Score |\n| --- | --- | --- | --- |\n| cpu16 | 0.85 | 0.24 | 78.4 |\n| l4 | 4.20 | 0.06 | 91.2 |\n| large | 9.60 | 0.08 | 93.8 |\n",
+      "required_substrings": [
+        "Quarterly Synthetic Summary",
+        "cpu16",
+        "91.2"
+      ]
+    },
+    "sample_04": {
+      "page_id": "sample_04",
+      "doc_id": "sample_news_01",
+      "page_index": 1,
+      "doc_type": "newspaper",
+      "markdown_file": "sample_04.md",
+      "expected_markdown": "# Daily Synthetic Gazette\n\n## Left Column Report\n\nRegional transit ridership rose by twelve percent during the spring quarter following timetable updates and new electric bus routes across downtown corridors.\n\n## Right Column Notes\n\nMunicipal archives completed digitization of forty thousand public ledger pages using standardized 200 DPI scanning profiles for long-term preservation.\n",
+      "required_substrings": [
+        "Daily Synthetic Gazette",
+        "Left Column Report",
+        "Right Column Notes"
+      ]
+    },
+    "sample_05": {
+      "page_id": "sample_05",
+      "doc_id": "sample_note_01",
+      "page_index": 1,
+      "doc_type": "note",
+      "markdown_file": "sample_05.md",
+      "expected_markdown": "# Lab Checklist: Calibration Run\n\n1. Verify SHA-256 checksums for all downloaded archives.\n2. Confirm image dimensions match the manifest specification.\n3. Record median and 95th percentile single-page latency.\n\n**Observation:** Consistent image resolution prevents unexpected variance between pipeline parsers and vision-language models.\n",
+      "required_substrings": [
+        "Lab Checklist: Calibration Run",
+        "SHA-256 checksums",
+        "95th percentile"
+      ]
+    }
+  }
+}

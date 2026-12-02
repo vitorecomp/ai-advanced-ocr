@@ -1,0 +1,46 @@
+{
+  "dataset": "sample",
+  "version": "1",
+  "pages": [
+    {
+      "page_id": "sample_01",
+      "rel_image_path": "sample_01.png",
+      "doc_id": "sample_book_01",
+      "page_index": 1,
+      "doc_type": "book",
+      "sha256": "07ba8eadabdbb9f28f85a8d7f986cad756c16ac3826286de8eaca4d022d4017f"
+    },
+    {
+      "page_id": "sample_02",
+      "rel_image_path": "sample_02.png",
+      "doc_id": "sample_paper_01",
+      "page_index": 1,
+      "doc_type": "academic_literature",
+      "sha256": "cd6b49066efe7e259689ab2a828d291c910e99473e7fd5b37a33c198758886ff"
+    },
+    {
+      "page_id": "sample_03",
+      "rel_image_path": "sample_03.png",
+      "doc_id": "sample_report_01",
+      "page_index": 1,
+      "doc_type": "research_report",
+      "sha256": "66438dabe3fc024804901f27e10f48d7435eaf9de3600962300fb26dd00cb461"
+    },
+    {
+      "page_id": "sample_04",
+      "rel_image_path": "sample_04.png",
+      "doc_id": "sample_news_01",
+      "page_index": 1,
+      "doc_type": "newspaper",
+      "sha256": "b3db0a806c6ce8424c1ff6ead496ec5dd82d925b8719b0cc719433950414272a"
+    },
+    {
+      "page_id": "sample_05",
+      "rel_image_path": "sample_05.png",
+      "doc_id": "sample_note_01",
+      "page_index": 1,
+      "doc_type": "note",
+      "sha256": "b7a97b8f0584ba7710dd104c047d7ffdd5e270a262b2db73e4aaa8e88b550434"
+    }
+  ]
+}

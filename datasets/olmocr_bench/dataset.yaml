@@ -1,0 +1,47 @@
+schema_version: 1
+id: olmocr_bench
+name: olmOCR-bench
+wave: 1
+kind: public
+enabled: true
+version: "2025.02"
+license:
+  spdx: ODC-BY-1.0
+  name: Open Data Commons Attribution License v1.0 (database); underlying PDFs retain original rights
+  allow_output_redistribution: false
+  allow_image_redistribution: false
+  url: https://huggingface.co/datasets/allenai/olmOCR-bench
+source:
+  type: huggingface
+  url_or_repo: allenai/olmOCR-bench
+  revision: 54a96a6fb6a2bd3b297e59869491db4d3625b711
+  prepare_script: datasets/olmocr_bench/prepare.py
+render:
+  dpi: 200
+  format: png
+  color: rgb
+page_count: 1403
+doc_types:
+  - arxiv_math
+  - headers_footers
+  - long_tiny_text
+  - multi_column
+  - old_scans
+  - old_scans_math
+  - table_tests
+hashes:
+  manifest_sha256: 7773cdd41ee88ea7a42d81aef0fb5d8a8de0ceb2d425199dd40dfcc610c27205
+  checksums_file: checksums.sha256
+scorer: olmocr_bench
+metrics:
+  headline: overall
+  higher_is_better: true
+  fields:
+    - overall
+    - overall_pass_rate
+    - ci95_half_width
+feature_mapping:
+  - tables
+  - formulas
+  - reading_order
+  - header_footer_removal

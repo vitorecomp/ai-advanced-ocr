@@ -1,0 +1,28 @@
+schema_version: 1
+id: olmocr_bench
+name: olmOCR-bench Official Scorer
+version: 0.4.x
+upstream:
+  repo_url: https://github.com/allenai/olmocr
+  commit: f7cfe4c22098b154c76b6ec950d1c0a464eecf8d
+container:
+  image_name: scorer-olmocr-bench
+  context_dir: scorers/olmocr_bench
+command:
+  - python
+  - /opt/olmocr/score_entrypoint.py
+  - --predictions-dir
+  - "{predictions_dir}"
+  - --ground-truth-dir
+  - "{ground_truth_dir}"
+  - --manifest
+  - "{manifest}"
+  - --output-json
+  - "{output_json}"
+metrics_schema:
+  overall_key: overall
+  higher_is_better: true
+  submetrics:
+    - overall_pass_rate
+    - ci95_half_width
+    - by_test_type

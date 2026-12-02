@@ -1,0 +1,26 @@
+FROM python:3.11-slim-bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+ARG OLMOCR_COMMIT=f7cfe4c22098b154c76b6ec950d1c0a464eecf8d
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    git \
+    libatomic1 \
+    poppler-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/olmocr
+RUN git clone https://github.com/allenai/olmocr.git /opt/olmocr \
+    && git checkout "${OLMOCR_COMMIT}" \
+    && pip install --no-cache-dir -e ".[bench]" numpy \
+    && playwright install-deps chromium \
+    && mkdir -p "${PLAYWRIGHT_BROWSERS_PATH}" \
+    && playwright install chromium \
+    && chmod -R a+rX "${PLAYWRIGHT_BROWSERS_PATH}"
+
+COPY score_entrypoint.py /opt/olmocr/score_entrypoint.py
+RUN chmod -R a+rX /opt/olmocr
+
+ENTRYPOINT ["python", "/opt/olmocr/score_entrypoint.py"]

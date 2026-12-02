@@ -1,0 +1,87 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV HF_HOME=/opt/hf_cache
+ENV XDG_CACHE_HOME=/opt/hf_cache
+ENV NLTK_DATA=/opt/nltk_data
+ENV PATH=/usr/local/texlive/current/bin/x86_64-linux:${PATH}
+
+ARG OMNIDOCBENCH_COMMIT=3b9b0bb6c778fff2a28c9123e2616443f1888296
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    perl \
+    xz-utils \
+    build-essential \
+    pkg-config \
+    python3.10 \
+    python3.10-dev \
+    python3-pip \
+    ghostscript \
+    libjpeg-dev \
+    libpng-dev \
+    libtiff-dev \
+    libwebp-dev \
+    libfreetype6-dev \
+    libfontconfig1-dev \
+    libltdl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install modern TeX Live (xcolor \mathcolor support + CJK for OmniDocBench CDM)
+RUN curl -fsSL https://mirror.ctan.org/systems/texlive/tlnet/install-tl-unx.tar.gz -o /tmp/tl.tar.gz \
+    && mkdir -p /tmp/tl \
+    && tar -xzf /tmp/tl.tar.gz -C /tmp/tl --strip-components=1 \
+    && printf '%s\n' \
+      'selected_scheme scheme-small' \
+      'TEXDIR /usr/local/texlive/current' \
+      'TEXMFLOCAL /usr/local/texlive/texmf-local' \
+      'TEXMFSYSCONFIG /usr/local/texlive/current/texmf-config' \
+      'TEXMFSYSVAR /usr/local/texlive/current/texmf-var' \
+      'TEXMFHOME ~/.texmf' \
+      'option_doc 0' \
+      'option_src 0' > /tmp/tl/tl.profile \
+    && /tmp/tl/install-tl --no-interaction --profile=/tmp/tl/tl.profile \
+    && tlmgr install booktabs multirow cjk cjkutils arphic was xcolor amsmath amsfonts geometry \
+    && rm -rf /tmp/tl /tmp/tl.tar.gz
+
+# Build ImageMagick 7.1.1-47 from source (Ubuntu 22.04 ships 6.x; CDM requires 7.x)
+RUN curl -fsSL https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.1-47.tar.gz -o /tmp/im.tar.gz \
+    && tar -xzf /tmp/im.tar.gz -C /tmp \
+    && cd /tmp/ImageMagick-7.1.1-47 \
+    && ./configure --with-modules --enable-shared --with-gslib \
+       --with-gs-font-dir=/usr/share/fonts/type1/gsfonts --prefix=/usr/local \
+    && make -j"$(nproc)" \
+    && make install \
+    && ldconfig \
+    && rm -rf /tmp/im.tar.gz /tmp/ImageMagick-7.1.1-47 \
+    && POLICY_FILE=$(find /usr/local/etc/ImageMagick-7 -name policy.xml 2>/dev/null | head -n 1) \
+    && if [ -n "$POLICY_FILE" ]; then \
+         sed -i 's#<policy domain="coder" rights="none" pattern="PDF" />#<policy domain="coder" rights="read|write" pattern="PDF" />#' "$POLICY_FILE"; \
+       fi
+
+RUN ln -sf /usr/bin/python3.10 /usr/bin/python \
+    && python -m pip install --no-cache-dir --upgrade pip setuptools wheel
+
+WORKDIR /opt/omnidocbench
+RUN git clone https://github.com/opendatalab/OmniDocBench.git /opt/omnidocbench \
+    && git checkout "${OMNIDOCBENCH_COMMIT}" \
+    && pip install --no-cache-dir -e .
+
+# evaluate==0.4.3 imports huggingface_hub.hf_api.HfFolder (removed in huggingface-hub 1.0);
+# datasets 5.x requires huggingface-hub >= 1.31, so pin the compatible 3.x/0.x pair.
+RUN pip install --no-cache-dir "datasets>=2.14,<4.0" "huggingface-hub>=0.24,<1.0"
+
+# Pre-fetch Hugging Face evaluate metrics and NLTK data for offline (--network=none) runs
+RUN mkdir -p "${HF_HOME}" "${NLTK_DATA}" \
+    && python -c "import evaluate; evaluate.load('bleu'); evaluate.load('meteor')" \
+    && python -c "import nltk; nltk.download('wordnet', download_dir='/opt/nltk_data', quiet=True); nltk.download('omw-1.4', download_dir='/opt/nltk_data', quiet=True)" \
+    && chmod -R a+rwX "${HF_HOME}" "${NLTK_DATA}" \
+    && chmod -R a+rX /opt/omnidocbench
+
+COPY score_entrypoint.py /opt/omnidocbench/score_entrypoint.py
+RUN chmod a+rX /opt/omnidocbench/score_entrypoint.py
+
+ENV CDM_SAVE_VIS=0
+ENTRYPOINT ["python", "/opt/omnidocbench/score_entrypoint.py"]
