@@ -1,0 +1,397 @@
+#!/usr/bin/env bash
+# Compute Engine startup script for OCR benchmark worker VMs (docs/design.md).
+# Runs model containers offline (--network=none) with host-staged weights,
+# uploads startup.log on every exit path, and self-deletes on exit (disarming
+# self-delete only for a single guarded NVIDIA driver reboot).
+
+set -uo pipefail
+export DEBIAN_FRONTEND=noninteractive
+export PATH="/snap/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+LOG_FILE="/var/log/ocrbench-startup.log"
+JOB_FILE="/tmp/ocrbench-job.json"
+REBOOT_SENTINEL="/var/lib/ocrbench-driver-rebooted"
+REBOOTING=false
+
+PROJECT_ID="" BUCKET="" JOB_URI="" MACHINE_NAME="" ZONE="" HF_SECRET=""
+RUN_ID="" SHAPE="" MACHINE_TYPE="" PROVISIONING="" IS_GPU="false"
+CPU_PLATFORM="" GPU_MODEL="" DRIVER_VERSION=""
+
+usage() {
+  cat <<'EOF'
+Usage: runner.sh [--help]
+
+Compute Engine startup script for benchmark worker VMs. Reads instance metadata
+(ocrbench-job-uri, ocrbench-bucket, ocrbench-machine-name, ocrbench-zone,
+optional ocrbench-hf-secret), prepares GPU drivers and Podman, runs each test
+container with --network=none, uploads outputs/logs/markers to Cloud Storage,
+and deletes the VM on exit.
+EOF
+}
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  usage
+  exit 0
+fi
+
+mds_get() {
+  curl -fsSL --max-time 10 -H "Metadata-Flavor: Google" \
+    "http://metadata.google.internal/computeMetadata/v1/$1" 2>/dev/null || true
+}
+
+upload_startup_log() {
+  [[ -z "$BUCKET" || -z "$MACHINE_NAME" || ! -f "$LOG_FILE" ]] && return 0
+  local dest="gs://${BUCKET}/machines/${MACHINE_NAME}/startup.log"
+  [[ -n "$RUN_ID" ]] && dest="gs://${BUCKET}/runs/${RUN_ID}/machines/${MACHINE_NAME}/startup.log"
+  timeout 60 gcloud storage cp "$LOG_FILE" "$dest" >/dev/null 2>&1 || true
+}
+
+self_delete_vm() {
+  [[ -z "$PROJECT_ID" || -z "$ZONE" || -z "$MACHINE_NAME" ]] && return 0
+  echo "[runner] Self-deleting VM ${MACHINE_NAME} in ${ZONE}..."
+  if command -v gcloud >/dev/null 2>&1; then
+    timeout 60 gcloud compute instances delete "$MACHINE_NAME" \
+      --project="$PROJECT_ID" --zone="$ZONE" --quiet >/dev/null 2>&1 && return 0
+  fi
+  local token
+  token="$(mds_get "instance/service-accounts/default/token" | jq -r '.access_token // empty' 2>/dev/null || true)"
+  if [[ -n "$token" ]]; then
+    curl -fsSL --max-time 30 -X DELETE -H "Authorization: Bearer ${token}" \
+      "https://compute.googleapis.com/compute/v1/projects/${PROJECT_ID}/zones/${ZONE}/instances/${MACHINE_NAME}" \
+      >/dev/null 2>&1 || true
+  fi
+}
+
+on_exit() {
+  local rc=$?
+  echo "=== [runner] Exiting at $(date -Is) (rc=${rc}, rebooting=${REBOOTING}) ==="
+  upload_startup_log
+  if [[ "$REBOOTING" != "true" ]]; then
+    self_delete_vm
+  fi
+}
+
+load_metadata() {
+  PROJECT_ID="$(mds_get "project/project-id")"
+  CPU_PLATFORM="$(mds_get "instance/cpu-platform")"
+  JOB_URI="$(mds_get "instance/attributes/ocrbench-job-uri")"
+  BUCKET="$(mds_get "instance/attributes/ocrbench-bucket")"
+  MACHINE_NAME="$(mds_get "instance/attributes/ocrbench-machine-name")"
+  ZONE="$(mds_get "instance/attributes/ocrbench-zone")"
+  HF_SECRET="$(mds_get "instance/attributes/ocrbench-hf-secret")"
+  [[ -z "$MACHINE_NAME" ]] && MACHINE_NAME="$(mds_get "instance/name")"
+  if [[ -z "$ZONE" ]]; then
+    local zone_path
+    zone_path="$(mds_get "instance/zone")"
+    ZONE="${zone_path##*/}"
+  fi
+  if [[ -z "$JOB_URI" || -z "$BUCKET" || -z "$MACHINE_NAME" || -z "$ZONE" ]]; then
+    echo "[fatal] Missing required instance metadata (ocrbench-job-uri/bucket/machine-name/zone)." >&2
+    exit 1
+  fi
+}
+
+ensure_host_tools() {
+  local pkgs=(ca-certificates curl gnupg jq podman python3)
+  if ! dpkg -s "${pkgs[@]}" >/dev/null 2>&1; then
+    echo "[runner] Installing host packages: ${pkgs[*]}..."
+    apt-get -o DPkg::Lock::Timeout=180 update -qq || exit 1
+    apt-get -o DPkg::Lock::Timeout=180 install -y -qq --no-install-recommends "${pkgs[@]}" || exit 1
+  fi
+  if ! command -v podman >/dev/null 2>&1 || ! command -v gcloud >/dev/null 2>&1; then
+    echo "[fatal] Required tools podman and gcloud must be available on the host." >&2
+    exit 1
+  fi
+}
+
+ensure_gpu_and_cdi() {
+  if ! nvidia-smi >/dev/null 2>&1; then
+    echo "[runner] Installing Canonical Secure-Boot-signed NVIDIA open kernel driver..."
+    apt-get -o DPkg::Lock::Timeout=180 update -qq || true
+    apt-get -o DPkg::Lock::Timeout=180 install -y -qq --no-install-recommends ubuntu-drivers-common || true
+    local open_drv drv_suffix kmod_pkg
+    open_drv="$(ubuntu-drivers list --gpgpu 2>/dev/null | tr ',' '\n' | grep -Eo 'nvidia-driver-[0-9]+(-server)?-open' | sort -V | tail -n 1 || true)"
+    if [[ -n "$open_drv" ]]; then
+      drv_suffix="${open_drv#nvidia-driver-}"
+      kmod_pkg="linux-modules-nvidia-${drv_suffix}-$(uname -r)"
+      apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$open_drv" "$kmod_pkg" \
+        || apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$open_drv" \
+        || ubuntu-drivers install --gpgpu || true
+    else
+      ubuntu-drivers install --gpgpu || true
+    fi
+    modprobe nvidia nvidia-uvm nvidia-modeset || true
+  fi
+
+  if ! nvidia-smi >/dev/null 2>&1; then
+    if [[ ! -f "$REBOOT_SENTINEL" ]]; then
+      mkdir -p "$(dirname "$REBOOT_SENTINEL")" && touch "$REBOOT_SENTINEL" && sync
+      REBOOTING=true
+      echo "[runner] Rebooting once to activate signed NVIDIA kernel modules..."
+      upload_startup_log
+      systemctl reboot
+      exit 0
+    fi
+    echo "[fatal] nvidia-smi still failed after guarded driver reboot." >&2
+    exit 1
+  fi
+
+  if ! command -v nvidia-ctk >/dev/null 2>&1; then
+    echo "[runner] Installing nvidia-container-toolkit for Podman CDI..."
+    curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey \
+      | gpg --dearmor --yes -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg || exit 1
+    curl -fsSL https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list \
+      | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \
+      > /etc/apt/sources.list.d/nvidia-container-toolkit.list || exit 1
+    apt-get -o DPkg::Lock::Timeout=180 update -qq || exit 1
+    apt-get -o DPkg::Lock::Timeout=180 install -y -qq --no-install-recommends nvidia-container-toolkit || exit 1
+  fi
+  mkdir -p /etc/cdi
+  nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml >/dev/null || exit 1
+
+  GPU_MODEL="$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1 | xargs)"
+  DRIVER_VERSION="$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -n 1 | xargs)"
+  echo "[runner] GPU ready: ${GPU_MODEL} (driver ${DRIVER_VERSION})"
+}
+
+fetch_hf_token() {
+  local secret_id="$1"
+  [[ -z "$secret_id" ]] && return 0
+  timeout 30 gcloud secrets versions access latest --secret="$secret_id" --project="$PROJECT_ID" 2>/dev/null || true
+}
+
+download_hf_repo_pinned() {
+  local repo="$1" revision="$2" dest="$3" token="$4"
+  HF_TOKEN_LOCAL="$token" python3 - "$repo" "$revision" "$dest" <<'PY'
+import json, os, pathlib, sys, urllib.parse, urllib.request
+class StripAuthRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new_req and urllib.parse.urlparse(newurl).netloc != urllib.parse.urlparse(req.full_url).netloc:
+            for d in (new_req.headers, new_req.unredirected_hdrs):
+                for k in [k for k in d if k.lower() == "authorization"]:
+                    del d[k]
+        return new_req
+opener = urllib.request.build_opener(StripAuthRedirect())
+repo, rev, dest = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
+hdrs = {"User-Agent": "ocrbench-runner"}
+if os.environ.get("HF_TOKEN_LOCAL"):
+    hdrs["Authorization"] = f"Bearer {os.environ['HF_TOKEN_LOCAL']}"
+api = f"https://huggingface.co/api/models/{repo}/tree/{urllib.parse.quote(rev, safe='')}?recursive=true"
+with opener.open(urllib.request.Request(api, headers=hdrs), timeout=60) as resp:
+    entries = json.loads(resp.read().decode("utf-8"))
+for item in entries:
+    if item.get("type") != "file":
+        continue
+    target = dest / item["path"]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    url = f"https://huggingface.co/{repo}/resolve/{urllib.parse.quote(rev, safe='')}/{urllib.parse.quote(item['path'], safe='/')}"
+    with opener.open(urllib.request.Request(url, headers=hdrs), timeout=600) as r, open(target, "wb") as out:
+        while chunk := r.read(1048576):
+            out.write(chunk)
+PY
+}
+
+stage_weights() {
+  local test_json="$1" weights_dir="$2" secret_id="$3"
+  local count non_baked=0 from_cache=0 from_origin=0
+  count="$(jq '.weights | length' <<< "$test_json")" || return 1
+  local i asset baked src repo rev gated aid target cache_uri token
+  for ((i = 0; i < count; i++)); do
+    asset="$(jq -c ".weights[$i]" <<< "$test_json")" || return 1
+    baked="$(jq -r '.baked_in // false' <<< "$asset")"
+    [[ "$baked" == "true" ]] && continue
+    non_baked=$((non_baked + 1))
+    aid="$(jq -r '.id' <<< "$asset")"
+    src="$(jq -r '.source' <<< "$asset")"
+    repo="$(jq -r '.repo // ""' <<< "$asset")"
+    rev="$(jq -r '.revision // ""' <<< "$asset")"
+    gated="$(jq -r '.gated // false' <<< "$asset")"
+    target="${weights_dir}/${aid}"
+    mkdir -p "$target"
+
+    cache_uri="gs://${BUCKET}/weights/${repo}/${rev}"
+    if [[ -n "$repo" && -n "$rev" ]] && gcloud storage ls "${cache_uri}/**" >/dev/null 2>&1; then
+      gcloud storage cp -r "${cache_uri}/*" "${target}/" >/dev/null || return 1
+      from_cache=$((from_cache + 1))
+      continue
+    fi
+
+    if [[ "$src" == "huggingface" ]]; then
+      token=""
+      if [[ "$gated" == "true" ]]; then
+        token="$(fetch_hf_token "$secret_id")"
+        if [[ -z "$token" ]]; then
+          echo "[error] Gated Hugging Face asset ${repo} requires secret '${secret_id}'." >&2
+          return 1
+        fi
+      fi
+      download_hf_repo_pinned "$repo" "$rev" "$target" "$token" || { unset token; return 1; }
+      unset token
+      from_origin=$((from_origin + 1))
+    elif [[ "$src" == "url" ]]; then
+      curl -fsSL --max-time 600 "$repo" -o "${target}/asset" || return 1
+      from_origin=$((from_origin + 1))
+    else
+      echo "[error] Unsupported non-baked weight source '${src}' for asset '${aid}'." >&2
+      return 1
+    fi
+  done
+
+  if [[ "$non_baked" -eq 0 ]]; then
+    printf 'baked_in\n'
+  elif [[ "$from_cache" -gt 0 && "$from_origin" -eq 0 ]]; then
+    printf 'gcs_cache\n'
+  elif [[ "$from_cache" -gt 0 && "$from_origin" -gt 0 ]]; then
+    printf 'mixed\n'
+  else
+    printf 'origin\n'
+  fi
+}
+
+write_final_marker() {
+  local out_uri="$1" marker_name="$2" test_key="$3" attempt="$4" status="$5"
+  local rc="$6" pull_s="$7" dl_s="$8" w_src="$9" wall_s="${10}" reason_json="${11}"
+  local tmp_marker="/tmp/ocrbench-marker.json"
+  jq -n \
+    --arg test_key "$test_key" --arg run_id "$RUN_ID" --argjson attempt "$attempt" \
+    --arg status "$status" --argjson exit_code "$rc" --arg finished_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    --arg machine_name "$MACHINE_NAME" --arg zone "$ZONE" --arg shape "$SHAPE" \
+    --arg machine_type "$MACHINE_TYPE" --arg provisioning "$PROVISIONING" \
+    --arg cpu_platform "$CPU_PLATFORM" --arg gpu_model "$GPU_MODEL" --arg driver_version "$DRIVER_VERSION" \
+    --argjson image_pull_seconds "$pull_s" --argjson weight_download_seconds "$dl_s" \
+    --arg weights_source "$w_src" --argjson wall_seconds "$wall_s" --argjson failure_reason "$reason_json" \
+    '{test_key:$test_key, run_id:$run_id, attempt:$attempt, status:$status, exit_code:$exit_code,
+      finished_at:$finished_at, machine_name:$machine_name, zone:$zone, shape:$shape,
+      machine_type:$machine_type, provisioning:$provisioning, cpu_platform:$cpu_platform,
+      gpu_model:($gpu_model|if .=="" then null else . end),
+      driver_version:($driver_version|if .=="" then null else . end),
+      image_pull_seconds:$image_pull_seconds, weight_download_seconds:$weight_download_seconds,
+      weights_source:$weights_source, wall_seconds:$wall_seconds, failure_reason:$failure_reason}' \
+    > "$tmp_marker" || return 1
+  gcloud storage cp "$tmp_marker" "${out_uri}/${marker_name}" >/dev/null || { rm -f "$tmp_marker"; return 1; }
+  rm -f "$tmp_marker"
+}
+
+record_failed_attempt() {
+  local output_uri="$1" test_key="$2" attempt="$3" rc="$4"
+  local pull_s="$5" dl_s="$6" w_src="$7" wall_s="$8" timeout_s="$9"
+  local timed_out="false" category="crashed" log_tail
+  if [[ "$rc" -eq 124 ]] || [[ "$rc" -eq 137 && "$wall_s" -ge "$timeout_s" ]]; then
+    timed_out="true"
+    category="timeout_exceeded"
+  fi
+  log_tail="$(tail -n 50 /work/logs/container.log 2>/dev/null || true)"
+  jq -n --arg run_id "$RUN_ID" --argjson attempt "$attempt" --argjson exit_code "$rc" \
+    --argjson timed_out "$timed_out" --arg log_tail "$log_tail" --arg finished_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    '{run_id:$run_id, attempt:$attempt, exit_code:$exit_code, timed_out:$timed_out, log_tail:$log_tail, finished_at:$finished_at}' \
+    > /tmp/ocrbench-attempt.json || return 1
+  gcloud storage cp /tmp/ocrbench-attempt.json "${output_uri}/attempts/${attempt}.json" >/dev/null || return 1
+  rm -f /tmp/ocrbench-attempt.json
+  if [[ "$attempt" -ge 2 ]]; then
+    local promo_reason
+    promo_reason="$(jq -cn --arg cat "$category" --arg msg "Test failed on attempt ${attempt} (exit ${rc})" '{category:$cat, message:$msg, detail:""}')"
+    write_final_marker "$output_uri" "FAILED_PERMANENT.json" "$test_key" "$attempt" "failed_permanent" \
+      "$rc" "$pull_s" "$dl_s" "$w_src" "$wall_s" "$promo_reason" || return 1
+  fi
+}
+
+run_single_test() {
+  local test_json="$1" secret_id="$2"
+  local test_key kind image_ref input_uri output_uri timeout_s cname
+  test_key="$(jq -r '.test_key' <<< "$test_json")"
+  kind="$(jq -r '.kind' <<< "$test_json")"
+  image_ref="$(jq -r '.image_ref' <<< "$test_json")"
+  input_uri="$(jq -r '.input_gcs_uri' <<< "$test_json")"
+  output_uri="$(jq -r '.output_gcs_uri' <<< "$test_json")"
+  timeout_s="$(jq -r '.timeout_seconds // 7200' <<< "$test_json")"
+  output_uri="${output_uri%/}"
+  cname="ocrbench-${test_key:0:12}"
+
+  if gcloud storage ls "${output_uri}/DONE.json" >/dev/null 2>&1 \
+    || gcloud storage ls "${output_uri}/FAILED_PERMANENT.json" >/dev/null 2>&1; then
+    echo "[runner] Skipping ${test_key}: final marker already exists."
+    return 0
+  fi
+
+  echo "[runner] Starting test ${test_key} (kind=${kind}, image=${image_ref})"
+  rm -rf /work/input /work/weights /work/output /work/logs
+  mkdir -p /work/input /work/weights /work/output /work/logs
+  gcloud storage rsync -r "${input_uri%/}" /work/input >/dev/null || return 1
+  jq '.model_config' <<< "$test_json" > /work/input/model_config.json || return 1
+
+  local t0 t1 dl_s pull_s wall_s w_src rc=0
+  t0="$(date +%s)"; w_src="$(stage_weights "$test_json" /work/weights "$secret_id")" || return 1; t1="$(date +%s)"
+  dl_s="$((t1 - t0))"
+  t0="$(date +%s)"; podman pull "$image_ref" >/work/logs/pull.log 2>&1 || return 1; t1="$(date +%s)"
+  pull_s="$((t1 - t0))"
+
+  local gpu_args=()
+  [[ "$IS_GPU" == "true" ]] && gpu_args=(--device nvidia.com/gpu=all)
+  podman rm -f "$cname" >/dev/null 2>&1 || true
+
+  t0="$(date +%s)"
+  timeout --signal=TERM --kill-after=30 "$timeout_s" \
+    podman run --rm --name "$cname" --network=none \
+    --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 \
+    --volume /work/input:/work/input:ro --volume /work/weights:/work/weights:ro --volume /work/output:/work/output:rw \
+    "${gpu_args[@]}" "$image_ref" \
+    ocrbench-runner --mode "$kind" --input-dir /work/input --output-dir /work/output \
+      --model-config /work/input/model_config.json --weights-dir /work/weights \
+    >/work/logs/container.log 2>&1 || rc=$?
+  t1="$(date +%s)"
+  wall_s="$((t1 - t0))"
+  podman rm -f "$cname" >/dev/null 2>&1 || true
+
+  gcloud storage rsync -r /work/output "${output_uri}/outputs" >/dev/null || return 1
+  gcloud storage rsync -r /work/logs "${output_uri}/logs" >/dev/null || return 1
+
+  local prior_attempts attempt
+  prior_attempts="$(gcloud storage ls "${output_uri}/attempts/*.json" 2>/dev/null | wc -l | tr -d ' ')"
+  attempt="$((prior_attempts + 1))"
+
+  if [[ "$rc" -eq 0 ]]; then
+    write_final_marker "$output_uri" "DONE.json" "$test_key" "$attempt" "finished" 0 "$pull_s" "$dl_s" "$w_src" "$wall_s" "null"
+  elif [[ "$rc" -eq 2 ]]; then
+    local reason_json='{"category":"model_error","message":"runner exited with code 2","detail":""}'
+    if [[ -f /work/output/run_meta.json ]] && jq -e '.failure_reason != null' /work/output/run_meta.json >/dev/null 2>&1; then
+      reason_json="$(jq -c '.failure_reason' /work/output/run_meta.json)"
+    fi
+    write_final_marker "$output_uri" "FAILED_PERMANENT.json" "$test_key" "$attempt" "failed_permanent" 2 "$pull_s" "$dl_s" "$w_src" "$wall_s" "$reason_json"
+  else
+    record_failed_attempt "$output_uri" "$test_key" "$attempt" "$rc" "$pull_s" "$dl_s" "$w_src" "$wall_s" "$timeout_s"
+  fi
+}
+
+main() {
+  mkdir -p "$(dirname "$LOG_FILE")"
+  exec > >(tee -a "$LOG_FILE" /dev/console) 2>&1
+  trap on_exit EXIT
+
+  echo "=== [runner] Starting at $(date -Is) on $(hostname) ==="
+  load_metadata
+  ensure_host_tools
+
+  gcloud storage cp "$JOB_URI" "$JOB_FILE" >/dev/null || exit 1
+  RUN_ID="$(jq -r '.run_id' "$JOB_FILE")"
+  SHAPE="$(jq -r '.shape' "$JOB_FILE")"
+  MACHINE_TYPE="$(jq -r '.machine_type' "$JOB_FILE")"
+  PROVISIONING="$(jq -r '.provisioning' "$JOB_FILE")"
+  IS_GPU="$(jq -r '.gpu // false' "$JOB_FILE")"
+  local job_secret
+  job_secret="$(jq -r '.hf_secret_name // empty' "$JOB_FILE")"
+  [[ -n "$job_secret" ]] && HF_SECRET="$job_secret"
+
+  [[ "$IS_GPU" == "true" ]] && ensure_gpu_and_cdi
+
+  local count i test_json
+  count="$(jq '.tests | length' "$JOB_FILE")" || exit 1
+  echo "[runner] Loaded job ${JOB_URI}: run_id=${RUN_ID}, shape=${SHAPE}, tests=${count}"
+  for ((i = 0; i < count; i++)); do
+    test_json="$(jq -c ".tests[$i]" "$JOB_FILE")"
+    run_single_test "$test_json" "$HF_SECRET" || echo "[warn] Test index ${i} hit transient error; continuing."
+  done
+  echo "=== [runner] Completed job list for ${MACHINE_NAME} ==="
+}
+
+main "$@"

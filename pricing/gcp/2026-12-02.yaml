@@ -1,0 +1,107 @@
+schema_version: 1
+effective_date: "2026-12-02"
+currency: USD
+reference_region: us-central1
+source:
+  method: public_pricing_pages
+  catalog_captured_at: "2026-12-02T06:36:52Z"
+  notes: Captured from official Google Cloud public pricing pages (accelerator-optimized, general-purpose, spot-vms, disks-image-pricing). hourly_usd includes compute + GPU + 100 GiB boot disk (baseline Hyperdisk IOPS/throughput within free 3,000 IOPS / 140 MiB/s). cud_1y/cud_3y are Compute Resource CUDs.
+regions:
+  us-central1:
+    cpu16:
+      available: true
+      machine_type: c4-standard-16
+      flex_start_discount_eligible: false
+      hourly_usd:
+        on_demand: 0.801639
+        flex_start: null
+        spot: 0.484219
+        cud_1y: 0.509099
+        cud_3y: 0.366767
+        cud_flexible_1y: 0.580248
+        cud_flexible_3y: 0.437926
+      components:
+        compute_and_gpu_on_demand_usd: 0.79068
+        boot_disk_usd: 0.010959
+    l4:
+      available: true
+      machine_type: g2-standard-8
+      flex_start_discount_eligible: false
+      hourly_usd:
+        on_demand: 0.867323
+        flex_start: 0.867323
+        spot: 0.524531
+        cud_1y: 0.551482
+        cud_3y: 0.39783
+        cud_flexible_1y: 0.688062
+        cud_flexible_3y: 0.500264
+      components:
+        compute_and_gpu_on_demand_usd: 0.853624
+        boot_disk_usd: 0.013699
+    rtxpro6000:
+      available: true
+      machine_type: g4-standard-48
+      flex_start_discount_eligible: true
+      hourly_usd:
+        on_demand: 4.510889
+        flex_start: 2.260959
+        spot: 1.748839
+        cud_1y: 3.115959
+        cud_3y: 1.990409
+        cud_flexible_1y: 3.7909
+        cud_flexible_3y: 2.620918
+      components:
+        compute_and_gpu_on_demand_usd: 4.49993
+        boot_disk_usd: 0.010959
+    a100_40gb:
+      available: true
+      machine_type: a2-highgpu-1g
+      flex_start_discount_eligible: true
+      hourly_usd:
+        on_demand: 3.687084
+        flex_start: 2.013699
+        spot: 2.217709
+        cud_1y: 2.327906
+        cud_3y: 1.299407
+      components:
+        compute_and_gpu_on_demand_usd: 3.673385
+        boot_disk_usd: 0.013699
+  southamerica-east1:
+    cpu16:
+      available: true
+      machine_type: c4-standard-16
+      flex_start_discount_eligible: false
+      hourly_usd:
+        on_demand: 1.272918
+        flex_start: null
+        spot: 0.474597
+        cud_1y: 0.808394
+        cud_3y: 0.582385
+        cud_flexible_1y: 0.921372
+        cud_flexible_3y: 0.695379
+      components:
+        compute_and_gpu_on_demand_usd: 1.255521
+        boot_disk_usd: 0.017397
+    l4:
+      available: false
+      machine_type: g2-standard-8
+      hourly_usd: null
+    rtxpro6000:
+      available: true
+      machine_type: g4-standard-48
+      flex_start_discount_eligible: true
+      hourly_usd:
+        on_demand: 6.451497
+        flex_start: 2.267397
+        spot: 3.477017
+        cud_1y: 4.457157
+        cud_3y: 2.847942
+        cud_flexible_1y: 5.422041
+        cud_flexible_3y: 3.749175
+      components:
+        compute_and_gpu_on_demand_usd: 6.4341
+        boot_disk_usd: 0.017397
+    a100_40gb:
+      available: false
+      machine_type: a2-highgpu-1g
+      hourly_usd: null

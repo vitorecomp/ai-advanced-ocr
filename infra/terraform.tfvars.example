@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars (gitignored) or pass via -var / TF_VAR_* at apply time.
+# Never commit real project IDs, bucket names, or billing account IDs.
+
+project_id = "your-gcp-project-id"
+region     = "us-central1"
+
+# Resource prefix used in names and in the IAM self-delete condition.
+name_prefix = "ocrbench"
+
+# Hardware shapes to provision templates for:
+#   us-central1:        ["cpu16", "l4", "rtxpro6000"] (optionally add "a100_40gb")
+#   southamerica-east1: ["cpu16", "rtxpro6000"]
+enabled_shapes = ["cpu16", "l4", "rtxpro6000"]
+
+# Hard Compute Engine runtime limit (seconds) before automatic DELETE.
+max_run_seconds = 14400
+
+# Optional Cloud Billing budget alert (leave empty if you lack billing permissions).
+billing_account_id = ""
+budget_amount_usd  = 1000
