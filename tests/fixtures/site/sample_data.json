@@ -1,0 +1,564 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-02T06:00:00Z",
+  "results_date": "2026-12-02",
+  "price_date": "2026-12-01",
+  "price_region": "us-central1",
+  "available_regions": ["us-central1", "southamerica-east1"],
+  "coverage": {
+    "models_done": 3,
+    "models_total": 4,
+    "wave": 1,
+    "is_partial": true
+  },
+  "validation_gate": {
+    "passed": true,
+    "required_count": 2,
+    "tolerance_points": 1.5,
+    "checks": [
+      {
+        "model": "docling",
+        "dataset": "omnidocbench",
+        "published_score": 85.0,
+        "measured_score": 84.6,
+        "diff": -0.4,
+        "passed": true,
+        "url": "https://example.org/docling"
+      },
+      {
+        "model": "paddleocr_vl",
+        "dataset": "omnidocbench",
+        "published_score": 90.2,
+        "measured_score": 89.8,
+        "diff": -0.4,
+        "passed": true,
+        "url": "https://example.org/paddleocr"
+      }
+    ]
+  },
+  "models": [
+    {
+      "id": "docling",
+      "name": "Docling",
+      "kind": "pipeline",
+      "wave": 1,
+      "first_four": true,
+      "model_version": "2.155.0",
+      "license": {
+        "spdx": "MIT",
+        "name": "MIT License",
+        "commercial_use": "yes",
+        "url": "https://opensource.org/licenses/MIT",
+        "notes": "Permissive open-source license."
+      },
+      "weights": [
+        {
+          "id": "main",
+          "source": "huggingface",
+          "repo": "ds4sd/docling-models",
+          "revision": "abc1234",
+          "gated": false,
+          "size_gb": 1.2,
+          "baked_in": true
+        }
+      ],
+      "image_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "serving": {
+        "engine": "docling",
+        "precision": "bf16",
+        "max_pages_in_flight": 8
+      },
+      "hardware": {
+        "supported_shapes": ["l4", "cpu16"],
+        "accuracy_shape": "l4",
+        "gpu_mem_min_gb": 8.0
+      },
+      "capabilities": {
+        "output_formats": ["markdown", "json"],
+        "returns_boxes": true
+      },
+      "headline": {
+        "shape": "l4",
+        "machine_type": "g2-standard-8",
+        "pages_per_second": 2.5,
+        "startup_seconds": 30.0,
+        "cpu_bound": false,
+        "accuracy_score": 84.6,
+        "accuracy_dataset": "omnidocbench",
+        "hourly_usd": {
+          "on_demand": 0.9,
+          "flex_start": 0.9,
+          "spot": 0.36,
+          "cud_1y": 0.6,
+          "cud_3y": 0.45
+        },
+        "cost_per_1k_pages_usd": {
+          "on_demand": 0.1,
+          "flex_start": 0.1,
+          "spot": 0.04,
+          "cud_1y": 0.0666666667,
+          "cud_3y": 0.05
+        }
+      },
+      "raw_outputs": [
+        {
+          "dataset": "sample",
+          "dataset_version": "1",
+          "archive_name": "docling-sample-v1.tar.gz",
+          "archive_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "archive_tag": "v0.1-outputs",
+          "publishable": true,
+          "url": "https://github.com/example/ai-advanced-ocr/releases/download/v0.1-outputs/docling-sample-v1.tar.gz"
+        },
+        {
+          "dataset": "omnidocbench",
+          "dataset_version": "1.6",
+          "archive_name": null,
+          "archive_sha256": null,
+          "archive_tag": null,
+          "publishable": false,
+          "url": null
+        }
+      ],
+      "failures": []
+    },
+    {
+      "id": "paddleocr_vl",
+      "name": "PaddleOCR-VL",
+      "kind": "ocr_vlm",
+      "wave": 1,
+      "first_four": true,
+      "model_version": "0.9",
+      "license": {
+        "spdx": "Apache-2.0",
+        "name": "Apache License 2.0",
+        "commercial_use": "yes",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0",
+        "notes": "Standard Apache 2.0."
+      },
+      "weights": [
+        {
+          "id": "main",
+          "source": "huggingface",
+          "repo": "PaddlePaddle/PaddleOCR-VL",
+          "revision": "def5678",
+          "gated": false,
+          "size_gb": 2.4,
+          "baked_in": false
+        }
+      ],
+      "image_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "serving": {
+        "engine": "vllm",
+        "precision": "bf16",
+        "max_pages_in_flight": 16
+      },
+      "hardware": {
+        "supported_shapes": ["l4", "rtxpro6000"],
+        "accuracy_shape": "l4",
+        "gpu_mem_min_gb": 16.0
+      },
+      "capabilities": {
+        "output_formats": ["markdown"],
+        "returns_boxes": true
+      },
+      "headline": {
+        "shape": "l4",
+        "machine_type": "g2-standard-8",
+        "pages_per_second": 5.0,
+        "startup_seconds": 45.0,
+        "cpu_bound": false,
+        "accuracy_score": 89.8,
+        "accuracy_dataset": "omnidocbench",
+        "hourly_usd": {
+          "on_demand": 0.9,
+          "flex_start": 0.9,
+          "spot": 0.36,
+          "cud_1y": 0.6,
+          "cud_3y": 0.45
+        },
+        "cost_per_1k_pages_usd": {
+          "on_demand": 0.05,
+          "flex_start": 0.05,
+          "spot": 0.02,
+          "cud_1y": 0.0333333333,
+          "cud_3y": 0.025
+        }
+      },
+      "raw_outputs": [],
+      "failures": []
+    },
+    {
+      "id": "tesseract5",
+      "name": "Tesseract 5",
+      "kind": "cpu_classic",
+      "wave": 1,
+      "first_four": true,
+      "model_version": "5.5.0",
+      "license": {
+        "spdx": "Apache-2.0",
+        "name": "Apache License 2.0",
+        "commercial_use": "restricted",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0",
+        "notes": "Untrusted note <script>alert('note')</script>"
+      },
+      "weights": [],
+      "image_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "serving": {
+        "engine": "tesseract",
+        "precision": "cpu",
+        "max_pages_in_flight": 16
+      },
+      "hardware": {
+        "supported_shapes": ["cpu16"],
+        "accuracy_shape": "cpu16",
+        "gpu_mem_min_gb": 0.0
+      },
+      "capabilities": {
+        "output_formats": ["text"],
+        "returns_boxes": true
+      },
+      "headline": {
+        "shape": "cpu16",
+        "machine_type": "c4-standard-16",
+        "pages_per_second": 4.0,
+        "startup_seconds": 10.0,
+        "cpu_bound": true,
+        "accuracy_score": 68.5,
+        "accuracy_dataset": "omnidocbench",
+        "hourly_usd": {
+          "on_demand": 0.72,
+          "flex_start": null,
+          "spot": 0.25,
+          "cud_1y": 0.45,
+          "cud_3y": 0.32
+        },
+        "cost_per_1k_pages_usd": {
+          "on_demand": 0.05,
+          "flex_start": null,
+          "spot": 0.0173611111,
+          "cud_1y": 0.03125,
+          "cud_3y": 0.0222222222
+        }
+      },
+      "raw_outputs": [
+        {
+          "dataset": "sample",
+          "dataset_version": "1",
+          "archive_name": "secret.tar.gz",
+          "archive_sha256": null,
+          "archive_tag": null,
+          "publishable": false,
+          "url": "https://example.org/should-never-render"
+        }
+      ],
+      "failures": [
+        {
+          "kind": "speed",
+          "target": "l4",
+          "category": "unsupported_shape",
+          "message": "CPU-only model <img src=x onerror=alert(9)>"
+        }
+      ]
+    }
+  ],
+  "speed_cost_matrix": [
+    {
+      "model": "docling",
+      "model_name": "Docling",
+      "kind": "pipeline",
+      "commercial_use": "yes",
+      "shape": "l4",
+      "machine_type": "g2-standard-8",
+      "status": "finished",
+      "failure_reason": null,
+      "valid": true,
+      "best_pages_in_flight": 8,
+      "pages_per_second_median": 2.5,
+      "pages_per_second_min": 2.3,
+      "pages_per_second_max": 2.7,
+      "latency_p1_median_seconds": 0.65,
+      "latency_p1_p95_seconds": 1.1,
+      "startup_seconds": 30.0,
+      "startup_breakdown": {
+        "image_pull_seconds": 12.0,
+        "weight_download_seconds": 10.0,
+        "model_load_seconds": 8.0,
+        "total_seconds": 30.0
+      },
+      "peak_gpu_mem_mb": 6400.0,
+      "cpu_util_pct": 55.0,
+      "gpu_util_pct": 85.0,
+      "cpu_bound": false,
+      "hourly_usd": {
+        "on_demand": 0.9,
+        "flex_start": 0.9,
+        "spot": 0.36,
+        "cud_1y": 0.6,
+        "cud_3y": 0.45
+      },
+      "cost_per_1k_pages_usd": {
+        "on_demand": 0.1,
+        "flex_start": 0.1,
+        "spot": 0.04,
+        "cud_1y": 0.0666666667,
+        "cud_3y": 0.05
+      },
+      "job_costs_usd": {
+        "1000": {"on_demand": 0.1075, "flex_start": 0.1075, "spot": 0.043, "cud_1y": 0.0716666667, "cud_3y": 0.05375},
+        "10000": {"on_demand": 1.0075, "flex_start": 1.0075, "spot": 0.403, "cud_1y": 0.6716666667, "cud_3y": 0.50375},
+        "100000": {"on_demand": 10.0075, "flex_start": 10.0075, "spot": 4.003, "cud_1y": 6.6716666667, "cud_3y": 5.00375}
+      },
+      "by_region": {
+        "us-central1": {
+          "available": true,
+          "hourly_usd": {"on_demand": 0.9, "flex_start": 0.9, "spot": 0.36, "cud_1y": 0.6, "cud_3y": 0.45},
+          "cost_per_1k_pages_usd": {"on_demand": 0.1, "flex_start": 0.1, "spot": 0.04, "cud_1y": 0.0666666667, "cud_3y": 0.05}
+        }
+      }
+    },
+    {
+      "model": "paddleocr_vl",
+      "model_name": "PaddleOCR-VL",
+      "kind": "ocr_vlm",
+      "commercial_use": "yes",
+      "shape": "l4",
+      "machine_type": "g2-standard-8",
+      "status": "finished",
+      "failure_reason": null,
+      "valid": true,
+      "best_pages_in_flight": 16,
+      "pages_per_second_median": 5.0,
+      "pages_per_second_min": 4.8,
+      "pages_per_second_max": 5.2,
+      "latency_p1_median_seconds": 0.35,
+      "latency_p1_p95_seconds": 0.6,
+      "startup_seconds": 45.0,
+      "startup_breakdown": {
+        "image_pull_seconds": 15.0,
+        "weight_download_seconds": 18.0,
+        "model_load_seconds": 12.0,
+        "total_seconds": 45.0
+      },
+      "peak_gpu_mem_mb": 12800.0,
+      "cpu_util_pct": 40.0,
+      "gpu_util_pct": 92.0,
+      "cpu_bound": false,
+      "hourly_usd": {
+        "on_demand": 0.9,
+        "flex_start": 0.9,
+        "spot": 0.36,
+        "cud_1y": 0.6,
+        "cud_3y": 0.45
+      },
+      "cost_per_1k_pages_usd": {
+        "on_demand": 0.05,
+        "flex_start": 0.05,
+        "spot": 0.02,
+        "cud_1y": 0.0333333333,
+        "cud_3y": 0.025
+      },
+      "job_costs_usd": {
+        "1000": {"on_demand": 0.06125, "flex_start": 0.06125, "spot": 0.0245, "cud_1y": 0.0408333333, "cud_3y": 0.030625},
+        "10000": {"on_demand": 0.51125, "flex_start": 0.51125, "spot": 0.2045, "cud_1y": 0.3408333333, "cud_3y": 0.255625},
+        "100000": {"on_demand": 5.01125, "flex_start": 5.01125, "spot": 2.0045, "cud_1y": 3.3408333333, "cud_3y": 2.505625}
+      },
+      "by_region": {}
+    },
+    {
+      "model": "tesseract5",
+      "model_name": "Tesseract 5",
+      "kind": "cpu_classic",
+      "commercial_use": "restricted",
+      "shape": "cpu16",
+      "machine_type": "c4-standard-16",
+      "status": "finished",
+      "failure_reason": null,
+      "valid": true,
+      "best_pages_in_flight": 16,
+      "pages_per_second_median": 4.0,
+      "pages_per_second_min": 3.8,
+      "pages_per_second_max": 4.1,
+      "latency_p1_median_seconds": 0.4,
+      "latency_p1_p95_seconds": 0.85,
+      "startup_seconds": 10.0,
+      "startup_breakdown": {
+        "image_pull_seconds": 6.0,
+        "weight_download_seconds": 0.0,
+        "model_load_seconds": 4.0,
+        "total_seconds": 10.0
+      },
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 98.0,
+      "gpu_util_pct": 0.0,
+      "cpu_bound": true,
+      "hourly_usd": {
+        "on_demand": 0.72,
+        "flex_start": null,
+        "spot": 0.25,
+        "cud_1y": 0.45,
+        "cud_3y": 0.32
+      },
+      "cost_per_1k_pages_usd": {
+        "on_demand": 0.05,
+        "flex_start": null,
+        "spot": 0.0173611111,
+        "cud_1y": 0.03125,
+        "cud_3y": 0.0222222222
+      },
+      "job_costs_usd": {},
+      "by_region": {}
+    }
+  ],
+  "accuracy_by_dataset": {
+    "omnidocbench": {
+      "id": "omnidocbench",
+      "name": "OmniDocBench",
+      "version": "1.6",
+      "kind": "public",
+      "wave": 1,
+      "headline_metric": "overall",
+      "higher_is_better": true,
+      "doc_types": ["academic", "newspaper", "textbook"],
+      "allow_output_redistribution": false,
+      "allow_image_redistribution": false,
+      "results": [
+        {
+          "model": "docling",
+          "model_name": "Docling",
+          "status": "finished",
+          "failure_reason": null,
+          "overall": 84.6,
+          "metrics": {"text": 88.0, "table": 81.2, "formula": 82.0},
+          "by_doc_type": {
+            "academic": {"overall": 86.5},
+            "newspaper": {"overall": 81.0},
+            "textbook": {"overall": 85.4}
+          },
+          "pages": {"total": 1355, "succeeded": 1350, "failed": 5, "cutoff": 2, "looped": 0},
+          "timings_summary": {"total_inference_seconds": 540.0, "median_page_seconds": 0.38, "p95_page_seconds": 0.9},
+          "scorer": {
+            "scorer": "omnidocbench",
+            "scorer_version": "1.6.0",
+            "scorer_commit": "abcdef123456",
+            "scorer_image_digest": "sha256:aaaa",
+            "scored_at": "2026-12-02T05:00:00Z"
+          }
+        },
+        {
+          "model": "paddleocr_vl",
+          "model_name": "PaddleOCR-VL",
+          "status": "finished",
+          "failure_reason": null,
+          "overall": 89.8,
+          "metrics": {"text": 91.5, "table": 88.4, "formula": 89.1},
+          "by_doc_type": {
+            "academic": {"overall": 91.0},
+            "newspaper": {"overall": 87.2},
+            "textbook": {"overall": 90.4}
+          },
+          "pages": {"total": 1355, "succeeded": 1355, "failed": 0, "cutoff": 0, "looped": 0},
+          "timings_summary": {"total_inference_seconds": 270.0, "median_page_seconds": 0.2, "p95_page_seconds": 0.45},
+          "scorer": {
+            "scorer": "omnidocbench",
+            "scorer_version": "1.6.0",
+            "scorer_commit": "abcdef123456",
+            "scorer_image_digest": "sha256:aaaa",
+            "scored_at": "2026-12-02T05:10:00Z"
+          }
+        },
+        {
+          "model": "tesseract5",
+          "model_name": "Tesseract 5",
+          "status": "finished",
+          "failure_reason": null,
+          "overall": 68.5,
+          "metrics": {"text": 76.0, "table": 52.0, "formula": 45.0},
+          "by_doc_type": {
+            "academic": {"overall": 70.0},
+            "newspaper": {"overall": 64.0},
+            "textbook": {"overall": 71.2}
+          },
+          "pages": {"total": 1355, "succeeded": 1345, "failed": 10, "cutoff": 0, "looped": 0},
+          "timings_summary": {"total_inference_seconds": 338.0, "median_page_seconds": 0.25, "p95_page_seconds": 0.55},
+          "scorer": {
+            "scorer": "omnidocbench",
+            "scorer_version": "1.6.0",
+            "scorer_commit": "abcdef123456",
+            "scorer_image_digest": "sha256:aaaa",
+            "scored_at": "2026-12-02T05:20:00Z"
+          }
+        }
+      ]
+    }
+  },
+  "features": {
+    "caveat": "Models process one page at a time; multi-page heading scores reflect concatenated page outputs.",
+    "columns": [
+      {"id": "tables", "label": "Tables"},
+      {"id": "bounding_boxes", "label": "Bounding Boxes"}
+    ],
+    "rows": [
+      {
+        "model": "docling",
+        "model_name": "Docling",
+        "cells": {
+          "tables": {"value": "81.2", "provenance": "measured", "notes": "OmniDocBench table score", "evidence_urls": []},
+          "bounding_boxes": {"value": "yes", "provenance": "declared", "notes": "Confirmed on probe pages", "evidence_urls": ["https://example.org/docling-boxes"]}
+        }
+      }
+    ]
+  },
+  "robustness": [
+    {
+      "model": "docling",
+      "model_name": "Docling",
+      "kind": "pipeline",
+      "test_kind": "accuracy",
+      "target": "omnidocbench",
+      "status": "finished",
+      "pages_total": 1355,
+      "pages_succeeded": 1350,
+      "pages_failed": 5,
+      "pages_cutoff": 2,
+      "pages_looped": 0,
+      "failed_rate": 0.00369,
+      "cpu_bound": false,
+      "failure_reason": null
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "page_id": "page_01",
+      "doc_type": "plain_text",
+      "model": "docling",
+      "model_name": "Docling",
+      "image_path": "pages/page_01.png",
+      "ground_truth": "# Heading 1\nSample text.",
+      "prediction": "<script>alert('xss')</script><img src=x onerror=alert(1)>",
+      "notes": "Synthetic XSS security fixture."
+    }
+  ],
+  "method": {
+    "harness_version": "1",
+    "results_date": "2026-12-02",
+    "price_date": "2026-12-01",
+    "price_region": "us-central1",
+    "price_source": {"method": "public_pricing_pages"},
+    "shapes": {
+      "cpu16": {"machine_type": "c4-standard-16", "vcpus": 16, "memory_gb": 60, "gpu_summary": "CPU-only"},
+      "l4": {"machine_type": "g2-standard-8", "vcpus": 8, "memory_gb": 32, "gpu_summary": "1x NVIDIA L4 (24 GB)"}
+    },
+    "datasets": [
+      {"id": "omnidocbench", "name": "OmniDocBench", "version": "1.6", "wave": 1, "page_count": 1355, "headline_metric": "overall"}
+    ],
+    "known_limits": [
+      "Models see one page image at a time."
+    ],
+    "reproduce_commands": [
+      "./bench run --local",
+      "./bench report --serve"
+    ]
+  }
+}

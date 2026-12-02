@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="$csp">
+  <title>$title</title>
+  <link rel="stylesheet" href="$root/assets/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-row">
+        <a href="$root/index.html" class="brand">ai-advanced-ocr</a>
+        <div class="meta-bar" aria-label="Benchmark snapshot dates">
+          <span>Results: <strong>$results_date</strong></span>
+          <span>Prices: <strong>$price_date</strong> ($price_region)</span>
+        </div>
+      </div>
+      <nav aria-label="Main navigation" class="site-nav">
+        $nav_links
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    $partial_banner
+    $content
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Results date: <strong>$results_date</strong></span>
+      <span>Price date: <strong>$price_date</strong> ($price_region)</span>
+      <span>Static site &mdash; zero trackers, zero external requests.</span>
+    </div>
+  </footer>
+
+  $embedded_data
+  $scripts
+</body>
+</html>
