@@ -66,6 +66,24 @@ def _model_speed_acc_rows(
     return speed_rows, acc_rows
 
 
+def _format_attribution(attr: Any) -> str:
+    """Render safe dataset attribution with optional source and license links."""
+    attr_map = as_mapping(attr)
+    if not attr_map:
+        return "—"
+    ds_label = str(attr_map.get("dataset_name") or attr_map.get("dataset") or "")
+    lic_label = str(attr_map.get("license_spdx") or attr_map.get("license_name") or "")
+    src_url = attr_map.get("source_url")
+    lic_url = attr_map.get("license_url")
+    parts: list[str] = []
+    if ds_label:
+        parts.append(render_link(ds_label, src_url) if src_url else esc(ds_label))
+    if lic_label:
+        lic_html = render_link(lic_label, lic_url) if lic_url else esc(lic_label)
+        parts.append(f"({lic_html})")
+    return " ".join(parts) if parts else "—"
+
+
 def _model_raw_and_failures(model: Mapping[str, Any]) -> tuple[list[list[str]], str]:
     raw_rows: list[list[str]] = []
     for raw in model.get("raw_outputs") or []:
@@ -77,15 +95,18 @@ def _model_raw_and_failures(model: Mapping[str, Any]) -> tuple[list[list[str]], 
                 raw.get("url"),
             )
             status_pill = badge("publishable", "ok")
+            attr_cell = _format_attribution(raw.get("attribution"))
         else:
             link_cell = "Restricted by dataset license — raw outputs are not published."
             status_pill = badge("not published", "warn")
+            attr_cell = "—"
         raw_rows.append(
             [
                 esc(raw.get("dataset", "")),
                 esc(raw.get("dataset_version", "")),
                 status_pill,
                 link_cell,
+                attr_cell,
                 f"<code>{esc(raw.get('archive_sha256') or '—')}</code>",
             ]
         )
@@ -162,7 +183,7 @@ def render_model_page(model: Mapping[str, Any], data: Mapping[str, Any]) -> str:
     ]
     weight_cols = ["ID", "Source", "Repo", "Revision", "Gated", "Size", "Baked"]
     acc_cols = ["Dataset", "Version", "Metric", "Overall", "Pages (ok/total)"]
-    raw_cols = ["Dataset", "Version", "Policy", "Archive / Link", "SHA-256"]
+    raw_cols = ["Dataset", "Version", "Policy", "Archive / Link", "Attribution", "SHA-256"]
 
     return (
         '<p class="breadcrumb"><a href="../index.html">&larr; Back to Overview</a></p>'
@@ -200,17 +221,30 @@ def render_method_page(data: Mapping[str, Any]) -> str:
     ]
 
     ds_list = as_list(method.get("datasets"))
-    ds_rows = [
-        [
-            esc(ds.get("name", ds.get("id", ""))),
-            esc(ds.get("version", "")),
-            esc(ds.get("wave", "")),
-            esc(ds.get("page_count", "")),
-            esc(ds.get("headline_metric", "")),
-        ]
-        for ds in ds_list
-        if isinstance(ds, Mapping)
-    ]
+    ds_rows: list[list[str]] = []
+    for ds in ds_list:
+        if not isinstance(ds, Mapping):
+            continue
+        ds_label = str(ds.get("name", ds.get("id", "")))
+        src_url = ds.get("source_url")
+        ds_cell = render_link(ds_label, src_url) if src_url else esc(ds_label)
+        lic_label = str(ds.get("license_spdx") or ds.get("license_name") or "")
+        lic_url = ds.get("license_url")
+        if lic_label:
+            lic_cell = render_link(lic_label, lic_url) if lic_url else esc(lic_label)
+        else:
+            lic_cell = "—"
+        ds_rows.append(
+            [
+                ds_cell,
+                esc(ds.get("version", "")),
+                esc(ds.get("wave", "")),
+                esc(ds.get("page_count", "")),
+                esc(ds.get("headline_metric", "")),
+                lic_cell,
+                _format_attribution(ds.get("attribution")),
+            ]
+        )
 
     limits = "".join(f"<li>{esc(item)}</li>" for item in (method.get("known_limits") or []))
     cmds = "\n".join(str(c) for c in (method.get("reproduce_commands") or []))
@@ -218,7 +252,10 @@ def render_method_page(data: Mapping[str, Any]) -> str:
 
     default_cmds = "./bench run --local\n./bench report --serve"
     shapes_tbl = render_table(["Shape", "Machine Type", "vCPUs", "RAM (GB)", "GPU"], shape_rows)
-    ds_tbl = render_table(["Dataset", "Version", "Wave", "Pages", "Metric"], ds_rows)
+    ds_tbl = render_table(
+        ["Dataset", "Version", "Wave", "Pages", "Metric", "License", "Attribution"],
+        ds_rows,
+    )
     meta_tbl = render_table(
         ["Property", "Value"],
         [
