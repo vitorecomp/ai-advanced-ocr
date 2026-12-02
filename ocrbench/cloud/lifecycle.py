@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,7 @@ from typing import Any
 from ocrbench.cloud.collector import harvest_bucket_results, stage_collect
 from ocrbench.cloud.context import (
     CloudContext,
+    RepoAssets,
     build_context,
     require_cloud_config,
     resolve_repo_assets,
@@ -25,6 +27,7 @@ from ocrbench.cloud.setup import (
 )
 from ocrbench.constants import DEFAULT_SPENDING_LIMIT_USD
 from ocrbench.errors import ConfigError, ValidationError
+from ocrbench.manifests import DatasetManifest
 from ocrbench.planner import build_plan, format_plan_summary
 from ocrbench.pricing import find_latest_price_file
 from ocrbench.results import load_result, write_result
@@ -57,6 +60,81 @@ def _ensure_archive(
     return archive_path, str(name), archive_sha
 
 
+def _resolve_dataset_source_url(ds: DatasetManifest) -> str:
+    src = ds.source or {}
+    raw = str(src.get("url_or_repo") or "").strip()
+    src_type = str(src.get("type") or "").strip().lower()
+    if raw.startswith(("http://", "https://")):
+        return raw
+    if src_type == "huggingface" and raw:
+        return f"https://huggingface.co/datasets/{raw.lstrip('/')}"
+    if raw:
+        return raw
+    return str((ds.license or {}).get("url") or "").strip()
+
+
+def _format_publish_release_notes(published_datasets: Mapping[str, DatasetManifest]) -> str:
+    lines = [
+        "Raw page outputs for datasets permitting redistribution.",
+        "",
+        "## Dataset Attribution",
+    ]
+    for ds_id, ds in sorted(published_datasets.items()):
+        lic = ds.license or {}
+        spdx = str(lic.get("spdx") or "").strip()
+        lic_name = str(lic.get("name") or spdx or "Unknown").strip()
+        lic_url = str(lic.get("url") or "").strip()
+        src_url = _resolve_dataset_source_url(ds)
+        lic_part = f"{spdx} ({lic_name})" if spdx and lic_name != spdx else lic_name
+        if lic_url:
+            lic_part = f"{lic_part} ({lic_url})"
+        line = f"- {ds.name} ({ds_id} v{ds.version}) — License: {lic_part}"
+        if src_url:
+            line += f" | Source: {src_url}"
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def _commit_public_results(ctx: CloudContext, assets: RepoAssets, release_tag: str) -> None:
+    candidate_paths = [
+        p
+        for p in (
+            assets.results_dir / "tests",
+            assets.results_dir / "ledgers",
+            ctx.repo_root / "reports",
+            ctx.repo_root / "README.md",
+        )
+        if p.exists()
+    ]
+    if not candidate_paths:
+        return
+    ctx.client.git_add(ctx.repo_root, candidate_paths)
+    rel_candidates = [
+        p.resolve().relative_to(ctx.repo_root.resolve()).as_posix() for p in candidate_paths
+    ]
+    status_lines = ctx.client.git_status_porcelain(ctx.repo_root)
+    staged_public = [
+        line
+        for line in status_lines
+        if len(line) >= 3
+        and line[0] not in (" ", "?")
+        and any(
+            line.split()[-1].strip('"') == cp or line.split()[-1].strip('"').startswith(cp + "/")
+            for cp in rel_candidates
+        )
+    ]
+    if staged_public:
+        commit_msg = str(
+            ctx.options.get("commit_message")
+            or f"results: publish benchmark results ({release_tag})"
+        )
+        sha = ctx.client.git_commit(ctx.repo_root, commit_msg, paths=candidate_paths)
+        ctx.prompter.info(f"Committed public results/reports at {sha[:8]}.")
+        if ctx.options.get("push"):
+            ctx.client.git_push(ctx.repo_root)
+            ctx.prompter.info("Pushed commit to origin.")
+
+
 def stage_publish(ctx: CloudContext) -> int:
     """Upload redistributable public raw-output archives to GitHub Release and commit results."""
     assets = resolve_repo_assets(ctx, include_private=False)
@@ -65,6 +143,7 @@ def stage_publish(ctx: CloudContext) -> int:
     )
     acc_dir = assets.results_dir / "tests" / "accuracy"
     archives_to_upload: list[Path] = []
+    published_datasets: dict[str, DatasetManifest] = {}
 
     if acc_dir.is_dir():
         for rpath in sorted(acc_dir.glob("*.json")):
@@ -91,8 +170,10 @@ def stage_publish(ctx: CloudContext) -> int:
             )
             if ensured is None:
                 continue
+            assert ds is not None
             archive_path, archive_name, archive_sha = ensured
             archives_to_upload.append(archive_path)
+            published_datasets[ds.id] = ds
             raw_out["publishable"] = True
             raw_out["archive_name"] = archive_name
             raw_out["archive_sha256"] = archive_sha
@@ -105,7 +186,7 @@ def stage_publish(ctx: CloudContext) -> int:
             ctx.client.gh_release_create(
                 release_tag,
                 f"Benchmark Outputs {release_tag}",
-                "Raw page outputs for datasets permitting redistribution.",
+                _format_publish_release_notes(published_datasets),
                 repo_root=ctx.repo_root,
             )
         ctx.client.gh_release_upload(release_tag, archives_to_upload, repo_root=ctx.repo_root)
@@ -113,43 +194,7 @@ def stage_publish(ctx: CloudContext) -> int:
             f"Uploaded {len(archives_to_upload)} archive(s) to GitHub release {release_tag!r}."
         )
 
-    candidate_paths = [
-        p
-        for p in (
-            assets.results_dir / "tests",
-            assets.results_dir / "ledgers",
-            ctx.repo_root / "reports",
-            ctx.repo_root / "README.md",
-        )
-        if p.exists()
-    ]
-    if candidate_paths:
-        ctx.client.git_add(ctx.repo_root, candidate_paths)
-        rel_candidates = [
-            p.resolve().relative_to(ctx.repo_root.resolve()).as_posix() for p in candidate_paths
-        ]
-        status_lines = ctx.client.git_status_porcelain(ctx.repo_root)
-        staged_public = [
-            line
-            for line in status_lines
-            if len(line) >= 3
-            and line[0] not in (" ", "?")
-            and any(
-                line.split()[-1].strip('"') == cp
-                or line.split()[-1].strip('"').startswith(cp + "/")
-                for cp in rel_candidates
-            )
-        ]
-        if staged_public:
-            commit_msg = str(
-                ctx.options.get("commit_message")
-                or f"results: publish benchmark results ({release_tag})"
-            )
-            sha = ctx.client.git_commit(ctx.repo_root, commit_msg, paths=candidate_paths)
-            ctx.prompter.info(f"Committed public results/reports at {sha[:8]}.")
-            if ctx.options.get("push"):
-                ctx.client.git_push(ctx.repo_root)
-                ctx.prompter.info("Pushed commit to origin.")
+    _commit_public_results(ctx, assets, release_tag)
     return 0
 
 

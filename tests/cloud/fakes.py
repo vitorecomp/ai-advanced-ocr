@@ -83,6 +83,7 @@ class FakeCloudClient:
     )
     digests: dict[str, str] = field(default_factory=dict)
     releases: dict[str, list[Path]] = field(default_factory=dict)
+    release_notes: dict[str, str] = field(default_factory=dict)
     git_dirty: list[str] = field(default_factory=list)
     git_staged: list[Path] = field(default_factory=list)
     git_commits: list[str] = field(default_factory=list)
@@ -263,6 +264,7 @@ class FakeCloudClient:
 
     def gh_release_create(self, tag: str, title: str, notes: str, *, repo_root: Path) -> None:
         self.releases.setdefault(tag, [])
+        self.release_notes[tag] = notes
 
     def gh_release_upload(self, tag: str, files: list[Path], *, repo_root: Path) -> None:
         self.releases.setdefault(tag, []).extend(files)
