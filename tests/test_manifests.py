@@ -96,3 +96,52 @@ def test_pyproject_license_and_readme_links() -> None:
     assert "<!-- BENCHMARK_HEADLINE_END -->" in readme
     assert "(LICENSE)" in readme
     assert "(docs/kickoff/models.md)" in readme
+
+
+def test_shapes_zones_by_region_optional_and_validated(tmp_path: Path) -> None:
+    fixture_shapes = load_shapes_config(FIXTURE_ROOT / "infra" / "shapes.yaml")
+    assert fixture_shapes.shapes["cpu16"].zones_by_region == {}
+
+    valid = tmp_path / "shapes.yaml"
+    valid.write_text(
+        """schema_version: 1
+shapes:
+  l4:
+    machine_type: g2-standard-8
+    vcpus: 8
+    memory_gb: 32.0
+    gpu:
+      type: nvidia-l4
+      count: 1
+    boot_disk:
+      type: pd-balanced
+      size_gb: 200
+    provisioning_order: [flex_start, spot]
+    max_run_seconds: 14400
+    zones_by_region:
+      us-central1: [us-central1-a, us-central1-b, us-central1-a]
+      europe-west4: [europe-west4-a]
+""",
+        encoding="utf-8",
+    )
+    loaded = load_shapes_config(valid)
+    assert loaded.shapes["l4"].zones_by_region == {
+        "us-central1": ("us-central1-a", "us-central1-b"),
+        "europe-west4": ("europe-west4-a",),
+    }
+
+    bad_mismatch = tmp_path / "bad_mismatch.yaml"
+    bad_mismatch.write_text(
+        valid.read_text(encoding="utf-8").replace("europe-west4-a", "us-east1-b"),
+        encoding="utf-8",
+    )
+    with pytest.raises(ManifestError, match="invalid zone"):
+        load_shapes_config(bad_mismatch)
+
+    bad_empty = tmp_path / "bad_empty.yaml"
+    bad_empty.write_text(
+        valid.read_text(encoding="utf-8").replace("[europe-west4-a]", "[]"),
+        encoding="utf-8",
+    )
+    with pytest.raises(ManifestError, match="non-empty list"):
+        load_shapes_config(bad_empty)

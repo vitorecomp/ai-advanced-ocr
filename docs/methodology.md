@@ -46,7 +46,7 @@ job_cost(N)       = hourly_price * (startup_seconds + N / pages_per_second) / 3,
 ```
 
 - `hourly_price` includes compute, GPU accelerator (if any), and the 100 GiB boot disk, read from dated price files under `pricing/gcp/<YYYY-MM-DD>.yaml` (current snapshot: `2026-12-02`, reference region `us-central1`, secondary region `southamerica-east1`).
-- Reports evaluate all five pricing tiers (`on_demand`, `flex_start`, `spot`, `cud_1y`, `cud_3y`) across every region present in the price file.
+- Reports evaluate all five pricing tiers (`on_demand`, `flex_start`, `spot`, `cud_1y`, `cud_3y`) across every region present in the price file. Canonical baseline comparisons and `plan` cost caps remain anchored to `reference_region: us-central1`, regardless of which failover region executed a cloud test.
 - Prices are applied when `./bench report` builds `reports/latest/data.json`, so updating a price file refreshes costs without re-running inference.
 
 ## 5. Machine Shapes
@@ -60,7 +60,8 @@ Defined in `infra/shapes.yaml`:
 | `rtxpro6000` | `g4-standard-48` | 48 | 180 GiB | 1x NVIDIA RTX PRO 6000 (96 GB) | `hyperdisk-balanced` (100 GiB) | `flex_start`, `spot` |
 | `a100_40gb` | `a2-highgpu-1g` | 12 | 85 GiB | 1x NVIDIA A100 (40 GB) | `pd-balanced` (100 GiB) | `flex_start`, `spot` |
 
-- `g2-standard-8` (`l4`) and `a2-highgpu-1g` (`a100_40gb`) are not offered in `southamerica-east1`; `g4-standard-48` (`rtxpro6000`) and `c4-standard-16` (`cpu16`) are available in both `us-central1` and `southamerica-east1`.
+- `infra/shapes.yaml` declares verified `zones_by_region` per shape across the multi-region pool (`us-central1`, `us-east1`, `us-east4`, `us-west1`, `us-west4`, `europe-west4`) plus `southamerica-east1` where supported: `cpu16` (`c4-standard-16`) and `rtxpro6000` (`g4-standard-48`) are available across all 7 regions, `l4` (`g2-standard-8`) across the 6 US/EU regions, and `a100_40gb` (`a2-highgpu-1g`) across 5 regions (`us-central1`, `us-east1`, `us-west1`, `us-west4`, `europe-west4`; not offered in `us-east4` or `southamerica-east1`).
+- Multi-region failover uses `LocalConfig.regions` (defaulting to the 6 US/EU regions; configurable via `.bench.local.yaml` or `--regions`), sweeping immediate Flex-start across `(region, zone)` candidates, then Spot, then bounded Flex-start wait while rotating preempted or stockout zones.
 - Every cloud VM enforces `max_run_duration` (`14400s`) and `instance_termination_action = DELETE`, and self-deletes on script exit.
 
 ## 6. Datasets and Output Redistribution Policy
@@ -93,7 +94,7 @@ Each test is uniquely identified by a SHA-256 `test_key` (`ocrbench/identity.py`
 - **Speed**: `kind`, `model`, `weights_revisions`, `image_digest`, `model_settings` (`serving` excluding `pages_in_flight` and `accuracy_pages_in_flight`), `shape`, `machine_type`, `gpu_type`, `gpu_count`, `speed_set_version`, `speed_set_sha256`, `harness_version`.
 - **Probe**: `kind`, `model`, `weights_revisions`, `image_digest`, `model_settings`, `probe_set_version`, `manifest_sha256`, `harness_version`.
 
-Excluded from `test_key`: prices, price date, GCP project ID, region, zone, provisioning model, run date, and scorer version.
+Excluded from `test_key`: prices, price date, GCP project ID, region, zone, provisioning model, run date, and scorer version. Cloud results record the actual placement in `execution.region`, `execution.zone`, and bucket markers (`DONE.json` / `FAILED_PERMANENT.json`), while `test_key` remains region-independent so a test completed in any failover region counts as done everywhere.
 
 - **Skip rule**: Tests with an existing validated result (`finished` or `failed_permanent`) matching `test_key` are skipped unless `--force` is passed.
 - **Transient vs. permanent failures**: Preemption or a 1st crash/timeout leaves no final result file so the next run retries automatically; a 2nd crash/timeout or runner exit code `2` (`oom`, `unsupported_shape`, `model_error`, `bad_output`) writes a `failed_permanent` result.

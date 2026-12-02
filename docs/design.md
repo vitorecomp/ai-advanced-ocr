@@ -37,6 +37,8 @@ Common result envelope (all kinds):
     "shape": "l4",
     "machine_type": "g2-standard-8",
     "provisioning": "flex_start | spot | local",
+    "region": "us-central1 | null",
+    "zone": "us-central1-a | null",
     "cpu_platform": "Intel Cascade Lake",
     "gpu_model": "NVIDIA L4",
     "driver_version": "570.124.06",
@@ -49,7 +51,7 @@ Common result envelope (all kinds):
 }
 ```
 
-When `status == "failed_permanent"`, `failure_reason` is `{"category": "oom | unsupported_shape | model_error | crashed | timeout_exceeded | bad_output", "message": "...", "detail": "..."}`.
+When `status == "failed_permanent"`, `failure_reason` is `{"category": "oom | unsupported_shape | model_error | crashed | timeout_exceeded | bad_output", "message": "...", "detail": "..."}`. On cloud runs, `execution.region` and `execution.zone` record the actual failover placement (deriving `region` from `zone` if omitted); `"local"` leaves both `null` or omitted.
 
 Kind-specific fields:
 
@@ -91,9 +93,9 @@ Skip rule: a test is done iff its result file exists with `status` in `{"finishe
 - `scorers/<name>/scorer.yaml`:
   `schema_version: 1`, `id`, `name`, `version`, `upstream: {repo_url, commit}`, `container: {image_name, context_dir}`, `command` (args accepting `--predictions-dir`, `--ground-truth-dir`, `--manifest`, `--output-json`), `metrics_schema: {overall_key, higher_is_better (bool), submetrics}`. No shape field needed.
 - `infra/shapes.yaml`:
-  `schema_version: 1`, `shapes: {<unambiguous_id>: {description, machine_type, vcpus, memory_gb, gpu: null|{type, count, memory_gb}, boot_disk: {type, size_gb, provisioned_iops (optional), provisioned_throughput_mbps (optional)}, provisioning_order, flex_start_wait_seconds, max_run_seconds}}`.
+  `schema_version: 1`, `shapes: {<unambiguous_id>: {description, machine_type, vcpus, memory_gb, gpu: null|{type, count, memory_gb}, boot_disk: {type, size_gb, provisioned_iops (optional), provisioned_throughput_mbps (optional)}, provisioning_order, flex_start_wait_seconds, max_run_seconds, zones_by_region (optional: {<region>: [<zone>, ...]})}}`.
 - `pricing/gcp/<YYYY-MM-DD>.yaml`:
-  `schema_version: 1`, `effective_date`, `currency: "USD"`, `reference_region: "us-central1"`, `source: {method ("cloud_billing_catalog_api"|"public_pricing_pages"), catalog_captured_at, notes}`, `regions: {<region>: {<shape_id>: {available (bool), machine_type, flex_start_discount_eligible (optional), hourly_usd: null|{on_demand, flex_start, spot, cud_1y, cud_3y, cud_flexible_1y (optional), cud_flexible_3y (optional)}, components (optional)}}}`.
+  `schema_version: 1`, `effective_date`, `currency: "USD"`, `reference_region: "us-central1"`, `source: {method ("cloud_billing_catalog_api"|"public_pricing_pages"), catalog_captured_at, notes}`, `regions: {<region>: {<shape_id>: {available (bool), machine_type, flex_start_discount_eligible (optional), hourly_usd: null|{on_demand, flex_start, spot, cud_1y, cud_3y, cud_flexible_1y (optional), cud_flexible_3y (optional)}, components (optional)}}}`. Canonical cost comparisons remain anchored to `reference_region: "us-central1"` regardless of which region ran a test.
 
 ## (d) Adapter & Scorer Container Contracts
 
@@ -129,12 +131,12 @@ Working bucket layout (`gs://<working_bucket>/`):
 - `runs/<run_id>/jobs/<machine_name>.json` and `runs/<run_id>/machines/<machine_name>/startup.log` (uploaded on every exit path; no SSH).
 - `tests/<test_key>/`: `outputs/`, `logs/`, `attempts/<n>.json`, and final `DONE.json` or `FAILED_PERMANENT.json`. `plan` and `collect` harvest any `tests/<test_key>/DONE.json` or `tests/<test_key>/FAILED_PERMANENT.json` across runs before launching new VMs; `collect` caches raw outputs locally under `.bench_work/archives/`.
 
-Instance metadata: `ocrbench-job-uri`, `ocrbench-bucket`, `ocrbench-machine-name`, `ocrbench-zone`, optional `ocrbench-hf-secret`. Launcher passes `requestValidForDuration` at VM creation (`instances.insert`).
+Instance metadata & Terraform templates: `ocrbench-job-uri`, `ocrbench-bucket`, `ocrbench-machine-name`, `ocrbench-zone`, optional `ocrbench-hf-secret`. Terraform builds one global VPC, per-region subnetworks/NAT (`subnetworks_by_region`, keeping `subnetwork_self_link` for primary `region`), and regional `instance_templates["<region>__<shape>_<flex|spot>"]` (legacy `<shape>_<flex|spot>` fallback). Launcher selects `(region, zone)` candidates from `region`, `zone`, and `regions` (filtered by `zones_by_region`), sweeps immediate Flex-start (`request_valid_for_duration=0`) across candidates, then Spot, then bounded Flex-start wait if `flex_start_wait_seconds > 0`, deprioritizing failed/preempted zones on retries.
 
 Job list JSON (`jobs/<machine_name>.json`):
 `{schema_version: 1, run_id, machine_name, shape, machine_type, provisioning, gpu (bool), hf_secret_name, tests: [{test_key, kind, model, image_ref, input_gcs_uri, output_gcs_uri, model_config, weights, timeout_seconds}]}`.
 
-Boot script (`infra/startup/runner.sh`): verifies GPU (`nvidia-smi`) & `podman`; handles Secure Boot NVIDIA driver reboot guard (disarming `EXIT` self-delete trap for that reboot only, otherwise `EXIT` trap self-deletes VM and uploads `startup.log`); downloads job list; skips tests with existing `DONE.json`/`FAILED_PERMANENT.json`; fetches non-baked weights into `/work/weights` (using HF Secret Manager token strictly on host when `gated: true`); runs `podman run --network=none` with `/work/input:ro`, `/work/weights:ro`, `/work/output:rw` (plus `--device nvidia.com/gpu=all` if `gpu: true`); uploads `outputs/` and `logs/`. On exit `0`: writes `DONE.json`; on exit `2`: writes `FAILED_PERMANENT.json`; on crash/timeout (`124`): writes `attempts/<n>.json` (`{run_id, attempt, exit_code, timed_out, log_tail, finished_at}`), promoting the 2nd attempt to `FAILED_PERMANENT.json` (`crashed` or `timeout_exceeded`). Markers include `{test_key, run_id, attempt, status, exit_code, finished_at, machine_name, zone, shape, machine_type, provisioning, cpu_platform, gpu_model, driver_version, image_pull_seconds, weight_download_seconds, weights_source, wall_seconds, failure_reason}`.
+Boot script (`infra/startup/runner.sh`): verifies GPU (`nvidia-smi`) & `podman`; handles Secure Boot NVIDIA driver reboot guard (disarming `EXIT` self-delete trap for that reboot only, otherwise `EXIT` trap self-deletes VM and uploads `startup.log`); downloads job list; skips tests with existing `DONE.json`/`FAILED_PERMANENT.json`; fetches non-baked weights into `/work/weights` (using HF Secret Manager token strictly on host when `gated: true`); runs `podman run --network=none` with `/work/input:ro`, `/work/weights:ro`, `/work/output:rw` (plus `--device nvidia.com/gpu=all` if `gpu: true`); uploads `outputs/` and `logs/`. On exit `0`: writes `DONE.json`; on exit `2`: writes `FAILED_PERMANENT.json`; on crash/timeout (`124`): writes `attempts/<n>.json` (`{run_id, attempt, exit_code, timed_out, log_tail, finished_at}`), promoting the 2nd attempt to `FAILED_PERMANENT.json` (`crashed` or `timeout_exceeded`). Markers include `{test_key, run_id, attempt, status, exit_code, finished_at, machine_name, region, zone, shape, machine_type, provisioning, cpu_platform, gpu_model, driver_version, image_pull_seconds, weight_download_seconds, weights_source, wall_seconds, failure_reason}` (where `region` is derived as `${SELF_ZONE%-*}` and `zone` is authoritative `SELF_ZONE`).
 
 ## (f) Report Data Contract
 
@@ -148,10 +150,10 @@ Cost formulas:
 
 ## (g) `./bench` CLI, Local Config & Private Datasets
 
-Subcommands (`--help` on all; flags for every prompt; `--yes` skips confirmations):
+Subcommands (`--help` on all; flags for every prompt; `--yes` skips confirmations; `--regions` comma-separated or repeatable on `init`, `infra`, `launch`, `run`, `down`):
 `init`, `infra`, `prepare`, `plan`, `launch`, `collect`, `score`, `lock-images`, `report`, `publish` (`--push` explicit), `run` (`--local` runs local fake-model end-to-end without cloud), `status`, `down`, `check`.
 
-Local config (`.bench.local.yaml`, gitignored): `project_id`, `region`, `zone`, `working_bucket`, `state_bucket`, optional `private_datasets`. Private datasets write results only to `results/private/<dataset>/` (gitignored), never publish archives, and never enter public reports or the website.
+Local config (`.bench.local.yaml`, gitignored): `project_id`, `region`, `zone`, `regions` (defaults to `["us-central1", "us-east1", "us-east4", "us-west1", "us-west4", "europe-west4"]` when absent), `working_bucket`, `state_bucket`, optional `private_datasets`. Private datasets write results only to `results/private/<dataset>/` (gitignored), never publish archives, and never enter public reports or the website.
 
 ## (h) Developer Setup & `./bench check`
 
