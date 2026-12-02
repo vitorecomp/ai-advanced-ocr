@@ -1,0 +1,78 @@
+schema_version: 1
+effective_date: "2026-12-01"
+currency: USD
+reference_region: us-central1
+source:
+  method: public_pricing_pages
+  catalog_captured_at: "2026-12-01T00:00:00Z"
+  notes: Placeholder prices for hermetic unit and local tests only.
+regions:
+  us-central1:
+    cpu16:
+      available: true
+      machine_type: c4-standard-16
+      hourly_usd:
+        on_demand: 0.72
+        flex_start: null
+        spot: 0.25
+        cud_1y: 0.45
+        cud_3y: 0.32
+      components:
+        compute_usd: 0.71
+        gpu_usd: 0.0
+        boot_disk_usd: 0.01
+    l4:
+      available: true
+      machine_type: g2-standard-8
+      flex_start_discount_eligible: false
+      hourly_usd:
+        on_demand: 0.90
+        flex_start: 0.90
+        spot: 0.36
+        cud_1y: 0.60
+        cud_3y: 0.45
+    rtxpro6000:
+      available: true
+      machine_type: g4-standard-48
+      hourly_usd:
+        on_demand: 3.60
+        flex_start: 2.16
+        spot: 1.44
+        cud_1y: 2.40
+        cud_3y: 1.80
+    a100_40gb:
+      available: true
+      machine_type: a2-highgpu-1g
+      hourly_usd:
+        on_demand: 3.67
+        flex_start: 2.20
+        spot: 1.47
+        cud_1y: 2.45
+        cud_3y: 1.84
+  southamerica-east1:
+    cpu16:
+      available: true
+      machine_type: c4-standard-16
+      hourly_usd:
+        on_demand: 0.95
+        flex_start: null
+        spot: 0.33
+        cud_1y: 0.60
+        cud_3y: 0.42
+    l4:
+      available: false
+      machine_type: g2-standard-8
+      hourly_usd: null
+    rtxpro6000:
+      available: true
+      machine_type: g4-standard-48
+      hourly_usd:
+        on_demand: 4.50
+        flex_start: 2.70
+        spot: 1.80
+        cud_1y: 3.00
+        cud_3y: 2.25
+    a100_40gb:
+      available: false
+      machine_type: a2-highgpu-1g
+      hourly_usd: null

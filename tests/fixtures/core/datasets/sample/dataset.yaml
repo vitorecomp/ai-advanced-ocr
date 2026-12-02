@@ -1,0 +1,53 @@
+schema_version: 1
+id: sample
+name: Synthetic 5-Page Sample Fixture
+wave: 1
+kind: synthetic
+enabled: true
+version: '1'
+license:
+  spdx: CC0-1.0
+  name: Creative Commons Zero v1.0 Universal
+  allow_output_redistribution: true
+  allow_image_redistribution: true
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+source:
+  type: local_generator
+  url_or_repo: tests/fixtures/core/datasets/sample
+  revision: '1'
+  prepare_script: null
+render:
+  dpi: 150
+  format: png
+  color: rgb
+page_count: 5
+doc_types:
+- plain_text
+- table
+- formula
+- multi_column
+- heading
+hashes:
+  manifest_sha256: aefea05916ba75ddc08e814855147abeb0b04387c00bda84f18ed9e070951d09
+  files:
+    pages/page_01.png: 8162032e72ce8e17bb005322288978f83ae96fc51bebcdaa918645e20857a08a
+    ground_truth/page_01.md: 72edc3b9d1a216c948100d5d6c020b0d21b1641de47a69ef682bae2cd58b8db1
+    pages/page_02.png: eb9c32e97cc9677cc5cd6c23dd26fe254e7f50239f03f78932edec8d6a09324e
+    ground_truth/page_02.md: 939b876bdb7bfc1508473eaf8b9425196a937d312ebb0dd799df82b0752c5390
+    pages/page_03.png: d092885bf7e18f477f61549139540a73ececf51832fbd09135423fc51cb4b6ee
+    ground_truth/page_03.md: a8681d9ec935b097e39b139e4c55e7476414fa204eb0708802e490a4252f1d2e
+    pages/page_04.png: 0d6b05ed31079d106633a9ef1bea8d17cc5e9dea47d559fab9d5ae9c2f943cc3
+    ground_truth/page_04.md: 618a08c773740733a461d6e6584cf9d28cb9cfc1db580c4138e63f30e43fce3c
+    pages/page_05.png: 243a6b409a30c12dddc14800f8d2df74404e028b7d87ea65e376ec85ff7a4467
+    ground_truth/page_05.md: 160b51a31e721e029e8185bb09462995861985fcec28e5e897cb5248beb3e045
+scorer: local_exact
+metrics:
+  headline: normalized_similarity
+  higher_is_better: true
+  fields:
+  - normalized_similarity
+  - exact_match_rate
+feature_mapping:
+- tables
+- formulas
+- heading_hierarchy

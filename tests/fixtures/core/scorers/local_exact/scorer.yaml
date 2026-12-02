@@ -1,0 +1,29 @@
+schema_version: 1
+id: local_exact
+name: Local Deterministic Similarity Scorer
+version: "0.1.0"
+upstream:
+  repo_url: https://example.com/local-exact
+  commit: "0000000000000000000000000000000000000000"
+container:
+  image_name: scorer-local-exact
+  context_dir: tests/fixtures/core/scorers/local_exact
+command:
+  - python3
+  - -m
+  - ocrbench.fake
+  - --predictions-dir
+  - "{predictions_dir}"
+  - --ground-truth-dir
+  - "{ground_truth_dir}"
+  - --manifest
+  - "{manifest}"
+  - --output-json
+  - "{output_json}"
+metrics_schema:
+  overall_key: normalized_similarity
+  higher_is_better: true
+  submetrics:
+    - normalized_similarity
+    - exact_match_rate
+    - pages_scored

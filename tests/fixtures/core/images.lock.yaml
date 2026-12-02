@@ -1,0 +1,14 @@
+schema_version: 1
+registry: ghcr.io/example/ai-advanced-ocr
+images:
+  models:
+    fake_ocr:
+      image_name: model-fake-ocr
+      tag: local
+      digest: "sha256:0000000000000000000000000000000000000000000000000000000000000001"
+  scorers:
+    local_exact:
+      image_name: scorer-local-exact
+      tag: local
+      digest: "sha256:0000000000000000000000000000000000000000000000000000000000000002"
+  prepare: {}

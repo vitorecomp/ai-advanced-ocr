@@ -1,0 +1,70 @@
+schema_version: 1
+shapes:
+  cpu16:
+    description: 16 vCPU CPU-only test shape
+    machine_type: c4-standard-16
+    vcpus: 16
+    memory_gb: 60.0
+    gpu: null
+    boot_disk:
+      type: hyperdisk-balanced
+      size_gb: 100
+      provisioned_iops: 3000
+      provisioned_throughput_mbps: 140
+    provisioning_order:
+      - spot
+    flex_start_wait_seconds: 0
+    max_run_seconds: 14400
+  l4:
+    description: Single NVIDIA L4 (24 GB) test shape
+    machine_type: g2-standard-8
+    vcpus: 8
+    memory_gb: 32.0
+    gpu:
+      type: nvidia-l4
+      count: 1
+      memory_gb: 24
+    boot_disk:
+      type: pd-balanced
+      size_gb: 200
+    provisioning_order:
+      - flex_start
+      - spot
+    flex_start_wait_seconds: 300
+    max_run_seconds: 14400
+  rtxpro6000:
+    description: Single NVIDIA RTX PRO 6000 (96 GB) test shape
+    machine_type: g4-standard-48
+    vcpus: 48
+    memory_gb: 192.0
+    gpu:
+      type: nvidia-rtx-pro-6000
+      count: 1
+      memory_gb: 96
+    boot_disk:
+      type: hyperdisk-balanced
+      size_gb: 300
+      provisioned_iops: 3000
+      provisioned_throughput_mbps: 140
+    provisioning_order:
+      - flex_start
+      - spot
+    flex_start_wait_seconds: 300
+    max_run_seconds: 14400
+  a100_40gb:
+    description: Single NVIDIA A100 (40 GB) test shape
+    machine_type: a2-highgpu-1g
+    vcpus: 12
+    memory_gb: 85.0
+    gpu:
+      type: nvidia-tesla-a100
+      count: 1
+      memory_gb: 40
+    boot_disk:
+      type: pd-balanced
+      size_gb: 300
+    provisioning_order:
+      - flex_start
+      - spot
+    flex_start_wait_seconds: 300
+    max_run_seconds: 14400

@@ -1,0 +1,48 @@
+schema_version: 1
+id: fake_ocr
+name: Fake OCR (Local Test Model)
+kind: cpu_classic
+wave: 1
+first_four: false
+enabled: true
+model_version: "0.1.0"
+adapter: "ocrbench.fake:run_fake_model"
+license:
+  spdx: MIT
+  name: MIT License
+  commercial_use: "yes"
+  url: https://opensource.org/licenses/MIT
+  notes: Deterministic synthetic model for hermetic tests.
+weights:
+  - id: fake_weights
+    source: none
+    repo: local/fake_ocr
+    revision: "fake-rev-1"
+    gated: false
+    size_gb: 0.0
+    baked_in: true
+container:
+  image_name: model-fake-ocr
+  context_dir: tests/fixtures/core/models/fake_ocr
+hardware:
+  supported_shapes:
+    - cpu16
+  accuracy_shape: cpu16
+  gpu_mem_min_gb: 0.0
+serving:
+  engine: fake
+  precision: none
+  max_pages_in_flight: 1
+  prompt: null
+  image_settings: {}
+  env: {}
+  extra_args: []
+capabilities:
+  output_formats:
+    - markdown
+  returns_boxes: false
+  bounding_boxes: "no"
+  figures_charts: "no"
+  forms: "no"
+  evidence_urls: []
+published_scores: []

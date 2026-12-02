@@ -1,0 +1,46 @@
+{
+  "dataset": "sample",
+  "version": "1",
+  "pages": [
+    {
+      "page_id": "page_01",
+      "rel_image_path": "page_01.png",
+      "doc_id": "doc_01",
+      "page_index": 1,
+      "doc_type": "plain_text",
+      "sha256": "8162032e72ce8e17bb005322288978f83ae96fc51bebcdaa918645e20857a08a"
+    },
+    {
+      "page_id": "page_02",
+      "rel_image_path": "page_02.png",
+      "doc_id": "doc_01",
+      "page_index": 2,
+      "doc_type": "table",
+      "sha256": "eb9c32e97cc9677cc5cd6c23dd26fe254e7f50239f03f78932edec8d6a09324e"
+    },
+    {
+      "page_id": "page_03",
+      "rel_image_path": "page_03.png",
+      "doc_id": "doc_02",
+      "page_index": 1,
+      "doc_type": "formula",
+      "sha256": "d092885bf7e18f477f61549139540a73ececf51832fbd09135423fc51cb4b6ee"
+    },
+    {
+      "page_id": "page_04",
+      "rel_image_path": "page_04.png",
+      "doc_id": "doc_02",
+      "page_index": 2,
+      "doc_type": "multi_column",
+      "sha256": "0d6b05ed31079d106633a9ef1bea8d17cc5e9dea47d559fab9d5ae9c2f943cc3"
+    },
+    {
+      "page_id": "page_05",
+      "rel_image_path": "page_05.png",
+      "doc_id": "doc_03",
+      "page_index": 1,
+      "doc_type": "heading",
+      "sha256": "243a6b409a30c12dddc14800f8d2df74404e028b7d87ea65e376ec85ff7a4467"
+    }
+  ]
+}
