@@ -236,17 +236,18 @@ stage_weights() {
 write_final_marker() {
   local out_uri="$1" marker_name="$2" test_key="$3" attempt="$4" status="$5"
   local rc="$6" pull_s="$7" dl_s="$8" w_src="$9" wall_s="${10}" reason_json="${11}"
-  local tmp_marker="/tmp/ocrbench-marker.json"
+  local tmp_marker="/tmp/ocrbench-marker.json" actual_zone="${SELF_ZONE:-$ZONE}" actual_region=""
+  [[ "$actual_zone" == *-* ]] && actual_region="${actual_zone%-*}"
   jq -n \
     --arg test_key "$test_key" --arg run_id "$RUN_ID" --argjson attempt "$attempt" \
     --arg status "$status" --argjson exit_code "$rc" --arg finished_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    --arg machine_name "$MACHINE_NAME" --arg zone "$ZONE" --arg shape "$SHAPE" \
+    --arg machine_name "$MACHINE_NAME" --arg zone "$actual_zone" --arg region "$actual_region" --arg shape "$SHAPE" \
     --arg machine_type "$MACHINE_TYPE" --arg provisioning "$PROVISIONING" \
     --arg cpu_platform "$CPU_PLATFORM" --arg gpu_model "$GPU_MODEL" --arg driver_version "$DRIVER_VERSION" \
     --argjson image_pull_seconds "$pull_s" --argjson weight_download_seconds "$dl_s" \
     --arg weights_source "$w_src" --argjson wall_seconds "$wall_s" --argjson failure_reason "$reason_json" \
     '{test_key:$test_key, run_id:$run_id, attempt:$attempt, status:$status, exit_code:$exit_code,
-      finished_at:$finished_at, machine_name:$machine_name, zone:$zone, shape:$shape,
+      finished_at:$finished_at, machine_name:$machine_name, zone:$zone, region:$region, shape:$shape,
       machine_type:$machine_type, provisioning:$provisioning, cpu_platform:$cpu_platform,
       gpu_model:($gpu_model|if .=="" then null else . end),
       driver_version:($driver_version|if .=="" then null else . end),

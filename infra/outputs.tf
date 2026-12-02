@@ -4,8 +4,20 @@ output "network_name" {
 }
 
 output "subnetwork_self_link" {
-  description = "Self link of the private regional subnetwork."
-  value       = google_compute_subnetwork.subnet.self_link
+  description = "Self link of the primary region's private subnetwork (backward-compatible)."
+  value       = google_compute_subnetwork.subnet[var.region].self_link
+}
+
+output "subnetworks_by_region" {
+  description = "Map of region -> self_link for all provisioned private regional subnetworks."
+  value = {
+    for r, s in google_compute_subnetwork.subnet : r => s.self_link
+  }
+}
+
+output "effective_regions" {
+  description = "Sorted list of regions with provisioned subnets, Cloud NAT, and templates."
+  value       = sort(tolist(local.effective_regions))
 }
 
 output "working_bucket_name" {
@@ -24,11 +36,13 @@ output "hf_secret_id" {
 }
 
 output "instance_templates" {
-  description = "Map of benchmark instance templates keyed by <shape>_<provisioning>."
+  description = "Map of regional benchmark instance templates keyed by <region>__<shape>_<short_prov>."
   value = {
-    for k, tpl in google_compute_instance_template.runner : k => {
+    for k, tpl in google_compute_region_instance_template.runner : k => {
       id                 = tpl.id
-      self_link_unique   = tpl.self_link_unique
+      self_link          = tpl.self_link
+      self_link_unique   = tpl.self_link
+      region             = local.template_matrix[k].region
       shape              = local.template_matrix[k].shape_id
       machine_type       = local.template_matrix[k].machine_type
       provisioning_model = local.template_matrix[k].provisioning_model
