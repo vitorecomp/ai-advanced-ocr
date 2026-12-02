@@ -243,8 +243,18 @@ def test_result_validation_rejects_tampering_and_secrets() -> None:
                 pages={"total": 5, "succeeded": 3, "failed": 1, "cutoff": 0, "looped": 0},
             )
         )
-    with pytest.raises(ValidationError, match="Sensitive identifier"):
-        validate_result(dict(payload, run_id="/home/alice/secret_run"))
+    for bad_path in (
+        "/home/alice/secret_run",
+        "/prefix/sub/home/bob/work",
+        "/Users/carol/repo",
+        r"C:\Users\dave\repo",
+    ):
+        with pytest.raises(ValidationError, match="Sensitive identifier"):
+            validate_result(dict(payload, run_id=bad_path))
+    # Web URLs with /home/ in path are allowed.
+    assert validate_result(dict(payload, run_id="https://example.com/home/docs"))["kind"] == (
+        "accuracy"
+    )
     with pytest.raises(ValidationError, match="Forbidden key"):
         validate_result(dict(payload, project_id="my-gcp-project"))
 

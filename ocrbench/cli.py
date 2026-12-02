@@ -25,42 +25,41 @@ def _repo_root() -> Path:
     return Path(__file__).resolve().parent.parent
 
 
+def _resolve_plan_source(override: str | None, local: bool, fixture: Path, real: Path) -> Path:
+    if override:
+        return Path(override)
+    return fixture if local else real
+
+
 def _cmd_plan(args: argparse.Namespace, repo_root: Path) -> int:
     fixture_root = repo_root / "tests" / "fixtures" / "core"
-    models_dir = Path(args.models_dir) if args.models_dir else repo_root / "models"
-    datasets_dir = Path(args.datasets_dir) if args.datasets_dir else repo_root / "datasets"
-    results_dir = Path(args.results_dir) if args.results_dir else repo_root / "results"
-    shapes_path = (
-        Path(args.shapes_file) if args.shapes_file else repo_root / "infra" / "shapes.yaml"
+    models_dir = _resolve_plan_source(
+        args.models_dir, args.local, fixture_root / "models", repo_root / "models"
     )
-    lock_path = Path(args.images_lock) if args.images_lock else repo_root / "images.lock.yaml"
+    datasets_dir = _resolve_plan_source(
+        args.datasets_dir, args.local, fixture_root / "datasets", repo_root / "datasets"
+    )
+    results_dir = Path(args.results_dir) if args.results_dir else repo_root / "results"
+    shapes_path = _resolve_plan_source(
+        args.shapes_file,
+        args.local,
+        fixture_root / "infra" / "shapes.yaml",
+        repo_root / "infra" / "shapes.yaml",
+    )
+    lock_path = _resolve_plan_source(
+        args.images_lock,
+        args.local,
+        fixture_root / "images.lock.yaml",
+        repo_root / "images.lock.yaml",
+    )
+    price_path = (
+        Path(args.price_file)
+        if args.price_file
+        else find_latest_price_file((fixture_root if args.local else repo_root) / "pricing" / "gcp")
+    )
 
     models = load_all_models(models_dir)
-    if args.local and not models:
-        models_dir = fixture_root / "models"
-        models = load_all_models(models_dir)
-
     datasets = load_all_datasets(datasets_dir)
-    if args.local and not datasets:
-        datasets_dir = fixture_root / "datasets"
-        datasets = load_all_datasets(datasets_dir)
-
-    if args.local and not shapes_path.is_file():
-        shapes_path = fixture_root / "infra" / "shapes.yaml"
-    if args.local and not lock_path.is_file():
-        lock_path = fixture_root / "images.lock.yaml"
-
-    if args.price_file:
-        price_path = Path(args.price_file)
-    elif (repo_root / "pricing" / "gcp").is_dir() and list(
-        (repo_root / "pricing" / "gcp").glob("*.yaml")
-    ):
-        price_path = find_latest_price_file(repo_root / "pricing" / "gcp")
-    elif args.local:
-        price_path = find_latest_price_file(fixture_root / "pricing" / "gcp")
-    else:
-        price_path = find_latest_price_file(repo_root / "pricing" / "gcp")
-
     speed_set_path = datasets_dir / "speed_set.yaml"
     speed_set = load_speed_set_manifest(speed_set_path) if speed_set_path.is_file() else None
     shapes = load_shapes_config(shapes_path)

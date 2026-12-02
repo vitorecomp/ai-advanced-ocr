@@ -1,0 +1,29 @@
+FROM python:3.12-slim-bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    OMP_NUM_THREADS=4
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 libglib2.0-0 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir \
+    docling==2.155.0 \
+    docling-core==2.109.0 \
+    rapidocr==3.10.0
+
+RUN python3 -c "\
+from pathlib import Path; \
+from docling.utils.model_downloader import download_models; \
+download_models(output_dir=Path('/opt/docling-models'), with_layout=True, with_tableformer=True, with_rapidocr=True, with_code_formula=False, with_picture_classifier=False)"
+
+WORKDIR /app
+COPY ocrbench/runner /app/ocrbench/runner
+COPY models/docling/adapter.py /app/adapter.py
+RUN touch /app/ocrbench/__init__.py \
+    && printf '#!/bin/sh\nexec python3 -m ocrbench.runner "$@"\n' > /usr/local/bin/ocrbench-runner \
+    && chmod +x /usr/local/bin/ocrbench-runner
+
+ENTRYPOINT ["ocrbench-runner"]

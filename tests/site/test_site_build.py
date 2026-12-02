@@ -232,6 +232,9 @@ def test_partial_coverage_banner_toggle_and_safe_href(tmp_path: Path) -> None:
     assert safe_href("javascript:alert(1)") is None
     assert safe_href("data:text/html,<script>") is None
     assert safe_href("../secret") is None
+    assert safe_href("\\\\evil.example/pwn") is None
+    assert safe_href("\\evil.example/foo") is None
+    assert safe_href("..\\secret") is None
     assert safe_href("https://example.org/a?b=1&c=2") == "https://example.org/a?b=1&amp;c=2"
     assert re.match(r"^\./", "./data.json")
 

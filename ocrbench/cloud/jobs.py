@@ -1,0 +1,166 @@
+"""Bucket locking, Terraform template lookup, and VM job batch builders."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from ocrbench.cloud.clients import LockError
+from ocrbench.cloud.context import CloudContext, RepoAssets
+from ocrbench.identity import normalize_model_settings
+from ocrbench.planner import PlannedTest, RunPlan
+from ocrbench.shapes import ShapeSpec
+
+
+@dataclass
+class QueuedBatch:
+    """Group of pending tests assigned to one machine shape."""
+
+    shape: ShapeSpec
+    tests: list[PlannedTest]
+    forced_provisioning: str | None = None
+
+
+def acquire_bucket_lock(ctx: CloudContext, bucket: str, run_id: str, ttl_seconds: int) -> str:
+    """Acquire locks/active_run.json in the working bucket, honoring TTL expiration."""
+    lock_uri = f"gs://{bucket}/locks/active_run.json"
+    now = datetime.now(UTC)
+    if ctx.client.gs_exists(lock_uri):
+        raw = json.loads(ctx.client.gs_read_bytes(lock_uri).decode("utf-8"))
+        holder = str(raw.get("run_id", "unknown"))
+        started_str = str(raw.get("started_at", ""))
+        holder_ttl = int(raw.get("ttl_seconds", ttl_seconds))
+        expired = False
+        if started_str:
+            try:
+                started_dt = datetime.fromisoformat(started_str.replace("Z", "+00:00"))
+                expired = now >= (started_dt + timedelta(seconds=holder_ttl))
+            except ValueError:
+                expired = False
+        if not expired and not ctx.options.get("force_unlock"):
+            raise LockError(
+                f"Active run lock held by {holder!r} (started {started_str}, ttl={holder_ttl}s)."
+            )
+        ctx.client.gs_delete(lock_uri)
+
+    payload = json.dumps(
+        {
+            "run_id": run_id,
+            "started_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "ttl_seconds": ttl_seconds,
+        }
+    ).encode("utf-8")
+    ctx.client.gs_write_bytes(lock_uri, payload, if_generation_match=0)
+    return lock_uri
+
+
+def release_bucket_lock(ctx: CloudContext, lock_uri: str, run_id: str) -> None:
+    """Release locks/active_run.json only if still owned by run_id."""
+    try:
+        if not ctx.client.gs_exists(lock_uri):
+            return
+        raw = json.loads(ctx.client.gs_read_bytes(lock_uri).decode("utf-8"))
+        if raw.get("run_id") == run_id:
+            ctx.client.gs_delete(lock_uri)
+    except Exception:
+        pass
+
+
+def lookup_templates(ctx: CloudContext) -> dict[str, dict[str, Any]]:
+    """Resolve instance template metadata from options or Terraform outputs."""
+    explicit = ctx.options.get("templates")
+    if isinstance(explicit, dict):
+        return dict(explicit)
+    if ctx.infra_dir.is_dir() and list(ctx.infra_dir.glob("*.tf")):
+        try:
+            outputs = ctx.client.terraform_output(ctx.infra_dir)
+            tpls = outputs.get("instance_templates")
+            if isinstance(tpls, dict):
+                return dict(tpls)
+        except Exception:
+            pass
+    return {}
+
+
+def template_ref(templates: dict[str, dict[str, Any]], shape_id: str, provisioning: str) -> str:
+    """Return instance template URI/name for (shape_id, provisioning)."""
+    short_prov = "flex" if provisioning == "flex_start" else provisioning
+    for key in (f"{shape_id}_{provisioning}", f"{shape_id}_{short_prov}"):
+        entry = templates.get(key)
+        if isinstance(entry, dict):
+            ref = entry.get("self_link_unique") or entry.get("id")
+            if isinstance(ref, str) and ref:
+                return ref
+    return f"ocrbench-{shape_id.replace('_', '-')}-{short_prov}"
+
+
+def build_job_test_entry(
+    item: PlannedTest,
+    assets: RepoAssets,
+    bucket: str,
+) -> dict[str, Any]:
+    """Build one test entry inside runs/<run_id>/jobs/<machine_name>.json."""
+    model = assets.models[item.model]
+    digest = assets.images_lock.model_digest(model.id)
+    registry = assets.images_lock.registry.rstrip("/")
+    image_ref = f"{registry}/{model.container['image_name']}@{digest}"
+    if item.kind == "accuracy":
+        ds = assets.datasets[str(item.identity["dataset"])]
+        input_uri = f"gs://{bucket}/datasets/{ds.id}/{ds.manifest_sha256[:12]}"
+    elif item.kind == "probe":
+        ds = next(
+            d
+            for d in assets.datasets.values()
+            if d.kind == "probe" and d.manifest_sha256 == item.identity.get("manifest_sha256")
+        )
+        input_uri = f"gs://{bucket}/datasets/{ds.id}/{ds.manifest_sha256[:12]}"
+    else:
+        assert assets.speed_set is not None
+        input_uri = f"gs://{bucket}/speed-sets/{assets.speed_set.content_sha256[:12]}"
+
+    return {
+        "test_key": item.test_key,
+        "kind": item.kind,
+        "model": model.id,
+        "image_ref": image_ref,
+        "input_gcs_uri": input_uri,
+        "output_gcs_uri": f"gs://{bucket}/tests/{item.test_key}",
+        "model_config": {
+            "model": model.id,
+            "model_version": model.model_version,
+            "adapter": model.adapter,
+            "effective_settings": normalize_model_settings(model, kind=item.kind),
+            "returns_boxes": bool(model.capabilities.get("returns_boxes", False)),
+            "accuracy_pages_in_flight": int(model.serving.get("accuracy_pages_in_flight") or 1),
+            "max_pages_in_flight": int(model.serving.get("max_pages_in_flight") or 64),
+            "weights": [dict(w) for w in model.weights],
+        },
+        "weights": [dict(w) for w in model.weights],
+        "timeout_seconds": max(int(item.estimated_seconds * 2.5), 1800),
+    }
+
+
+def pack_batches(plan: RunPlan, shapes: dict[str, ShapeSpec]) -> list[QueuedBatch]:
+    """Pack pending tests into per-shape VM batches bounded by shape.max_run_seconds."""
+    by_shape: dict[str, list[PlannedTest]] = {}
+    for item in plan.pending:
+        by_shape.setdefault(item.shape, []).append(item)
+
+    batches: list[QueuedBatch] = []
+    for shape_id, items in sorted(by_shape.items()):
+        shape = shapes[shape_id]
+        budget_s = max(shape.max_run_seconds * 0.85, 600.0)
+        cur: list[PlannedTest] = []
+        cur_s = 0.0
+        for item in items:
+            if cur and (cur_s + item.estimated_seconds > budget_s):
+                batches.append(QueuedBatch(shape=shape, tests=cur))
+                cur = []
+                cur_s = 0.0
+            cur.append(item)
+            cur_s += item.estimated_seconds
+        if cur:
+            batches.append(QueuedBatch(shape=shape, tests=cur))
+    return batches

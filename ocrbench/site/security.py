@@ -38,7 +38,7 @@ def safe_href(url: Any) -> str | None:
     if not isinstance(url, str):
         return None
     stripped = url.strip()
-    if not stripped or any(ord(ch) < 32 for ch in stripped):
+    if not stripped or "\\" in stripped or any(ord(ch) < 32 or ord(ch) == 127 for ch in stripped):
         return None
     lower = stripped.lower()
     if lower.startswith(("javascript:", "data:", "vbscript:", "//")):

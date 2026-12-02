@@ -1,0 +1,83 @@
+schema_version: 1
+id: docling
+name: Docling 2.155.0
+kind: pipeline
+wave: 1
+first_four: true
+enabled: true
+model_version: "2.155.0"
+adapter: "adapter:DoclingAdapter"
+license:
+  spdx: MIT
+  name: MIT License (layout weights Apache-2.0)
+  commercial_use: "yes"
+  url: https://github.com/docling-project/docling/blob/main/LICENSE
+  notes: docling and docling-core are MIT; rapidocr and docling-layout-heron weights are Apache-2.0.
+weights:
+  - id: docling_layout_heron
+    source: huggingface
+    repo: docling-project/docling-layout-heron
+    revision: 8f39ad3c0b4c58e9c2d2c84a38465abf757272d8
+    gated: false
+    size_gb: 0.17
+    baked_in: true
+  - id: docling_models
+    source: huggingface
+    repo: docling-project/docling-models
+    revision: fc0f2d45e2218ea24bce5045f58a389aed16dc23
+    gated: false
+    size_gb: 0.25
+    baked_in: true
+container:
+  image_name: model-docling
+  context_dir: models/docling
+hardware:
+  supported_shapes:
+    - cpu16
+    - l4
+    - rtxpro6000
+  accuracy_shape: cpu16
+  gpu_mem_min_gb: 0.0
+serving:
+  engine: docling-sdk
+  precision: fp32
+  accuracy_pages_in_flight: 1
+  max_pages_in_flight: 8
+  prompt: null
+  image_settings:
+    do_ocr: true
+    do_table_structure: true
+    table_mode: accurate
+    ocr_engine: rapidocr
+  env: {}
+  extra_args: []
+capabilities:
+  output_formats:
+    - markdown
+    - json
+    - html
+    - doctags
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: partial
+  forms: partial
+  evidence_urls:
+    - https://github.com/docling-project/docling/releases/tag/v2.155.0
+    - https://huggingface.co/docling-project/docling-layout-heron
+    - https://pypi.org/pypi/docling/json
+published_scores:
+  - dataset: OmniDocBench
+    version: v1_0
+    metric: Edit_Distance_EN
+    value: 0.589
+    url: https://github.com/opendatalab/OmniDocBench/tree/v1_0
+  - dataset: OmniDocBench
+    version: v1_0
+    metric: Edit_Distance_ZH
+    value: 0.909
+    url: https://github.com/opendatalab/OmniDocBench/tree/v1_0
+  - dataset: olmOCR-bench
+    version: table_reported
+    metric: overall
+    value: 50.3
+    url: https://github.com/datalab-to/marker#olmocr-bench

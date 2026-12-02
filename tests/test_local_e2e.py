@@ -9,6 +9,7 @@ from types import ModuleType
 
 import pytest
 
+from ocrbench import cli
 from ocrbench.config import LocalConfig, PrivateDatasetRef, load_local_config, save_local_config
 from ocrbench.errors import UnavailableStageError, ValidationError
 from ocrbench.fake import prepare_local_dataset, run_fake_model, score_local_outputs
@@ -213,7 +214,9 @@ def test_local_run_invokes_report_and_site_seams(
     assert (work_dir / "_site" / "data.json").is_file()
 
 
-def test_cli_error_handling_without_tracebacks(tmp_path: Path) -> None:
+def test_cli_error_handling_without_tracebacks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     bench_bin = REPO_ROOT / "bench"
     bad_cfg = tmp_path / "bad.yaml"
     bad_cfg.write_text("- not-a-mapping\n", encoding="utf-8")
@@ -228,14 +231,65 @@ def test_cli_error_handling_without_tracebacks(tmp_path: Path) -> None:
     assert "Traceback" not in bad_cfg_proc.stderr
 
     # Without --local, missing repo pricing/shapes fails cleanly rather than using fixture prices.
-    non_local_plan = subprocess.run(
-        [str(bench_bin), "plan"],
-        capture_output=True,
-        text=True,
-        check=False,
+    monkeypatch.setattr(cli, "_repo_root", lambda: tmp_path / "empty_repo")
+    rc = cli.main(["plan"])
+    assert rc == 1
+    assert capsys.readouterr().err.startswith("Error:")
+
+
+def test_plan_local_uses_fixture_when_real_manifests_and_empty_lock_exist(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake_repo = tmp_path / "repo"
+    shutil.copytree(FIXTURE_ROOT, fake_repo / "tests" / "fixtures" / "core")
+    (fake_repo / "infra").mkdir(parents=True)
+    (fake_repo / "pricing" / "gcp").mkdir(parents=True)
+    shutil.copy2(FIXTURE_ROOT / "infra" / "shapes.yaml", fake_repo / "infra" / "shapes.yaml")
+    shutil.copy2(
+        FIXTURE_ROOT / "pricing" / "gcp" / "2026-12-01.yaml",
+        fake_repo / "pricing" / "gcp" / "2026-12-01.yaml",
     )
-    assert non_local_plan.returncode == 1
-    assert non_local_plan.stderr.startswith("Error:")
+    # Empty root lockfile alongside real models/ and datasets/.
+    (fake_repo / "images.lock.yaml").write_text(
+        (REPO_ROOT / "images.lock.yaml").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    real_model_dir = fake_repo / "models" / "other_model"
+    real_model_dir.mkdir(parents=True)
+    (real_model_dir / "model.yaml").write_text(
+        (FIXTURE_ROOT / "models" / "fake_ocr" / "model.yaml")
+        .read_text(encoding="utf-8")
+        .replace("id: fake_ocr", "id: other_model"),
+        encoding="utf-8",
+    )
+    real_ds_dir = fake_repo / "datasets" / "other_ds"
+    real_ds_dir.mkdir(parents=True)
+    (real_ds_dir / "dataset.yaml").write_text(
+        (FIXTURE_ROOT / "datasets" / "sample" / "dataset.yaml")
+        .read_text(encoding="utf-8")
+        .replace("id: sample", "id: other_ds"),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(cli, "_repo_root", lambda: fake_repo)
+    rc = cli.main(["plan", "--local", "--json", "--results-dir", str(tmp_path / "res")])
+    assert rc == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["pending_count"] >= 1
+    assert {item["model"] for item in payload["pending"]} == {"fake_ocr"}
+    assert {item["target"] for item in payload["pending"]} == {"sample"}
+
+    # Without --local, missing digest in root images.lock.yaml fails loudly.
+    rc_non_local = cli.main(["plan", "--results-dir", str(tmp_path / "res")])
+    assert rc_non_local == 1
+    assert "other_model" in capsys.readouterr().err
+
+
+def test_root_images_lock_loads_cleanly() -> None:
+    lock = load_images_lock(REPO_ROOT / "images.lock.yaml")
+    assert lock.registry == "ghcr.io/vitorecomp/ai-advanced-ocr"
+    assert lock.models == {}
+    assert lock.scorers == {}
+    assert lock.prepare == {}
 
 
 def test_local_config_roundtrip(tmp_path: Path) -> None:

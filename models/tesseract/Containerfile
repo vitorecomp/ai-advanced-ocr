@@ -1,0 +1,46 @@
+FROM python:3.12-slim-bookworm AS builder
+
+ENV DEBIAN_FRONTEND=noninteractive
+ARG TESSERACT_VERSION=5.5.5
+ARG TESSDATA_REV=87416418657359cb625c412a48b6e1d6d41c29bd
+ARG ENG_TRAINEDDATA_SHA256=7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    autoconf automake build-essential ca-certificates curl libleptonica-dev libtool pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /tmp/build
+RUN curl -fsSL "https://github.com/tesseract-ocr/tesseract/archive/refs/tags/${TESSERACT_VERSION}.tar.gz" -o tesseract.tar.gz \
+    && tar -xzf tesseract.tar.gz \
+    && cd "tesseract-${TESSERACT_VERSION}" \
+    && ./autogen.sh \
+    && ./configure --prefix=/usr/local --disable-doc \
+    && make -j"$(nproc)" \
+    && make DESTDIR=/stage install
+
+RUN mkdir -p /stage/usr/local/share/tessdata \
+    && curl -fsSL "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${TESSDATA_REV}/eng.traineddata" \
+       -o /stage/usr/local/share/tessdata/eng.traineddata \
+    && echo "${ENG_TRAINEDDATA_SHA256}  /stage/usr/local/share/tessdata/eng.traineddata" | sha256sum -c -
+
+FROM python:3.12-slim-bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    TESSDATA_PREFIX=/usr/local/share/tessdata
+
+RUN apt-get update && apt-get install -y --no-install-recommends liblept5 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /stage/usr/local /usr/local
+RUN ldconfig && tesseract --version
+
+WORKDIR /app
+COPY ocrbench/runner /app/ocrbench/runner
+COPY models/tesseract/adapter.py /app/adapter.py
+RUN touch /app/ocrbench/__init__.py \
+    && printf '#!/bin/sh\nexec python3 -m ocrbench.runner "$@"\n' > /usr/local/bin/ocrbench-runner \
+    && chmod +x /usr/local/bin/ocrbench-runner
+
+ENTRYPOINT ["ocrbench-runner"]

@@ -25,9 +25,8 @@ from ocrbench.manifests import ScorerManifest
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 _FORBIDDEN_KEY_NAMES = frozenset({"project_id", "working_bucket", "state_bucket", "hf_token"})
 _FORBIDDEN_TEXT_PATTERNS = (
-    re.compile(r"/usr/local/google/home/"),
-    re.compile(r"/home/[a-zA-Z0-9._-]+/"),
-    re.compile(r"/Users/[a-zA-Z0-9._-]+/"),
+    re.compile(r"(?:^|[\s'\"(=])/(?:[A-Za-z0-9._-]+/)*(?:home|Users)/[A-Za-z0-9._-]+"),
+    re.compile(r"(?:^|[\s'\"(=])[A-Za-z]:\\Users\\[A-Za-z0-9._-]+"),
     re.compile(r"\bhf_[A-Za-z0-9]{10,}\b"),
 )
 

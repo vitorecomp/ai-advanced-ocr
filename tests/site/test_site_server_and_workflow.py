@@ -97,3 +97,51 @@ def test_pages_workflow_triggers_pins_and_minimal_permissions() -> None:
             run_cmd = step.get("run", "")
             assert "gcloud" not in run_cmd
             assert "GOOGLE_APPLICATION_CREDENTIALS" not in run_cmd
+
+
+def test_pages_workflow_skips_cleanly_without_results(tmp_path: Path) -> None:
+    raw = yaml.safe_load(PAGES_WORKFLOW.read_text(encoding="utf-8"))
+    build_job = raw["jobs"]["build"]
+    deploy_job = raw["jobs"]["deploy"]
+
+    assert build_job["outputs"]["has_results"] == "${{ steps.check_results.outputs.has_results }}"
+    assert deploy_job["if"] == "needs.build.outputs.has_results == 'true'"
+
+    steps = build_job["steps"]
+    check_step = next(s for s in steps if s.get("id") == "check_results")
+    for step in steps[2:]:
+        assert step.get("if") == "steps.check_results.outputs.has_results == 'true'"
+
+    # Run the check_results script in an empty repo root -> exits 0, has_results=false, notice.
+    gh_out_empty = tmp_path / "out_empty"
+    gh_out_empty.write_text("", encoding="utf-8")
+    empty_repo = tmp_path / "empty_repo"
+    empty_repo.mkdir()
+    res_empty = subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", check_step["run"]],
+        cwd=str(empty_repo),
+        env={"GITHUB_OUTPUT": str(gh_out_empty), "PATH": "/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res_empty.returncode == 0
+    assert "skipping GitHub Pages build and deploy" in res_empty.stdout
+    assert "has_results=false" in gh_out_empty.read_text(encoding="utf-8")
+
+    # Add a JSON result under results/tests/accuracy/ -> exits 0, has_results=true.
+    acc_dir = empty_repo / "results" / "tests" / "accuracy"
+    acc_dir.mkdir(parents=True)
+    (acc_dir / "docling__sample__0123456789ab.json").write_text("{}", encoding="utf-8")
+    gh_out_pop = tmp_path / "out_pop"
+    gh_out_pop.write_text("", encoding="utf-8")
+    res_pop = subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", check_step["run"]],
+        cwd=str(empty_repo),
+        env={"GITHUB_OUTPUT": str(gh_out_pop), "PATH": "/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res_pop.returncode == 0
+    assert "has_results=true" in gh_out_pop.read_text(encoding="utf-8")

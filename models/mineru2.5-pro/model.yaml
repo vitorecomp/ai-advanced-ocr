@@ -1,0 +1,60 @@
+schema_version: 1
+id: mineru2.5-pro
+name: MinerU2.5-Pro (2605-1.2B)
+kind: ocr_vlm
+wave: 1
+first_four: true
+enabled: true
+model_version: 2605-1.2B
+adapter: "adapter:MinerU25ProAdapter"
+license:
+  spdx: Apache-2.0
+  name: Apache License 2.0
+  commercial_use: "yes"
+  url: https://huggingface.co/opendatalab/MinerU2.5-Pro-2605-1.2B
+  notes: Weights, mineru-vl-utils==2.0.9, and vllm are Apache-2.0.
+weights:
+  - id: mineru2_5_pro
+    source: huggingface
+    repo: opendatalab/MinerU2.5-Pro-2605-1.2B
+    revision: 08aaea840498d49ce16247b6263196cf02814885
+    gated: false
+    size_gb: 2.3
+    baked_in: false
+container:
+  image_name: model-mineru2.5-pro
+  context_dir: models/mineru2.5-pro
+hardware:
+  supported_shapes:
+    - l4
+    - rtxpro6000
+  accuracy_shape: l4
+  gpu_mem_min_gb: 6.0
+serving:
+  engine: vllm-engine
+  precision: bf16
+  accuracy_pages_in_flight: 8
+  max_pages_in_flight: 32
+  image_analysis: false
+  prompt: null
+  image_settings: {}
+  env: {}
+  extra_args: []
+capabilities:
+  output_formats:
+    - markdown
+    - json
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: "yes"
+  forms: "yes"
+  evidence_urls:
+    - https://huggingface.co/opendatalab/MinerU2.5-Pro-2605-1.2B
+    - https://pypi.org/pypi/mineru-vl-utils/json
+    - https://github.com/opendatalab/OmniDocBench
+published_scores:
+  - dataset: OmniDocBench
+    version: v1.6_full
+    metric: overall
+    value: 95.75
+    url: https://github.com/opendatalab/OmniDocBench

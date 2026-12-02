@@ -1,0 +1,35 @@
+FROM nvidia/cuda:12.6.3-runtime-ubuntu24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 python3-pip python3-venv libgl1 libglib2.0-0 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Separate client and vllm-server environments as documented in PaddleOCR 3.7.0.
+RUN python3 -m pip install --no-cache-dir --break-system-packages \
+    "paddleocr[doc-parser]==3.7.0" \
+    huggingface-hub
+
+RUN python3 -m venv /opt/vllm-venv \
+    && /opt/vllm-venv/bin/pip install --no-cache-dir "paddleocr[doc-parser]==3.7.0" \
+    && /opt/vllm-venv/bin/paddleocr install_genai_server_deps vllm
+
+ARG DOCLAYOUT_REV=241f8bdfc77a7c7bee915a5057aaee58c235a8d3
+RUN HF_HUB_OFFLINE=0 python3 -c "\
+from huggingface_hub import snapshot_download; \
+snapshot_download('PaddlePaddle/PP-DocLayoutV3', revision='${DOCLAYOUT_REV}', local_dir='/opt/paddlex/PP-DocLayoutV3')"
+
+WORKDIR /app
+COPY ocrbench/runner /app/ocrbench/runner
+COPY models/paddleocr-vl-1.6/adapter.py /app/adapter.py
+RUN touch /app/ocrbench/__init__.py \
+    && printf '#!/bin/sh\nexec python3 -m ocrbench.runner "$@"\n' > /usr/local/bin/ocrbench-runner \
+    && chmod +x /usr/local/bin/ocrbench-runner
+
+ENTRYPOINT ["ocrbench-runner"]

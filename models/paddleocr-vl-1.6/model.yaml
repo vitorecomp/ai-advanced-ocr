@@ -1,0 +1,69 @@
+schema_version: 1
+id: paddleocr-vl-1.6
+name: PaddleOCR-VL-1.6 (0.9B)
+kind: ocr_vlm
+wave: 1
+first_four: true
+enabled: true
+model_version: "1.6"
+adapter: "adapter:PaddleOCRVLAdapter"
+license:
+  spdx: Apache-2.0
+  name: Apache License 2.0
+  commercial_use: "yes"
+  url: https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6/blob/main/LICENSE
+  notes: Weights and paddleocr, paddlepaddle, and vllm packages are Apache-2.0.
+weights:
+  - id: paddleocr_vl_1_6
+    source: huggingface
+    repo: PaddlePaddle/PaddleOCR-VL-1.6
+    revision: 132c45f52c0a26ed5a6b2f6bd8e3985794cc27dd
+    gated: false
+    size_gb: 1.9
+    baked_in: false
+  - id: pp_doclayout_v3
+    source: huggingface
+    repo: PaddlePaddle/PP-DocLayoutV3
+    revision: 241f8bdfc77a7c7bee915a5057aaee58c235a8d3
+    gated: false
+    size_gb: 0.1
+    baked_in: true
+container:
+  image_name: model-paddleocr-vl-1.6
+  context_dir: models/paddleocr-vl-1.6
+hardware:
+  supported_shapes:
+    - l4
+    - rtxpro6000
+  accuracy_shape: l4
+  gpu_mem_min_gb: 6.0
+serving:
+  engine: paddleocr-vllm
+  precision: bf16
+  accuracy_pages_in_flight: 4
+  max_pages_in_flight: 32
+  pipeline_version: v1.6
+  prompt: null
+  image_settings:
+    max_pixels: 1003520
+  env:
+    PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK: "True"
+  extra_args: []
+capabilities:
+  output_formats:
+    - markdown
+    - json
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: "yes"
+  forms: "yes"
+  evidence_urls:
+    - https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6
+    - https://github.com/PaddlePaddle/PaddleOCR/blob/v3.7.0/docs/version3.x/pipeline_usage/PaddleOCR-VL.en.md
+    - https://github.com/opendatalab/OmniDocBench
+published_scores:
+  - dataset: OmniDocBench
+    version: v1.6_full
+    metric: overall
+    value: 96.34
+    url: https://github.com/opendatalab/OmniDocBench

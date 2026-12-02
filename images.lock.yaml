@@ -1,0 +1,6 @@
+schema_version: 1
+registry: ghcr.io/vitorecomp/ai-advanced-ocr
+images:
+  models: {}
+  scorers: {}
+  prepare: {}

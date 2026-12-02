@@ -1,0 +1,70 @@
+schema_version: 1
+id: qwen3.5-9b
+name: Qwen3.5-9B
+kind: general_vlm
+wave: 1
+first_four: true
+enabled: true
+model_version: 3.5-9B
+adapter: "adapter:Qwen35Adapter"
+license:
+  spdx: Apache-2.0
+  name: Apache License 2.0
+  commercial_use: "yes"
+  url: https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE
+  notes: Weights, vllm, and transformers are Apache-2.0 (ungated).
+weights:
+  - id: qwen3_5_9b
+    source: huggingface
+    repo: Qwen/Qwen3.5-9B
+    revision: c202236235762e1c871ad0ccb60c8ee5ba337b9a
+    gated: false
+    size_gb: 19.3
+    baked_in: false
+container:
+  image_name: model-qwen3.5-9b
+  context_dir: models/qwen3.5-9b
+hardware:
+  supported_shapes:
+    - l4
+    - rtxpro6000
+    - a100_40gb
+  accuracy_shape: rtxpro6000
+  gpu_mem_min_gb: 24.0
+serving:
+  engine: vllm-serve
+  precision: bf16
+  accuracy_pages_in_flight: 4
+  max_pages_in_flight: 16
+  max_model_len: 16384
+  max_tokens: 8192
+  temperature: 0.0
+  enable_thinking: false
+  prompt: >-
+    Convert this document page image into clean Markdown. Preserve reading order,
+    headings, lists, LaTeX equations ($...$ and $$...$$), and tables in Markdown
+    or HTML. Return only the document content without extra commentary.
+  image_settings: {}
+  env: {}
+  extra_args:
+    - --tensor-parallel-size
+    - "1"
+    - --reasoning-parser
+    - qwen3
+capabilities:
+  output_formats:
+    - markdown
+  returns_boxes: false
+  bounding_boxes: "no"
+  figures_charts: partial
+  forms: partial
+  evidence_urls:
+    - https://huggingface.co/Qwen/Qwen3.5-9B
+    - https://pypi.org/pypi/vllm/json
+    - https://pypi.org/pypi/transformers/json
+published_scores:
+  - dataset: OmniDocBench
+    version: v1.5
+    metric: overall
+    value: 87.7
+    url: https://huggingface.co/Qwen/Qwen3.5-9B

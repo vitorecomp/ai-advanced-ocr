@@ -1,0 +1,223 @@
+"""Cloud setup stages: init, infra, and lock-images."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any
+
+from ocrbench.cloud.clients import CloudToolError
+from ocrbench.cloud.context import (
+    DEFAULT_HF_SECRET_ID,
+    CloudContext,
+    detect_container_runtime,
+    require_cloud_config,
+)
+from ocrbench.config import LocalConfig, save_local_config
+from ocrbench.errors import ConfigError, ManifestError
+from ocrbench.images import ImagesLock, LockedImage, load_images_lock, save_images_lock
+from ocrbench.manifests import load_all_models, load_all_scorers
+from ocrbench.shapes import ShapesConfig, load_shapes_config
+
+_GPU_QUOTA_METRICS: dict[str, tuple[str, ...]] = {
+    "nvidia-l4": ("PREEMPTIBLE_NVIDIA_L4_GPUS", "NVIDIA_L4_GPUS"),
+    "nvidia-rtx-pro-6000": (
+        "PREEMPTIBLE_NVIDIA_RTX_PRO_6000_GPUS",
+        "NVIDIA_RTX_PRO_6000_GPUS",
+    ),
+    "nvidia-a100-40gb": ("PREEMPTIBLE_NVIDIA_A100_GPUS", "NVIDIA_A100_GPUS"),
+    "nvidia-tesla-a100": ("PREEMPTIBLE_NVIDIA_A100_GPUS", "NVIDIA_A100_GPUS"),
+}
+
+
+def _check_required_tools(ctx: CloudContext) -> None:
+    missing = [tool for tool in ("gcloud", "terraform", "gh", "git") if not ctx.client.which(tool)]
+    if missing:
+        raise CloudToolError(f"Missing required CLI tools on PATH: {', '.join(missing)}")
+    detect_container_runtime(ctx.client)
+
+
+def _check_gpu_quotas(ctx: CloudContext, cfg: LocalConfig) -> None:
+    if ctx.options.get("skip_quota_check"):
+        return
+    shapes_path = ctx.repo_root / "infra" / "shapes.yaml"
+    if not shapes_path.is_file():
+        return
+    shapes: ShapesConfig = load_shapes_config(shapes_path)
+    quotas = ctx.client.check_gpu_quota(cfg.project_id, cfg.region)
+    if not quotas:
+        ctx.prompter.warn(f"No GPU quota metrics returned for {cfg.region}.")
+        return
+    for spec in shapes.shapes.values():
+        if not spec.gpu_type:
+            continue
+        metrics = _GPU_QUOTA_METRICS.get(spec.gpu_type, ())
+        present = [quotas[m] for m in metrics if m in quotas]
+        if present and max(present) < float(spec.gpu_count):
+            details = {m: quotas[m] for m in metrics if m in quotas}
+            raise ConfigError(
+                f"Insufficient GPU quota in {cfg.region} for shape {spec.id!r} "
+                f"({spec.gpu_type}): {details}"
+            )
+
+
+def _check_hf_secret(ctx: CloudContext, cfg: LocalConfig) -> None:
+    secret_id = str(ctx.options.get("hf_secret_id") or DEFAULT_HF_SECRET_ID)
+    token = str(ctx.options.get("hf_token") or os.environ.get("HF_TOKEN") or "").strip()
+    if ctx.client.secret_exists(cfg.project_id, secret_id):
+        if ctx.client.secret_has_version(cfg.project_id, secret_id):
+            ctx.prompter.info(f"Secret {secret_id!r} has an enabled version.")
+            return
+        if not token and not ctx.assume_yes:
+            token = ctx.prompter.ask_secret("Hugging Face read-only token (HF_TOKEN)")
+        if token:
+            ctx.client.set_secret_version(cfg.project_id, secret_id, token)
+            ctx.prompter.info(f"Stored new version in Secret Manager {secret_id!r}.")
+            return
+        raise ConfigError(
+            f"Secret {secret_id!r} exists without an enabled version; "
+            "set HF_TOKEN or pass hf_token."
+        )
+    if not token and not ctx.assume_yes:
+        token = ctx.prompter.ask_secret(
+            "Hugging Face token (optional before infra; leave empty to skip)"
+        )
+    if token:
+        ctx.prompter.info("HF token captured in memory for Secret Manager upload during `infra`.")
+    else:
+        ctx.prompter.warn(
+            f"Secret {secret_id!r} not created yet; set HF_TOKEN before running gated models."
+        )
+
+
+def stage_init(ctx: CloudContext) -> int:
+    """Configure project, region, zone, buckets, and validate tools/auth/quota/secrets."""
+    _check_required_tools(ctx)
+    account = ctx.client.get_active_gcloud_account()
+    if not account:
+        raise ConfigError("No active gcloud account found; run `gcloud auth login` first.")
+
+    cfg = ctx.local_config
+    active_proj = ctx.client.get_active_gcloud_project() or ""
+    default_proj = cfg.project_id or active_proj
+    project_id = ctx.prompter.ask_text("GCP project ID", default=default_proj).strip()
+    if not project_id:
+        raise ConfigError("A GCP project_id is required (--project or interactive prompt).")
+
+    region = ctx.prompter.ask_text("GCP region", default=cfg.region or "us-central1").strip()
+    default_zone = cfg.zone if cfg.zone.startswith(region) else f"{region}-b"
+    zone = ctx.prompter.ask_text("GCP zone", default=default_zone).strip()
+    default_work = cfg.working_bucket or f"{project_id}-ocrbench-work-{region}"
+    working_bucket = ctx.prompter.ask_text("Working GCS bucket", default=default_work).strip()
+    default_state = cfg.state_bucket or f"{project_id}-ocrbench-tfstate"
+    state_bucket = ctx.prompter.ask_text("Terraform state bucket", default=default_state).strip()
+
+    updated = LocalConfig(
+        project_id=project_id,
+        region=region,
+        zone=zone,
+        working_bucket=working_bucket,
+        state_bucket=state_bucket,
+        private_datasets=cfg.private_datasets,
+    )
+    save_local_config(ctx.config_path, updated)
+    ctx.local_config = updated
+    ctx.prompter.info(f"Saved local settings to {ctx.config_path} (account={account}).")
+
+    _check_gpu_quotas(ctx, updated)
+    _check_hf_secret(ctx, updated)
+    return 0
+
+
+def stage_infra(ctx: CloudContext) -> int:
+    """Create Terraform state bucket if missing, plan, confirm, and apply infra/."""
+    cfg = require_cloud_config(ctx)
+    infra_dir = ctx.infra_dir
+    if not infra_dir.is_dir() or not list(infra_dir.glob("*.tf")):
+        raise ConfigError(f"No Terraform files found in {infra_dir}")
+
+    if not ctx.client.bucket_exists(cfg.state_bucket, cfg.project_id):
+        ctx.prompter.info(f"Creating Terraform state bucket gs://{cfg.state_bucket}...")
+        ctx.client.create_bucket(cfg.state_bucket, cfg.project_id, cfg.region)
+
+    tf_vars: dict[str, Any] = {
+        "project_id": cfg.project_id,
+        "region": cfg.region,
+        "working_bucket_name": cfg.working_bucket,
+    }
+    ctx.client.terraform_init(infra_dir, cfg.state_bucket, state_prefix="ocrbench/infra")
+    plan_text = ctx.client.terraform_plan(infra_dir, tf_vars)
+    ctx.prompter.info(plan_text)
+
+    if not ctx.assume_yes and not ctx.prompter.confirm("Apply Terraform plan?", default=False):
+        ctx.prompter.info("Terraform apply cancelled.")
+        return 1
+
+    ctx.client.terraform_apply(infra_dir, tf_vars)
+    outputs = ctx.client.terraform_output(infra_dir)
+    if isinstance(outputs.get("working_bucket_name"), str) and outputs["working_bucket_name"]:
+        cfg.working_bucket = outputs["working_bucket_name"]
+        save_local_config(ctx.config_path, cfg)
+
+    secret_id = str(outputs.get("hf_secret_id") or DEFAULT_HF_SECRET_ID)
+    token = str(ctx.options.get("hf_token") or os.environ.get("HF_TOKEN") or "").strip()
+    if token and ctx.client.secret_exists(cfg.project_id, secret_id):
+        if not ctx.client.secret_has_version(cfg.project_id, secret_id):
+            ctx.client.set_secret_version(cfg.project_id, secret_id, token)
+            ctx.prompter.info(f"Uploaded HF token version to Secret Manager {secret_id!r}.")
+    return 0
+
+
+def stage_lock_images(ctx: CloudContext) -> int:
+    """Resolve container image digests into images.lock.yaml."""
+    opts = ctx.options
+    lock_path = (
+        Path(opts["images_lock"]) if opts.get("images_lock") else ctx.repo_root / "images.lock.yaml"
+    )
+    existing = load_images_lock(lock_path) if lock_path.is_file() else None
+    registry = str(opts.get("registry") or (existing.registry if existing else "")).strip()
+    if not registry:
+        raise ManifestError("Missing container registry prefix in images.lock.yaml or options.")
+
+    tag = str(opts.get("tag") or "main")
+    runtime = detect_container_runtime(ctx.client)
+    models_dir = Path(opts["models_dir"]) if opts.get("models_dir") else ctx.repo_root / "models"
+    scorers_dir = (
+        Path(opts["scorers_dir"]) if opts.get("scorers_dir") else ctx.repo_root / "scorers"
+    )
+
+    locked_models: dict[str, LockedImage] = dict(existing.models) if existing else {}
+    for model_id, model in sorted(load_all_models(models_dir, include_disabled=True).items()):
+        img_name = str(model.container["image_name"])
+        full_ref = f"{registry.rstrip('/')}/{img_name}:{tag}"
+        digest = ctx.client.resolve_image_digest(runtime, full_ref)
+        locked_models[model_id] = LockedImage(image_name=img_name, tag=tag, digest=digest)
+
+    locked_scorers: dict[str, LockedImage] = dict(existing.scorers) if existing else {}
+    for scorer_id, scorer in sorted(load_all_scorers(scorers_dir).items()):
+        img_name = str(scorer.container["image_name"])
+        full_ref = f"{registry.rstrip('/')}/{img_name}:{tag}"
+        digest = ctx.client.resolve_image_digest(runtime, full_ref)
+        locked_scorers[scorer_id] = LockedImage(image_name=img_name, tag=tag, digest=digest)
+
+    locked_prepare: dict[str, LockedImage] = {}
+    if existing:
+        for prep_id, prep_entry in sorted(existing.prepare.items()):
+            full_ref = f"{registry.rstrip('/')}/{prep_entry.image_name}:{tag}"
+            digest = ctx.client.resolve_image_digest(runtime, full_ref)
+            locked_prepare[prep_id] = LockedImage(
+                image_name=prep_entry.image_name, tag=tag, digest=digest
+            )
+
+    updated = ImagesLock(
+        registry=registry,
+        models=locked_models,
+        scorers=locked_scorers,
+        prepare=locked_prepare,
+        path=lock_path,
+    )
+    save_images_lock(lock_path, updated)
+    ctx.prompter.info(
+        f"Updated {lock_path} (models={len(locked_models)}, scorers={len(locked_scorers)})"
+    )
+    return 0

@@ -1,0 +1,71 @@
+schema_version: 1
+id: tesseract
+name: Tesseract OCR 5.5.5
+kind: cpu_classic
+wave: 1
+first_four: true
+enabled: true
+model_version: "5.5.5"
+adapter: "adapter:TesseractAdapter"
+license:
+  spdx: Apache-2.0
+  name: Apache License 2.0 (Leptonica BSD-2-Clause)
+  commercial_use: "yes"
+  url: https://github.com/tesseract-ocr/tesseract/blob/main/LICENSE
+  notes: Tesseract 5.5.5 engine and tessdata_fast weights are Apache-2.0; Leptonica is BSD-2-Clause.
+weights:
+  - id: tessdata_fast
+    source: github
+    repo: tesseract-ocr/tessdata_fast
+    revision: 87416418657359cb625c412a48b6e1d6d41c29bd
+    gated: false
+    size_gb: 0.01
+    baked_in: true
+container:
+  image_name: model-tesseract
+  context_dir: models/tesseract
+hardware:
+  supported_shapes:
+    - cpu16
+  accuracy_shape: cpu16
+  gpu_mem_min_gb: 0.0
+serving:
+  engine: tesseract-cli
+  precision: none
+  accuracy_pages_in_flight: 1
+  max_pages_in_flight: 16
+  prompt: null
+  image_settings: {}
+  env:
+    OMP_THREAD_LIMIT: "1"
+  extra_args:
+    - --oem
+    - "1"
+    - --psm
+    - "3"
+    - -l
+    - eng
+capabilities:
+  output_formats:
+    - txt
+    - tsv
+    - hocr
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: "no"
+  forms: partial
+  evidence_urls:
+    - https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.5
+    - https://github.com/tesseract-ocr/tessdata_fast/commit/87416418657359cb625c412a48b6e1d6d41c29bd
+    - https://github.com/tesseract-ocr/tesseract/blob/main/README.md
+published_scores:
+  - dataset: OmniDocBench
+    version: v1_0
+    metric: Text_Recognition_Edit_EN
+    value: 0.096
+    url: https://github.com/opendatalab/OmniDocBench/tree/v1_0
+  - dataset: OmniDocBench
+    version: v1_0
+    metric: Text_Recognition_Edit_ZH
+    value: 0.551
+    url: https://github.com/opendatalab/OmniDocBench/tree/v1_0
