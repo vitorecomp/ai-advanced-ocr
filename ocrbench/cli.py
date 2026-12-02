@@ -3,9 +3,10 @@
 import argparse
 import sys
 from pathlib import Path
+from typing import Any
 
 from ocrbench.check import run_checks
-from ocrbench.config import default_config_path, load_local_config
+from ocrbench.config import default_config_path, load_local_config, parse_regions
 from ocrbench.constants import DEFAULT_SPENDING_LIMIT_USD
 from ocrbench.errors import BenchError
 from ocrbench.images import load_images_lock
@@ -89,7 +90,15 @@ def _cmd_plan(args: argparse.Namespace, repo_root: Path) -> int:
     return 0
 
 
+def _stage_options(args: argparse.Namespace) -> dict[str, Any]:
+    opts = dict(vars(args))
+    if opts.get("regions") is not None:
+        opts["regions"] = parse_regions(opts["regions"], label="--regions")
+    return opts
+
+
 def _cmd_run(args: argparse.Namespace, repo_root: Path) -> int:
+    opts = _stage_options(args)
     if args.local:
         summary = run_local(
             repo_root=repo_root,
@@ -108,7 +117,7 @@ def _cmd_run(args: argparse.Namespace, repo_root: Path) -> int:
         return 0
 
     cloud = require_plugin("ocrbench.cloud", "run")
-    return int(cloud.run_stage("run", vars(args)))
+    return int(cloud.run_stage("run", opts))
 
 
 def _cmd_report(args: argparse.Namespace, repo_root: Path) -> int:
@@ -161,6 +170,13 @@ def _build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--project", help="GCP project ID")
         sp.add_argument("--region", help="GCP region (e.g. us-central1)")
         sp.add_argument("--zone", help="GCP zone (e.g. us-central1-a)")
+        if cloud_stage in ("init", "infra", "launch", "down"):
+            sp.add_argument(
+                "--regions",
+                action="append",
+                default=None,
+                help="Candidate GCP regions (comma-separated or repeatable)",
+            )
         sp.add_argument("--yes", action="store_true", help="Confirm prompts non-interactively")
         sp.add_argument("--local", action="store_true", help="Run locally without cloud")
         sp.add_argument("--force", action="store_true", help="Re-run even if already done")
@@ -202,6 +218,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--force", action="store_true", help="Re-run even if already finished")
     p_run.add_argument("--project", help="GCP project ID")
     p_run.add_argument("--region", help="GCP region")
+    p_run.add_argument(
+        "--regions",
+        action="append",
+        default=None,
+        help="Candidate GCP regions (comma-separated or repeatable)",
+    )
     p_run.add_argument("--yes", action="store_true", help="Skip confirmation prompts")
 
     p_rep = sub.add_parser("report", help="Rebuild Markdown report, README table, and website.")
@@ -238,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         if args.command == "score":
             return int(plugin.score_stage(vars(args)))
-        return int(plugin.run_stage(args.command, vars(args)))
+        return int(plugin.run_stage(args.command, _stage_options(args)))
     except BenchError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1

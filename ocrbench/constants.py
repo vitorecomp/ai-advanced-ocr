@@ -4,6 +4,14 @@ HARNESS_VERSION = "1"
 SCHEMA_VERSION = 1
 DEFAULT_SPENDING_LIMIT_USD = 1000.0
 DEFAULT_REFERENCE_REGION = "us-central1"
+DEFAULT_REGIONS: tuple[str, ...] = (
+    "us-central1",
+    "us-east1",
+    "us-east4",
+    "us-west1",
+    "us-west4",
+    "europe-west4",
+)
 
 VALID_MODEL_KINDS = ("ocr_vlm", "pipeline", "cpu_classic", "general_vlm")
 VALID_DATASET_KINDS = ("public", "private", "synthetic", "probe")
