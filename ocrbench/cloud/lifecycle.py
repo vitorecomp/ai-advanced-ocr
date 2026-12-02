@@ -18,6 +18,7 @@ from ocrbench.cloud.context import (
 )
 from ocrbench.cloud.launcher import stage_launch
 from ocrbench.cloud.payloads import pack_archive, sha256_file
+from ocrbench.cloud.placement import pricing_region
 from ocrbench.cloud.prepare import stage_prepare
 from ocrbench.cloud.setup import (
     build_tf_vars,
@@ -224,7 +225,7 @@ def stage_status(ctx: CloudContext) -> int:
         price_file=assets.price_file,
         images_lock=assets.images_lock,
         results_root=assets.results_dir,
-        region=cfg.region,
+        region=pricing_region(cfg.region, assets),
         enforce_limit=False,
     )
     ctx.prompter.info(format_plan_summary(plan))
@@ -282,9 +283,14 @@ def stage_run(ctx: CloudContext) -> int:
     assets = resolve_repo_assets(ctx, include_private=True)
     opts = ctx.options
     force = bool(opts.get("force", False))
+    plan_region = pricing_region(cfg.region, assets)
     if not force:
         harvest_bucket_results(
-            ctx, assets, bucket=cfg.working_bucket, region=cfg.region, force=False
+            ctx,
+            assets,
+            bucket=cfg.working_bucket,
+            region=plan_region,
+            force=False,
         )
     plan = build_plan(
         models=assets.models,
@@ -297,7 +303,7 @@ def stage_run(ctx: CloudContext) -> int:
         wave=opts.get("wave"),
         model_filter=set(opts["model"]) if opts.get("model") else None,
         dataset_filter=set(opts["dataset"]) if opts.get("dataset") else None,
-        region=cfg.region,
+        region=plan_region,
         price_tier=str(opts.get("price_tier") or "on_demand"),
         spending_limit_usd=float(opts.get("max_spend_usd") or DEFAULT_SPENDING_LIMIT_USD),
         enforce_limit=True,

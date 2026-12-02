@@ -3,14 +3,10 @@
 from __future__ import annotations
 
 import hashlib
-import json
-import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-
-import yaml
 
 from ocrbench.cloud.clients import (
     CommandResult,
@@ -18,11 +14,22 @@ from ocrbench.cloud.clients import (
     ProvisioningError,
     VMInstance,
 )
-from ocrbench.config import LocalConfig, PrivateDatasetRef, load_local_config, save_local_config
-from ocrbench.fake import make_synthetic_png, sha256_file
-from ocrbench.manifests import canonical_pages_sha256
+from tests.cloud.repo_fakes import (
+    CORE_FIXTURE,
+    add_private_dataset,
+    setup_fake_repo,
+    write_synthetic_dataset_files,
+)
 
-CORE_FIXTURE = Path(__file__).resolve().parent.parent / "fixtures" / "core"
+__all__ = [
+    "CORE_FIXTURE",
+    "FakeCloudClient",
+    "FakePromptIO",
+    "add_private_dataset",
+    "setup_fake_repo",
+    "write_synthetic_dataset_files",
+]
+
 _TPL_KEYS = ("cpu16_spot", "l4_flex_start", "l4_spot", "rtxpro6000_spot", "a100_40gb_spot")
 
 
@@ -74,6 +81,8 @@ class FakeCloudClient:
             "PREEMPTIBLE_NVIDIA_A100_GPUS": 1.0,
         }
     )
+    quotas_by_region: dict[str, dict[str, float]] = field(default_factory=dict)
+    quota_error_regions: set[str] = field(default_factory=set)
     buckets: set[str] = field(default_factory=set)
     secrets: dict[str, list[str]] = field(default_factory=dict)
     objects: dict[str, bytes] = field(default_factory=dict)
@@ -93,8 +102,12 @@ class FakeCloudClient:
     tf_applied: bool = False
     tf_destroyed: bool = False
     tf_destroyed_after_init: bool = False
+    tf_plan_vars: list[dict[str, Any]] = field(default_factory=list)
+    tf_apply_vars: list[dict[str, Any]] = field(default_factory=list)
+    tf_destroy_vars: list[dict[str, Any]] = field(default_factory=list)
     deleted_vms: list[str] = field(default_factory=list)
     create_vm_calls: list[dict[str, Any]] = field(default_factory=list)
+    create_vm_error_queue: dict[tuple[str, str], list[Exception]] = field(default_factory=dict)
     on_vm_create: Callable[[FakeCloudClient, dict[str, Any]], None] | None = None
     on_list_vms: Callable[[FakeCloudClient], None] | None = None
     fail_flex_start_count: int = 0
@@ -109,6 +122,10 @@ class FakeCloudClient:
         return self.active_account
 
     def check_gpu_quota(self, project_id: str, region: str) -> dict[str, float]:
+        if region in self.quota_error_regions:
+            raise LockError(f"Quota query failed in {region}")
+        if region in self.quotas_by_region:
+            return dict(self.quotas_by_region[region])
         return dict(self.quotas)
 
     def secret_exists(self, project_id: str, secret_id: str) -> bool:
@@ -173,16 +190,19 @@ class FakeCloudClient:
         return None
 
     def terraform_plan(self, infra_dir: Path, tf_vars: dict[str, Any]) -> str:
+        self.tf_plan_vars.append(dict(tf_vars))
         return f"Plan: 8 to add, 0 to change, 0 to destroy (project={tf_vars.get('project_id')})"
 
     def terraform_apply(self, infra_dir: Path, tf_vars: dict[str, Any]) -> None:
         self.tf_applied = True
+        self.tf_apply_vars.append(dict(tf_vars))
         self.buckets.add(str(tf_vars["working_bucket_name"]))
         self.secrets.setdefault("ocrbench-hf-token", [])
 
     def terraform_destroy(self, infra_dir: Path, tf_vars: dict[str, Any]) -> None:
         self.tf_destroyed = True
         self.tf_destroyed_after_init = self.tf_init_called
+        self.tf_destroy_vars.append(dict(tf_vars))
 
     def terraform_output(self, infra_dir: Path) -> dict[str, Any]:
         return {"hf_secret_id": "ocrbench-hf-token", "instance_templates": self.templates}
@@ -211,6 +231,10 @@ class FakeCloudClient:
             "provisioning": provisioning,
         }
         self.create_vm_calls.append(call)
+        for key in ((zone, provisioning), (zone, "*")):
+            queue = self.create_vm_error_queue.get(key)
+            if queue:
+                raise queue.pop(0)
         if provisioning == "flex_start" and self.fail_flex_start_count > 0:
             self.fail_flex_start_count -= 1
             raise ProvisioningError("ZONE_RESOURCE_POOL_EXHAUSTED", retryable_fallback=True)
@@ -283,115 +307,3 @@ class FakeCloudClient:
 
     def git_push(self, repo_root: Path) -> None:
         self.git_pushed += 1
-
-
-def write_synthetic_dataset_files(ds_dir: Path, *, ds_id: str, count: int = 2) -> str:
-    """Create pages/, ground_truth/, and manifest.json; return manifest_sha256."""
-    (ds_dir / "pages").mkdir(parents=True, exist_ok=True)
-    (ds_dir / "ground_truth").mkdir(parents=True, exist_ok=True)
-    pages_meta: list[dict[str, str]] = []
-    for i in range(1, count + 1):
-        pid = f"page_{i:02d}"
-        text = f"# {ds_id} {pid}\n\nHello world {i}.\n"
-        img_path = ds_dir / "pages" / f"{pid}.png"
-        img_path.write_bytes(make_synthetic_png(text))
-        (ds_dir / "ground_truth" / f"{pid}.md").write_text(text, encoding="utf-8")
-        pages_meta.append(
-            {
-                "page_id": pid,
-                "rel_image_path": f"{pid}.png",
-                "doc_type": "plain_text",
-                "sha256": sha256_file(img_path),
-            }
-        )
-    manifest_sha = canonical_pages_sha256(pages_meta)
-    (ds_dir / "manifest.json").write_text(
-        json.dumps({"dataset": ds_id, "version": "1", "pages": pages_meta}, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    return manifest_sha
-
-
-def setup_fake_repo(tmp_path: Path, *, include_gpu_model: bool = False) -> Path:
-    """Build a complete hermetic repo tree under tmp_path using tests/fixtures/core."""
-    repo = tmp_path / "repo"
-    shutil.copytree(CORE_FIXTURE / "models", repo / "models")
-    shutil.copytree(CORE_FIXTURE / "datasets", repo / "datasets")
-    shutil.copytree(CORE_FIXTURE / "scorers", repo / "scorers")
-    shutil.copytree(CORE_FIXTURE / "pricing", repo / "pricing")
-    shutil.copytree(CORE_FIXTURE / "infra", repo / "infra")
-    shutil.copy2(CORE_FIXTURE / "images.lock.yaml", repo / "images.lock.yaml")
-    (repo / "infra" / "main.tf").write_text("# fake tf\n", encoding="utf-8")
-    (repo / "infra" / "startup").mkdir(parents=True, exist_ok=True)
-    (repo / "infra" / "startup" / "runner.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
-    (repo / "models" / "fake_ocr" / "Containerfile").write_text("FROM scratch\n", encoding="utf-8")
-    (repo / "scorers" / "local_exact" / "Containerfile").write_text(
-        "FROM scratch\n", encoding="utf-8"
-    )
-
-    if include_gpu_model:
-        gpu_dir = repo / "models" / "gpu_ocr"
-        gpu_dir.mkdir(parents=True, exist_ok=True)
-        model_yaml = yaml.safe_load((repo / "models" / "fake_ocr" / "model.yaml").read_text())
-        model_yaml["id"] = "gpu_ocr"
-        model_yaml["name"] = "GPU OCR"
-        model_yaml["container"]["image_name"] = "model-gpu-ocr"
-        model_yaml["hardware"]["supported_shapes"] = ["l4"]
-        model_yaml["hardware"]["accuracy_shape"] = "l4"
-        (gpu_dir / "model.yaml").write_text(yaml.safe_dump(model_yaml, sort_keys=False))
-        (gpu_dir / "Containerfile").write_text("FROM scratch\n", encoding="utf-8")
-        lock = yaml.safe_load((repo / "images.lock.yaml").read_text())
-        lock["images"]["models"]["gpu_ocr"] = {
-            "image_name": "model-gpu-ocr",
-            "tag": "local",
-            "digest": "sha256:" + ("2" * 64),
-        }
-        (repo / "images.lock.yaml").write_text(yaml.safe_dump(lock, sort_keys=False))
-
-    save_local_config(
-        repo / ".bench.local.yaml",
-        LocalConfig(
-            project_id="example-project",
-            region="us-central1",
-            zone="us-central1-b",
-            working_bucket="example-work-bucket",
-            state_bucket="example-tfstate",
-            private_datasets={},
-        ),
-    )
-    return repo
-
-
-def add_private_dataset(repo: Path, tmp_path: Path, name: str = "internal_docs") -> Path:
-    """Register a private dataset in .bench.local.yaml pointing outside datasets/."""
-    priv_dir = tmp_path / "private_ds" / name
-    m_sha = write_synthetic_dataset_files(priv_dir, ds_id=name, count=2)
-    ds_yaml = {
-        "schema_version": 1,
-        "id": name,
-        "name": f"Private {name}",
-        "wave": 1,
-        "kind": "private",
-        "enabled": True,
-        "version": "1",
-        "license": {
-            "spdx": "Proprietary",
-            "name": "Internal",
-            "allow_output_redistribution": True,
-            "allow_image_redistribution": False,
-            "url": "",
-        },
-        "source": {"type": "local", "url_or_repo": str(priv_dir), "revision": "1"},
-        "render": {"dpi": 150, "format": "png", "color": "rgb"},
-        "page_count": 2,
-        "doc_types": ["plain_text"],
-        "hashes": {"manifest_sha256": m_sha},
-        "scorer": "local_exact",
-        "metrics": {"headline": "normalized_similarity", "higher_is_better": True},
-    }
-    manifest_yaml = priv_dir / "dataset.yaml"
-    manifest_yaml.write_text(yaml.safe_dump(ds_yaml, sort_keys=False))
-    cfg = load_local_config(repo / ".bench.local.yaml")
-    cfg.private_datasets[name] = PrivateDatasetRef(name=name, manifest=str(manifest_yaml))
-    save_local_config(repo / ".bench.local.yaml", cfg)
-    return priv_dir

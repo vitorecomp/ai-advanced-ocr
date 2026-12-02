@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -15,11 +15,18 @@ from ocrbench.cloud.context import (
     detect_container_runtime,
     require_cloud_config,
 )
+from ocrbench.cloud.placement import (
+    configured_regions,
+    merge_regions,
+    parse_list_arg,
+    parse_regions_option,
+)
 from ocrbench.config import LocalConfig, save_local_config
+from ocrbench.constants import DEFAULT_REGIONS
 from ocrbench.errors import ConfigError, ManifestError
 from ocrbench.images import ImagesLock, LockedImage, load_images_lock, save_images_lock
 from ocrbench.manifests import load_all_models, load_all_scorers
-from ocrbench.shapes import ShapesConfig, load_shapes_config
+from ocrbench.shapes import ShapesConfig, ShapeSpec, load_shapes_config
 
 _GPU_QUOTA_METRICS: dict[str, tuple[str, ...]] = {
     "nvidia-l4": ("PREEMPTIBLE_NVIDIA_L4_GPUS", "NVIDIA_L4_GPUS"),
@@ -39,6 +46,64 @@ def _check_required_tools(ctx: CloudContext) -> None:
     detect_container_runtime(ctx.client)
 
 
+def _query_quotas_by_region(
+    ctx: CloudContext, project_id: str, regions: Sequence[str]
+) -> dict[str, dict[str, float]]:
+    quotas_by_region: dict[str, dict[str, float]] = {}
+    for region in regions:
+        try:
+            quotas = ctx.client.check_gpu_quota(project_id, region)
+        except Exception as exc:
+            ctx.prompter.warn(f"Failed to check GPU quota in {region}: {exc}")
+            quotas_by_region[region] = {}
+            continue
+        if not quotas:
+            ctx.prompter.warn(f"No GPU quota metrics returned for {region}.")
+            quotas_by_region[region] = {}
+            continue
+        quotas_by_region[region] = quotas
+    return quotas_by_region
+
+
+def _check_shape_quota_across_regions(
+    ctx: CloudContext,
+    *,
+    spec: ShapeSpec,
+    regions: Sequence[str],
+    quotas_by_region: Mapping[str, Mapping[str, float]],
+) -> None:
+    if not spec.gpu_type:
+        return
+    zones_map = spec.zones_by_region
+    eligible_regions = [r for r in regions if not zones_map or zones_map.get(r)]
+    if not eligible_regions:
+        return
+    metrics = _GPU_QUOTA_METRICS.get(spec.gpu_type, ())
+    sufficient_regions: list[str] = []
+    insufficient_regions: list[tuple[str, dict[str, float]]] = []
+    for region in eligible_regions:
+        quotas = quotas_by_region.get(region, {})
+        present = [quotas[m] for m in metrics if m in quotas]
+        if not present:
+            continue
+        if max(present) >= float(spec.gpu_count):
+            sufficient_regions.append(region)
+        else:
+            details = {m: quotas[m] for m in metrics if m in quotas}
+            insufficient_regions.append((region, details))
+            ctx.prompter.warn(
+                f"Insufficient GPU quota in {region} for shape {spec.id!r} "
+                f"({spec.gpu_type}): {details}"
+            )
+    if insufficient_regions and not sufficient_regions:
+        first_region, first_details = insufficient_regions[0]
+        failed = ", ".join(r for r, _ in insufficient_regions)
+        raise ConfigError(
+            f"Insufficient GPU quota in all checked regions ({failed}) for shape {spec.id!r} "
+            f"({spec.gpu_type}, sample {first_region}: {first_details})"
+        )
+
+
 def _check_gpu_quotas(ctx: CloudContext, cfg: LocalConfig) -> None:
     if ctx.options.get("skip_quota_check"):
         return
@@ -46,21 +111,15 @@ def _check_gpu_quotas(ctx: CloudContext, cfg: LocalConfig) -> None:
     if not shapes_path.is_file():
         return
     shapes: ShapesConfig = load_shapes_config(shapes_path)
-    quotas = ctx.client.check_gpu_quota(cfg.project_id, cfg.region)
-    if not quotas:
-        ctx.prompter.warn(f"No GPU quota metrics returned for {cfg.region}.")
-        return
+    regions = configured_regions(cfg)
+    enabled_shapes = set(parse_list_arg(ctx.options.get("enabled_shapes")))
+    quotas_by_region = _query_quotas_by_region(ctx, cfg.project_id, regions)
     for spec in shapes.shapes.values():
-        if not spec.gpu_type:
+        if enabled_shapes and spec.id not in enabled_shapes:
             continue
-        metrics = _GPU_QUOTA_METRICS.get(spec.gpu_type, ())
-        present = [quotas[m] for m in metrics if m in quotas]
-        if present and max(present) < float(spec.gpu_count):
-            details = {m: quotas[m] for m in metrics if m in quotas}
-            raise ConfigError(
-                f"Insufficient GPU quota in {cfg.region} for shape {spec.id!r} "
-                f"({spec.gpu_type}): {details}"
-            )
+        _check_shape_quota_across_regions(
+            ctx, spec=spec, regions=regions, quotas_by_region=quotas_by_region
+        )
 
 
 def _check_hf_secret(ctx: CloudContext, cfg: LocalConfig) -> None:
@@ -117,11 +176,21 @@ def stage_init(ctx: CloudContext) -> int:
     state_bucket = _validate_bucket_name(
         ctx.prompter.ask_text("Terraform state bucket", default=default_state), "state_bucket"
     )
+    opt_regions = parse_regions_option(ctx.options.get("regions"))
+    seed_regions = opt_regions or list(cfg.regions or DEFAULT_REGIONS)
+    default_region_list = merge_regions(region, seed_regions)
+    raw_regions = ctx.prompter.ask_text(
+        "Candidate GCP regions (comma-separated)",
+        default=",".join(default_region_list),
+    )
+    entered_regions = parse_regions_option(raw_regions) or default_region_list
+    regions = list(merge_regions(region, entered_regions))
 
     updated = LocalConfig(
         project_id=project_id,
         region=region,
         zone=zone,
+        regions=regions,
         working_bucket=working_bucket,
         state_bucket=state_bucket,
         private_datasets=cfg.private_datasets,
@@ -156,18 +225,19 @@ def _validate_bucket_name(bucket_name: str, label: str) -> str:
 
 def build_tf_vars(cfg: LocalConfig, options: Mapping[str, Any]) -> dict[str, Any]:
     """Build Terraform variables from local config and stage options."""
+    opt_regions = parse_regions_option(options.get("regions"))
+    regions = (
+        list(merge_regions(cfg.region, opt_regions))
+        if opt_regions
+        else list(configured_regions(cfg))
+    )
     tf_vars: dict[str, Any] = {
         "project_id": cfg.project_id,
         "region": cfg.region,
+        "regions": regions,
         "working_bucket_name": cfg.working_bucket,
     }
-    raw_shapes = options.get("enabled_shapes")
-    if isinstance(raw_shapes, str):
-        shapes = [s.strip() for s in raw_shapes.split(",") if s.strip()]
-    elif isinstance(raw_shapes, (list, tuple, set)):
-        shapes = [str(s).strip() for s in raw_shapes if str(s).strip()]
-    else:
-        shapes = []
+    shapes = parse_list_arg(options.get("enabled_shapes"))
     if shapes:
         tf_vars["enabled_shapes"] = shapes
     return tf_vars

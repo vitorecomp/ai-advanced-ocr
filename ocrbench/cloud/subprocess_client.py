@@ -278,7 +278,16 @@ class SubprocessCloudClient(LocalToolsMixin):
         res = self._runner.run(cmd)
         if res.returncode != 0:
             err = res.stderr.strip() or res.stdout.strip()
-            markers = ("STOCKOUT", "ZONE_RESOURCE_POOL_EXHAUSTED", "CAPACITY", "EXPIRED")
+            markers = (
+                "STOCKOUT",
+                "ZONE_RESOURCE_POOL_EXHAUSTED",
+                "CAPACITY",
+                "EXPIRED",
+                "QUOTA_EXCEEDED",
+                "RESOURCE_EXHAUSTED",
+                "DOES NOT EXIST IN ZONE",
+                "UNAVAILABLE",
+            )
             raise ProvisioningError(
                 f"Failed to create VM {name} ({provisioning}): {err}",
                 retryable_fallback=any(tok in err.upper() for tok in markers),

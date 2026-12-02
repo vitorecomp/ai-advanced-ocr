@@ -22,6 +22,7 @@ from ocrbench.cloud.payloads import (
     build_probe_payload,
     build_speed_payload,
 )
+from ocrbench.cloud.placement import pricing_region
 from ocrbench.constants import SCHEMA_VERSION
 from ocrbench.errors import ValidationError
 from ocrbench.identity import result_path
@@ -291,7 +292,7 @@ def stage_collect(ctx: CloudContext) -> int:
         ctx,
         assets,
         bucket=cfg.working_bucket,
-        region=cfg.region,
+        region=pricing_region(cfg.region, assets),
         force=bool(ctx.options.get("force", False)),
     )
     ctx.prompter.info(

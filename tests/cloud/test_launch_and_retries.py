@@ -243,7 +243,7 @@ def test_launch_flex_start_to_spot_fallback_and_metadata(tmp_path: Path) -> None
     assert rc == 0
     assert [c["provisioning"] for c in client.create_vm_calls] == ["flex_start", "spot"]
     assert client.create_vm_calls[0]["source_template"] == "tpl-l4-flex-start"
-    assert client.create_vm_calls[0]["request_valid_for_duration"] == 300
+    assert client.create_vm_calls[0]["request_valid_for_duration"] == 0
     assert client.create_vm_calls[1]["request_valid_for_duration"] is None
     assert client.create_vm_calls[1]["source_template"] == "tpl-l4-spot"
     vm_call = client.create_vm_calls[1]

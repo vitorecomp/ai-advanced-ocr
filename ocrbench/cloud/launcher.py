@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from ocrbench.cloud.clients import ProvisioningError, VMInstance
+from ocrbench.cloud.clients import VMInstance
 from ocrbench.cloud.collector import harvest_bucket_results
 from ocrbench.cloud.context import (
     DEFAULT_HF_SECRET_ID,
@@ -21,14 +20,20 @@ from ocrbench.cloud.context import (
 from ocrbench.cloud.jobs import (
     QueuedBatch,
     acquire_bucket_lock,
-    build_job_test_entry,
     lookup_templates,
     pack_batches,
     release_bucket_lock,
-    template_ref,
-    vm_metadata_and_labels,
 )
-from ocrbench.constants import DEFAULT_SPENDING_LIMIT_USD, MAX_CRASH_ATTEMPTS, SCHEMA_VERSION
+from ocrbench.cloud.placement import (
+    DEFAULT_MAX_PROVISION_ROUNDS,
+    DEFAULT_PROVISION_RETRY_BACKOFF_SECONDS,
+    configured_regions,
+    parse_regions_option,
+    pricing_region,
+    provision_batch_vm,
+    zone_to_region,
+)
+from ocrbench.constants import DEFAULT_SPENDING_LIMIT_USD, MAX_CRASH_ATTEMPTS
 from ocrbench.planner import PlannedTest, RunPlan, build_plan
 from ocrbench.shapes import ShapeSpec
 
@@ -46,6 +51,8 @@ class _ActiveVM:
     tests: list[PlannedTest]
     prior_attempt_counts: dict[str, int]
     allow_spot_fallback: bool
+    deprioritized_zones: tuple[str, ...] = ()
+    deprioritized_regions: tuple[str, ...] = ()
 
 
 @dataclass
@@ -77,16 +84,14 @@ def _launch_batch_vm(
     assets: RepoAssets,
     templates: dict[str, dict[str, Any]],
     project_id: str,
+    regions: tuple[str, ...],
     zone: str,
     bucket: str,
+    max_provision_rounds: int,
+    backoff_seconds: float,
     summary: LaunchSummary,
 ) -> _ActiveVM:
     shape = batch.shape
-    prov_order = (
-        (batch.forced_provisioning,)
-        if batch.forced_provisioning
-        else tuple(shape.provisioning_order)
-    )
     short_run = run_id.split("_")[-1]
     machine_name = f"ocrbench-{short_run}-{shape.id.replace('_', '-')}-{vm_index}"
     job_uri = f"gs://{bucket}/runs/{run_id}/jobs/{machine_name}.json"
@@ -95,71 +100,35 @@ def _launch_batch_vm(
     prior_attempts = {
         item.test_key: _count_attempts(ctx, bucket, item.test_key) for item in batch.tests
     }
-    test_entries = [build_job_test_entry(item, assets, bucket) for item in batch.tests]
-
-    last_err: Exception | None = None
-    for idx, prov in enumerate(prov_order):
-        job_payload = {
-            "schema_version": SCHEMA_VERSION,
-            "run_id": run_id,
-            "machine_name": machine_name,
-            "shape": shape.id,
-            "machine_type": shape.machine_type,
-            "provisioning": prov,
-            "gpu": shape.gpu is not None,
-            "hf_secret_name": hf_secret,
-            "tests": test_entries,
-        }
-        ctx.client.gs_write_bytes(job_uri, json.dumps(job_payload, indent=2).encode("utf-8"))
-
-        tpl = template_ref(templates, shape.id, prov)
-        wait_s = shape.flex_start_wait_seconds if prov == "flex_start" else None
-        metadata, labels, metadata_from_file = vm_metadata_and_labels(
-            ctx,
-            run_id=run_id,
-            shape_id=shape.id,
-            prov=prov,
-            machine_name=machine_name,
-            zone=zone,
-            bucket=bucket,
-            job_uri=job_uri,
-            hf_secret=hf_secret,
-        )
-        try:
-            vm = ctx.client.create_vm_from_template(
-                project_id=project_id,
-                zone=zone,
-                name=machine_name,
-                source_template=tpl,
-                request_valid_for_duration=wait_s,
-                metadata=metadata,
-                labels=labels,
-                provisioning=prov,
-                metadata_from_file=metadata_from_file,
-            )
-            summary.vms_launched += 1
-            if idx > 0 and prov == "spot":
-                summary.spot_fallbacks += 1
-            return _ActiveVM(
-                vm=vm,
-                shape=shape,
-                provisioning=prov,
-                tests=list(batch.tests),
-                prior_attempt_counts=prior_attempts,
-                allow_spot_fallback=("spot" in shape.provisioning_order and prov == "flex_start"),
-            )
-        except ProvisioningError as exc:
-            last_err = exc
-            has_next = idx + 1 < len(prov_order)
-            if has_next and (exc.retryable_fallback or prov == "flex_start"):
-                nxt = prov_order[idx + 1]
-                ctx.prompter.warn(
-                    f"Provisioning {prov} unavailable for {machine_name}; falling back to {nxt}."
-                )
-                continue
-            raise
-    assert last_err is not None
-    raise last_err
+    outcome = provision_batch_vm(
+        ctx,
+        run_id=run_id,
+        machine_name=machine_name,
+        job_uri=job_uri,
+        batch=batch,
+        assets=assets,
+        templates=templates,
+        project_id=project_id,
+        regions=regions,
+        preferred_zone=zone,
+        bucket=bucket,
+        hf_secret=hf_secret,
+        max_rounds=max_provision_rounds,
+        backoff_seconds=backoff_seconds,
+    )
+    summary.vms_launched += 1
+    if outcome.used_spot_fallback:
+        summary.spot_fallbacks += 1
+    return _ActiveVM(
+        vm=outcome.vm,
+        shape=shape,
+        provisioning=outcome.provisioning,
+        tests=list(batch.tests),
+        prior_attempt_counts=prior_attempts,
+        allow_spot_fallback=outcome.allow_spot_fallback,
+        deprioritized_zones=outcome.deprioritized_zones,
+        deprioritized_regions=outcome.deprioritized_regions,
+    )
 
 
 def _handle_finished_vm(
@@ -188,14 +157,29 @@ def _handle_finished_vm(
         uncompleted_preempt.append(item)
 
     if uncompleted_crash:
-        queue.append(QueuedBatch(shape=active.shape, tests=uncompleted_crash))
+        queue.append(
+            QueuedBatch(
+                shape=active.shape,
+                tests=uncompleted_crash,
+                deprioritized_zones=active.deprioritized_zones,
+                deprioritized_regions=active.deprioritized_regions,
+            )
+        )
 
     if uncompleted_preempt:
+        preempt_zone = active.vm.zone
+        preempt_region = zone_to_region(preempt_zone)
+        next_zones = active.deprioritized_zones + ((preempt_zone,) if preempt_zone else ())
+        next_regions = active.deprioritized_regions + ((preempt_region,) if preempt_region else ())
         if active.allow_spot_fallback:
             summary.spot_fallbacks += 1
             queue.append(
                 QueuedBatch(
-                    shape=active.shape, tests=uncompleted_preempt, forced_provisioning="spot"
+                    shape=active.shape,
+                    tests=uncompleted_preempt,
+                    forced_provisioning="spot",
+                    deprioritized_zones=next_zones,
+                    deprioritized_regions=next_regions,
                 )
             )
             return
@@ -211,7 +195,14 @@ def _handle_finished_vm(
                     f"Preemption limit ({max_preemption_retries}) exceeded for {item.test_key[:12]}"
                 )
         if retryable:
-            queue.append(QueuedBatch(shape=active.shape, tests=retryable))
+            queue.append(
+                QueuedBatch(
+                    shape=active.shape,
+                    tests=retryable,
+                    deprioritized_zones=next_zones,
+                    deprioritized_regions=next_regions,
+                )
+            )
 
 
 def _clear_forced_markers(ctx: CloudContext, bucket: str, plan: RunPlan) -> None:
@@ -232,10 +223,13 @@ def _run_vm_loop(
     plan: RunPlan,
     assets: RepoAssets,
     project_id: str,
+    regions: tuple[str, ...],
     zone: str,
     bucket: str,
     max_vms: int,
     max_retries: int,
+    max_provision_rounds: int,
+    backoff_seconds: float,
     poll_s: float,
     wait_for_vms: bool,
 ) -> LaunchSummary:
@@ -257,8 +251,11 @@ def _run_vm_loop(
                 assets=assets,
                 templates=templates,
                 project_id=project_id,
+                regions=regions,
                 zone=zone,
                 bucket=bucket,
+                max_provision_rounds=max_provision_rounds,
+                backoff_seconds=backoff_seconds,
                 summary=summary,
             )
             active[avm.vm.name] = avm
@@ -300,14 +297,28 @@ def launch_pending_tests(ctx: CloudContext) -> LaunchSummary:
     max_retries = int(opts.get("max_preemption_retries") or DEFAULT_MAX_PREEMPTION_RETRIES)
     poll_s = float(opts.get("poll_interval_seconds", DEFAULT_POLL_INTERVAL_SECONDS))
     wait_for_vms = bool(opts.get("wait", True))
+    max_provision_rounds = max(
+        1, int(opts.get("max_provision_rounds", DEFAULT_MAX_PROVISION_ROUNDS))
+    )
+    backoff_s = max(
+        0.0,
+        float(opts.get("provision_retry_backoff_seconds", DEFAULT_PROVISION_RETRY_BACKOFF_SECONDS)),
+    )
+    opt_regions = tuple(parse_regions_option(opts.get("regions")))
+    regions = opt_regions or configured_regions(cfg)
 
     lock_uri = acquire_bucket_lock(ctx, cfg.working_bucket, run_id, ttl)
     try:
         assets = resolve_repo_assets(ctx, include_private=True)
+        plan_region = pricing_region(cfg.region, assets)
         force = bool(opts.get("force", False))
         if not force:
             harvest_bucket_results(
-                ctx, assets, bucket=cfg.working_bucket, region=cfg.region, force=False
+                ctx,
+                assets,
+                bucket=cfg.working_bucket,
+                region=plan_region,
+                force=False,
             )
 
         kinds = tuple(opts["kind"]) if opts.get("kind") else ("accuracy", "speed", "probe")
@@ -324,7 +335,7 @@ def launch_pending_tests(ctx: CloudContext) -> LaunchSummary:
             dataset_filter=set(opts["dataset"]) if opts.get("dataset") else None,
             kinds=kinds,
             force=force,
-            region=cfg.region,
+            region=plan_region,
             price_tier=str(opts.get("price_tier") or "on_demand"),
             spending_limit_usd=float(opts.get("max_spend_usd") or DEFAULT_SPENDING_LIMIT_USD),
             enforce_limit=True,
@@ -342,10 +353,13 @@ def launch_pending_tests(ctx: CloudContext) -> LaunchSummary:
             plan=plan,
             assets=assets,
             project_id=cfg.project_id,
+            regions=regions,
             zone=cfg.zone,
             bucket=cfg.working_bucket,
             max_vms=max_vms,
             max_retries=max_retries,
+            max_provision_rounds=max_provision_rounds,
+            backoff_seconds=backoff_s,
             poll_s=poll_s,
             wait_for_vms=wait_for_vms,
         )

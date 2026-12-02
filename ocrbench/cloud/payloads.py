@@ -152,6 +152,10 @@ def _base_envelope(
     status: str,
 ) -> dict[str, Any]:
     meta = run_meta or {}
+    zone = str(marker.get("zone") or "").strip() or None
+    region = str(marker.get("region") or "").strip() or (
+        zone.rsplit("-", 1)[0] if zone and "-" in zone else None
+    )
     return {
         "schema_version": SCHEMA_VERSION,
         "test_key": cand.test_key,
@@ -172,6 +176,8 @@ def _base_envelope(
             "shape": str(marker.get("shape", cand.shape.id)),
             "machine_type": str(marker.get("machine_type", cand.shape.machine_type)),
             "provisioning": str(marker.get("provisioning", "spot")),
+            "region": region,
+            "zone": zone,
             "cpu_platform": marker.get("cpu_platform"),
             "gpu_model": marker.get("gpu_model"),
             "driver_version": marker.get("driver_version"),
