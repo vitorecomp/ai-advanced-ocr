@@ -137,9 +137,16 @@ def test_repo_manifests_load_cleanly() -> None:
     )
 
     repo_root = Path(__file__).resolve().parents[2]
-    for ds in ("sample", "omnidocbench", "olmocr_bench"):
+    expected_redistribution = {
+        "sample": (True, True),
+        "omnidocbench": (False, False),
+        "olmocr_bench": (True, False),
+    }
+    for ds, (allow_out, allow_img) in expected_redistribution.items():
         m = load_dataset_manifest(repo_root / "datasets" / ds / "dataset.yaml")
         assert len(m.manifest_sha256) == 64
+        assert m.allow_output_redistribution is allow_out
+        assert m.license.get("allow_image_redistribution") is allow_img
 
     speed_set = load_speed_set_manifest(repo_root / "datasets" / "speed_set.yaml")
     assert speed_set.page_count == 500
