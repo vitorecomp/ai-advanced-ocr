@@ -23,6 +23,7 @@ from ocrbench.fake import make_synthetic_png, sha256_file
 from ocrbench.manifests import canonical_pages_sha256
 
 CORE_FIXTURE = Path(__file__).resolve().parent.parent / "fixtures" / "core"
+_TPL_KEYS = ("cpu16_spot", "l4_flex_start", "l4_spot", "rtxpro6000_spot", "a100_40gb_spot")
 
 
 class FakePromptIO:
@@ -48,19 +49,13 @@ class FakePromptIO:
         self.warnings.append(message)
 
     def ask_text(self, prompt: str, default: str = "") -> str:
-        if self.answers:
-            return self.answers.pop(0) or default
-        return default
+        return (self.answers.pop(0) or default) if self.answers else default
 
     def ask_secret(self, prompt: str) -> str:
-        if self.secrets:
-            return self.secrets.pop(0)
-        return ""
+        return self.secrets.pop(0) if self.secrets else ""
 
     def confirm(self, prompt: str, *, default: bool = False) -> bool:
-        if self.confirms:
-            return self.confirms.pop(0)
-        return default
+        return self.confirms.pop(0) if self.confirms else default
 
 
 @dataclass
@@ -83,7 +78,9 @@ class FakeCloudClient:
     secrets: dict[str, list[str]] = field(default_factory=dict)
     objects: dict[str, bytes] = field(default_factory=dict)
     vms: dict[str, VMInstance] = field(default_factory=dict)
-    templates: dict[str, dict[str, Any]] = field(default_factory=dict)
+    templates: dict[str, dict[str, Any]] = field(
+        default_factory=lambda: {k: {"id": f"tpl-{k.replace('_', '-')}"} for k in _TPL_KEYS}
+    )
     digests: dict[str, str] = field(default_factory=dict)
     releases: dict[str, list[Path]] = field(default_factory=dict)
     git_dirty: list[str] = field(default_factory=list)

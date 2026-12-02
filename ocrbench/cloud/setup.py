@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -153,6 +154,25 @@ def _validate_bucket_name(bucket_name: str, label: str) -> str:
     return cleaned
 
 
+def build_tf_vars(cfg: LocalConfig, options: Mapping[str, Any]) -> dict[str, Any]:
+    """Build Terraform variables from local config and stage options."""
+    tf_vars: dict[str, Any] = {
+        "project_id": cfg.project_id,
+        "region": cfg.region,
+        "working_bucket_name": cfg.working_bucket,
+    }
+    raw_shapes = options.get("enabled_shapes")
+    if isinstance(raw_shapes, str):
+        shapes = [s.strip() for s in raw_shapes.split(",") if s.strip()]
+    elif isinstance(raw_shapes, (list, tuple, set)):
+        shapes = [str(s).strip() for s in raw_shapes if str(s).strip()]
+    else:
+        shapes = []
+    if shapes:
+        tf_vars["enabled_shapes"] = shapes
+    return tf_vars
+
+
 def stage_infra(ctx: CloudContext) -> int:
     """Create Terraform state bucket if missing, plan, confirm, and apply infra/."""
     cfg = require_cloud_config(ctx)
@@ -172,11 +192,7 @@ def stage_infra(ctx: CloudContext) -> int:
         ctx.prompter.info(f"Creating Terraform state bucket gs://{cfg.state_bucket}...")
         ctx.client.create_bucket(cfg.state_bucket, cfg.project_id, cfg.region)
 
-    tf_vars: dict[str, Any] = {
-        "project_id": cfg.project_id,
-        "region": cfg.region,
-        "working_bucket_name": cfg.working_bucket,
-    }
+    tf_vars = build_tf_vars(cfg, ctx.options)
     ctx.client.terraform_init(infra_dir, cfg.state_bucket, state_prefix="ocrbench/infra")
     plan_text = ctx.client.terraform_plan(infra_dir, tf_vars)
     ctx.prompter.info(plan_text)

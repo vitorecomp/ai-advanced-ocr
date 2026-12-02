@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import tarfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -16,8 +15,10 @@ from ocrbench.cloud.context import (
     resolve_repo_assets,
 )
 from ocrbench.cloud.launcher import stage_launch
+from ocrbench.cloud.payloads import pack_archive, sha256_file
 from ocrbench.cloud.prepare import stage_prepare
 from ocrbench.cloud.setup import (
+    build_tf_vars,
     stage_infra,
     stage_init,
     stage_lock_images,
@@ -37,7 +38,7 @@ def _ensure_archive(
     dataset_id: str,
     raw_outputs: dict[str, Any],
     work_dir: Path,
-) -> tuple[Path, str] | None:
+) -> tuple[Path, str, str] | None:
     archives_dir = (work_dir / "archives").resolve()
     name = str(
         raw_outputs.get("archive_name") or f"{model_id}__{dataset_id}__{test_key[:12]}.tar.gz"
@@ -48,15 +49,12 @@ def _ensure_archive(
     if not archive_path.is_relative_to(archives_dir):
         raise ValidationError(f"archive_name escapes archives directory: {name!r}")
     if archive_path.is_file():
-        return archive_path, name
+        return archive_path, name, sha256_file(archive_path)
     outputs_dir = work_dir / "collect" / test_key / "outputs"
     if not outputs_dir.is_dir():
         return None
-    archive_path.parent.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(archive_path, "w:gz") as tar:
-        for child in sorted(outputs_dir.rglob("*")):
-            tar.add(child, arcname=child.relative_to(outputs_dir).as_posix(), recursive=False)
-    return archive_path, str(name)
+    archive_sha = pack_archive(outputs_dir, archive_path)
+    return archive_path, str(name), archive_sha
 
 
 def stage_publish(ctx: CloudContext) -> int:
@@ -93,10 +91,11 @@ def stage_publish(ctx: CloudContext) -> int:
             )
             if ensured is None:
                 continue
-            archive_path, archive_name = ensured
+            archive_path, archive_name, archive_sha = ensured
             archives_to_upload.append(archive_path)
             raw_out["publishable"] = True
             raw_out["archive_name"] = archive_name
+            raw_out["archive_sha256"] = archive_sha
             raw_out["archive_tag"] = release_tag
             data["raw_outputs"] = raw_out
             write_result(rpath, data)
@@ -220,11 +219,7 @@ def stage_down(ctx: CloudContext) -> int:
         ):
             ctx.prompter.info("Terraform destroy cancelled.")
             return 1
-        tf_vars = {
-            "project_id": cfg.project_id,
-            "region": cfg.region,
-            "working_bucket_name": cfg.working_bucket,
-        }
+        tf_vars = build_tf_vars(cfg, ctx.options)
         ctx.client.terraform_init(ctx.infra_dir, cfg.state_bucket, state_prefix="ocrbench/infra")
         ctx.client.terraform_destroy(ctx.infra_dir, tf_vars)
         ctx.prompter.info("Destroyed Terraform infrastructure.")

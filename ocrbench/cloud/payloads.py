@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import statistics
@@ -12,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ocrbench.cloud.context import RepoAssets
+from ocrbench.cloud.probes import evaluate_probe_checks
 from ocrbench.constants import SCHEMA_VERSION
 from ocrbench.identity import (
     build_accuracy_identity,
@@ -99,19 +101,47 @@ def _percentile(sorted_vals: list[float], pct: float) -> float:
     return sorted_vals[max(0, min(idx, len(sorted_vals) - 1))]
 
 
-def pack_archive(src_dir: Path, archive_path: Path) -> str:
-    """Create a deterministic tar.gz archive of src_dir and return its SHA-256 hex digest."""
-    archive_path.parent.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(archive_path, "w:gz") as tar:
-        if src_dir.is_dir():
-            for child in sorted(src_dir.rglob("*")):
-                arcname = child.relative_to(src_dir).as_posix()
-                tar.add(child, arcname=arcname, recursive=False)
+def sha256_file(path: Path) -> str:
+    """Compute lowercase SHA-256 hex digest of a file."""
     digest = hashlib.sha256()
-    with archive_path.open("rb") as fh:
+    with path.open("rb") as fh:
         for chunk in iter(lambda: fh.read(65536), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _tar_filter(info: tarfile.TarInfo) -> tarfile.TarInfo:
+    info.uid = 0
+    info.gid = 0
+    info.uname = ""
+    info.gname = ""
+    info.mtime = 0
+    return info
+
+
+def pack_archive(src_dir: Path, archive_path: Path) -> str:
+    """Create a deterministic tar.gz archive of src_dir and return its SHA-256 hex digest."""
+    archive_path.parent.mkdir(parents=True, exist_ok=True)
+    with (
+        archive_path.open("wb") as raw_fh,
+        gzip.GzipFile(filename="", mode="wb", fileobj=raw_fh, mtime=0) as gz,
+        tarfile.open(fileobj=gz, mode="w") as tar,
+    ):
+        if src_dir.is_dir():
+            for child in sorted(src_dir.rglob("*")):
+                arcname = child.relative_to(src_dir).as_posix()
+                tar.add(child, arcname=arcname, recursive=False, filter=_tar_filter)
+    return sha256_file(archive_path)
+
+
+def _maybe_pack_archive(
+    outputs_dir: Path, archive_path: Path, *, pack_archives: bool
+) -> str | None:
+    if not pack_archives:
+        return None
+    if not outputs_dir.is_dir() or not any(outputs_dir.rglob("*")):
+        return None
+    return pack_archive(outputs_dir, archive_path)
 
 
 def _base_envelope(
@@ -176,6 +206,7 @@ def build_accuracy_payload(
     archives_dir: Path,
     *,
     status: str,
+    pack_archives: bool = True,
 ) -> dict[str, Any]:
     """Assemble and archive a validated accuracy test result dictionary."""
     assert cand.dataset is not None
@@ -193,7 +224,9 @@ def build_accuracy_payload(
     archive_sha: str | None = None
     if outputs_dir.is_dir() and any(outputs_dir.rglob("*")):
         archive_name = f"{cand.model.id}__{cand.dataset.id}__{cand.test_key[:12]}.tar.gz"
-        archive_sha = pack_archive(outputs_dir, archives_dir / archive_name)
+        archive_sha = _maybe_pack_archive(
+            outputs_dir, archives_dir / archive_name, pack_archives=pack_archives
+        )
 
     payload.update(
         {
@@ -233,6 +266,7 @@ def build_speed_payload(
     archives_dir: Path,
     *,
     status: str,
+    pack_archives: bool = True,
 ) -> dict[str, Any]:
     """Assemble and archive a validated speed test result dictionary."""
     assert cand.speed_set is not None
@@ -244,9 +278,11 @@ def build_speed_payload(
     sweep = list(ss.get("sweep", []))
     timings = _read_timings(outputs_dir)
 
-    if outputs_dir.is_dir() and any(outputs_dir.rglob("*")):
-        archive_name = f"{cand.model.id}__{cand.shape.id}__{cand.test_key[:12]}.tar.gz"
-        pack_archive(outputs_dir, archives_dir / archive_name)
+    _maybe_pack_archive(
+        outputs_dir,
+        archives_dir / f"{cand.model.id}__{cand.shape.id}__{cand.test_key[:12]}.tar.gz",
+        pack_archives=pack_archives,
+    )
 
     pps_vals = [float(p.get("pages_per_second", 0.0)) for p in passes] or [0.0]
     passes_valid = bool(passes) and all(
@@ -300,17 +336,25 @@ def build_probe_payload(
     archives_dir: Path,
     *,
     status: str,
+    pack_archives: bool = True,
+    datasets_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Assemble and archive a validated probe test result dictionary."""
     assert cand.dataset is not None
     payload = _base_envelope(cand, marker, run_meta, status=status)
     timings = _read_timings(outputs_dir)
-    checks_path = outputs_dir / "probe_checks.json"
-    checks = json.loads(checks_path.read_text(encoding="utf-8")) if checks_path.is_file() else {}
-    if outputs_dir.is_dir() and any(outputs_dir.rglob("*")):
-        pack_archive(
-            outputs_dir, archives_dir / f"{cand.model.id}__probes__{cand.test_key[:12]}.tar.gz"
-        )
+    checks = evaluate_probe_checks(
+        cand.model,
+        outputs_dir,
+        dataset_path=cand.dataset.path,
+        datasets_dir=datasets_dir,
+        status=status,
+    )
+    _maybe_pack_archive(
+        outputs_dir,
+        archives_dir / f"{cand.model.id}__probes__{cand.test_key[:12]}.tar.gz",
+        pack_archives=pack_archives,
+    )
     failed = sum(1 for t in timings if t.get("status") == "failed")
     payload.update(
         {
