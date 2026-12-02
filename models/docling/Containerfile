@@ -19,6 +19,8 @@ from pathlib import Path; \
 from docling.utils.model_downloader import download_models; \
 download_models(output_dir=Path('/opt/docling-models'), with_layout=True, with_tableformer=True, with_rapidocr=True, with_code_formula=False, with_picture_classifier=False)"
 
+RUN pip install --no-cache-dir onnxruntime==1.32.0
+
 WORKDIR /app
 COPY ocrbench/runner /app/ocrbench/runner
 COPY models/docling/adapter.py /app/adapter.py

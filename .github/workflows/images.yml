@@ -8,6 +8,7 @@ on:
       - "models/*/Containerfile"
       - "models/*/adapter.py"
       - "scorers/*/Containerfile"
+      - "scorers/*/score_entrypoint.py"
       - "ocrbench/runner/**"
       - ".github/workflows/images.yml"
 
@@ -29,17 +30,40 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, pathlib
+
+          def read_image_name(manifest_path: pathlib.Path, fallback: str) -> str:
+              if not manifest_path.is_file():
+                  return fallback
+              in_container = False
+              for line in manifest_path.read_text(encoding="utf-8").splitlines():
+                  stripped = line.strip()
+                  if not stripped or stripped.startswith("#"):
+                      continue
+                  if not line[0].isspace():
+                      in_container = stripped == "container:"
+                      continue
+                  if in_container and stripped.startswith("image_name:"):
+                      val = stripped.split(":", 1)[1].split("#", 1)[0].strip().strip("\"'")
+                      if val:
+                          return val
+              return fallback
+
           entries = []
           for root_dir in ("models", "scorers"):
               base = pathlib.Path(root_dir)
               if not base.is_dir():
                   continue
+              prefix = "model" if root_dir == "models" else "scorer"
+              manifest_file = "model.yaml" if root_dir == "models" else "scorer.yaml"
               for cf in sorted(base.glob("*/Containerfile")):
                   name = cf.parent.name
-                  prefix = "model" if root_dir == "models" else "scorer"
+                  fallback = f"{prefix}-{name.replace('_', '-')}"
+                  image_name = read_image_name(cf.parent / manifest_file, fallback)
+                  ctx = "." if root_dir == "models" else str(cf.parent)
                   entries.append({
                       "containerfile": str(cf),
-                      "image_name": f"{prefix}-{name}",
+                      "context": ctx,
+                      "image_name": image_name,
                   })
           payload = json.dumps({"include": entries})
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
@@ -77,12 +101,13 @@ jobs:
           images: ghcr.io/${{ github.repository }}/${{ matrix.image_name }}
           tags: |
             type=sha,prefix=sha-
+            type=raw,value=main
             type=raw,value=latest
 
       - name: Build and push container image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
+          context: ${{ matrix.context }}
           file: ${{ matrix.containerfile }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
