@@ -180,6 +180,21 @@ def _render_speed_cost_section(data: Mapping[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _format_attribution_line(attr: Mapping[str, Any] | None) -> str | None:
+    if not isinstance(attr, Mapping):
+        return None
+    ds_name = str(attr.get("dataset_name") or attr.get("dataset") or "")
+    lic_spdx = str(attr.get("license_spdx") or "none")
+    lic_name = str(attr.get("license_name") or "").strip()
+    lic_label = f"{lic_spdx} ({lic_name})" if lic_name and lic_name != lic_spdx else lic_spdx
+    parts = [f"Output attribution: **{ds_name}** — License: `{lic_label}`"]
+    if attr.get("license_url"):
+        parts.append(f"License URL: `{attr['license_url']}`")
+    if attr.get("source_url"):
+        parts.append(f"Source: `{attr['source_url']}`")
+    return " | ".join(parts)
+
+
 def _render_accuracy_section(data: Mapping[str, Any]) -> str:
     lines = ["## 4. Accuracy by Dataset", ""]
     datasets_map = data.get("accuracy_by_dataset") or {}
@@ -192,6 +207,10 @@ def _render_accuracy_section(data: Mapping[str, Any]) -> str:
         lines.append("")
         dir_label = "higher is better" if block.get("higher_is_better", True) else "lower is better"
         lines.append(f"Headline metric: `{block.get('headline_metric', 'overall')}` ({dir_label})")
+        attr_line = _format_attribution_line(block.get("attribution"))
+        if attr_line:
+            lines.append("")
+            lines.append(attr_line)
         lines.append("")
         rows: list[list[str]] = []
         doc_rows: list[list[str]] = []
