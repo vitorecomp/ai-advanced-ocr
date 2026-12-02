@@ -3,7 +3,36 @@
 from collections.abc import Mapping
 from typing import Any
 
+from ocrbench.manifests import DatasetManifest
 from ocrbench.report.loader import ReportInputs
+
+
+def dataset_source_url(ds: DatasetManifest | None) -> str | None:
+    """Return canonical external source URL (or repo-relative path) for a dataset."""
+    if ds is None:
+        return None
+    raw = str(ds.source.get("url_or_repo") or "").strip()
+    if not raw:
+        return None
+    if raw.startswith(("http://", "https://")):
+        return raw
+    if str(ds.source.get("type", "")) == "huggingface":
+        return f"https://huggingface.co/datasets/{raw}"
+    return raw
+
+
+def dataset_attribution(ds: DatasetManifest | None) -> dict[str, Any] | None:
+    """Return attribution metadata for datasets allowing output redistribution."""
+    if ds is None or ds.is_private or not bool(ds.license.get("allow_output_redistribution")):
+        return None
+    return {
+        "dataset": ds.id,
+        "dataset_name": ds.name,
+        "license_spdx": ds.license.get("spdx"),
+        "license_name": ds.license.get("name"),
+        "license_url": ds.license.get("url"),
+        "source_url": dataset_source_url(ds),
+    }
 
 
 def _pick_headline_accuracy(
@@ -62,6 +91,7 @@ def _build_model_raw_outputs(model_id: str, inputs: ReportInputs) -> list[dict[s
                 "archive_tag": raw_out.get("archive_tag") if publishable else None,
                 "publishable": publishable,
                 "url": raw_out.get("url") if publishable else None,
+                "attribution": dataset_attribution(ds) if publishable else None,
             }
         )
     return outputs

@@ -13,7 +13,11 @@ from ocrbench.report.features import (
     model_display_name,
 )
 from ocrbench.report.loader import ReportInputs, load_report_inputs
-from ocrbench.report.models_builder import build_models_section
+from ocrbench.report.models_builder import (
+    build_models_section,
+    dataset_attribution,
+    dataset_source_url,
+)
 from ocrbench.report.speed_builder import build_speed_cost_matrix
 
 _VALIDATION_REQUIRED_COUNT = 2
@@ -95,6 +99,7 @@ def _build_accuracy_by_dataset(inputs: ReportInputs) -> dict[str, dict[str, Any]
             "doc_types": sorted(discovered_doc_types),
             "allow_output_redistribution": allow_out,
             "allow_image_redistribution": allow_img,
+            "attribution": dataset_attribution(ds),
             "results": entries,
         }
     return out
@@ -224,8 +229,12 @@ def _build_method(inputs: ReportInputs, price_region: str, results_date: str) ->
             "render": dict(ds.render),
             "scorer": ds.scorer,
             "license_spdx": ds.license.get("spdx"),
+            "license_name": ds.license.get("name"),
+            "license_url": ds.license.get("url"),
+            "source_url": dataset_source_url(ds),
             "allow_output_redistribution": bool(ds.license.get("allow_output_redistribution")),
             "allow_image_redistribution": bool(ds.license.get("allow_image_redistribution")),
+            "attribution": dataset_attribution(ds),
         }
         for _, ds in sorted(inputs.datasets.items())
         if not ds.is_private
