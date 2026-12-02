@@ -1,0 +1,32 @@
+schema_version: 1
+id: outputs_only
+name: Outputs Only Set
+wave: 1
+kind: public
+enabled: true
+version: "1"
+license:
+  spdx: CC-BY-4.0
+  name: CC BY
+  allow_output_redistribution: true
+  allow_image_redistribution: false
+  url: https://example.org/oo
+source:
+  type: url
+  url_or_repo: https://example.org/oo
+  revision: "1"
+  prepare_script: null
+render:
+  dpi: 200
+  format: png
+  color: rgb
+page_count: 4
+doc_types: [plain_text]
+hashes:
+  manifest_sha256: "3333333333333333333333333333333333333333333333333333333333333333"
+scorer: omni_scorer
+metrics:
+  headline: overall
+  higher_is_better: true
+  fields: [overall]
+feature_mapping: []

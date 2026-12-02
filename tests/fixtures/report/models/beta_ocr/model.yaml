@@ -1,0 +1,46 @@
+schema_version: 1
+id: beta_ocr
+name: Beta OCR
+kind: pipeline
+wave: 1
+first_four: true
+enabled: true
+model_version: "2.0.0"
+adapter: "ocrbench.fake:run_fake_model"
+license:
+  spdx: MIT
+  name: MIT License
+  commercial_use: "yes"
+  url: https://opensource.org/licenses/MIT
+weights:
+  - id: main
+    source: none
+    repo: org/beta
+    revision: rev2
+    gated: false
+    size_gb: 0.5
+    baked_in: true
+container:
+  image_name: model-beta
+  context_dir: models/beta_ocr
+hardware:
+  supported_shapes: [cpu16, l4]
+  accuracy_shape: cpu16
+  gpu_mem_min_gb: 0.0
+serving:
+  engine: cpu
+  precision: fp32
+  max_pages_in_flight: 8
+capabilities:
+  output_formats: [markdown]
+  returns_boxes: false
+  bounding_boxes: "no"
+  figures_charts: "no"
+  forms: "no"
+  evidence_urls: []
+published_scores:
+  - dataset: omnidocbench
+    version: "1.6"
+    metric: overall
+    value: 79.0
+    url: https://example.org/beta-bench

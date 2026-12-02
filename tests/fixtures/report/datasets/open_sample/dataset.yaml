@@ -1,0 +1,32 @@
+schema_version: 1
+id: open_sample
+name: Open Sample
+wave: 1
+kind: synthetic
+enabled: true
+version: "1"
+license:
+  spdx: CC0-1.0
+  name: CC0
+  allow_output_redistribution: true
+  allow_image_redistribution: true
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+source:
+  type: local_generator
+  url_or_repo: datasets/open_sample
+  revision: "1"
+  prepare_script: null
+render:
+  dpi: 150
+  format: png
+  color: rgb
+page_count: 5
+doc_types: [plain_text, table]
+hashes:
+  manifest_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+scorer: omni_scorer
+metrics:
+  headline: overall
+  higher_is_better: true
+  fields: [overall]
+feature_mapping: []

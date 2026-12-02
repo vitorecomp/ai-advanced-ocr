@@ -1,0 +1,32 @@
+schema_version: 1
+id: omnidocbench
+name: OmniDocBench
+wave: 1
+kind: public
+enabled: true
+version: "1.6"
+license:
+  spdx: NOASSERTION
+  name: Research Only
+  allow_output_redistribution: false
+  allow_image_redistribution: false
+  url: https://example.org/omni
+source:
+  type: huggingface
+  url_or_repo: opendatalab/OmniDocBench
+  revision: rev1
+  prepare_script: null
+render:
+  dpi: null
+  format: png
+  color: rgb
+page_count: 10
+doc_types: [academic, newspaper]
+hashes:
+  manifest_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+scorer: omni_scorer
+metrics:
+  headline: overall
+  higher_is_better: true
+  fields: [overall, table_teds, formula_cdm]
+feature_mapping: [tables, formulas, reading_order]

@@ -5,15 +5,19 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import ModuleType
+
+import pytest
 
 from ocrbench.config import LocalConfig, PrivateDatasetRef, load_local_config, save_local_config
-from ocrbench.errors import ValidationError
+from ocrbench.errors import UnavailableStageError, ValidationError
 from ocrbench.fake import prepare_local_dataset, run_fake_model, score_local_outputs
 from ocrbench.identity import build_accuracy_identity
 from ocrbench.images import load_images_lock
 from ocrbench.local_run import run_local
 from ocrbench.manifests import load_dataset_manifest, load_model_manifest, load_scorer_manifest
 from ocrbench.results import load_result, verify_run_meta_matches_identity
+from ocrbench.seams import require_plugin
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_ROOT = REPO_ROOT / "tests" / "fixtures" / "core"
@@ -165,7 +169,7 @@ def test_cli_help_local_run_and_loud_stubs(tmp_path: Path) -> None:
     assert run2.returncode == 0
     assert "planned=0, skipped_done=1, executed=0" in run2.stdout
 
-    # Unimplemented cloud stage must fail loudly (never pretend to work).
+    # Unconfigured cloud stage fails cleanly with Error:, and require_plugin fails loudly.
     launch_proc = subprocess.run(
         [sys.executable, "-m", "ocrbench.cli", "launch"],
         cwd=str(REPO_ROOT),
@@ -174,7 +178,39 @@ def test_cli_help_local_run_and_loud_stubs(tmp_path: Path) -> None:
         check=False,
     )
     assert launch_proc.returncode != 0
-    assert "ocrbench.cloud" in launch_proc.stderr
+    assert "Error:" in launch_proc.stderr
+
+    with pytest.raises(UnavailableStageError, match="ocrbench.nonexistent_plugin"):
+        require_plugin("ocrbench.nonexistent_plugin", "launch")
+
+
+def test_local_run_invokes_report_and_site_seams(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    results_dir = tmp_path / "results"
+    work_dir = tmp_path / "work"
+    site_fixture_data = REPO_ROOT / "tests" / "fixtures" / "site" / "sample_data.json"
+
+    fake_report = ModuleType("ocrbench.report")
+
+    def _fake_build_report(
+        *, repo_root: Path, results_dir: Path, price_file: Path, output_dir: Path
+    ) -> Path:
+        del repo_root, results_dir, price_file
+        output_dir.mkdir(parents=True, exist_ok=True)
+        out_json = output_dir / "data.json"
+        out_json.write_text(site_fixture_data.read_text(encoding="utf-8"), encoding="utf-8")
+        return out_json
+
+    fake_report.build_report = _fake_build_report  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "ocrbench.report", fake_report)
+
+    summary = run_local(repo_root=REPO_ROOT, results_dir=results_dir, work_dir=work_dir)
+    assert summary.executed_count == 1
+    assert summary.report_called is True
+    assert summary.site_called is True
+    assert (work_dir / "_site" / "index.html").is_file()
+    assert (work_dir / "_site" / "data.json").is_file()
 
 
 def test_cli_error_handling_without_tracebacks(tmp_path: Path) -> None:

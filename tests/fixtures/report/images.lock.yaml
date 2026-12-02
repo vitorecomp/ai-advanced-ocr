@@ -1,0 +1,17 @@
+schema_version: 1
+registry: ghcr.io/example/ocrbench
+images:
+  models:
+    alpha_ocr:
+      image_name: model-alpha
+      tag: v1
+      digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    beta_ocr:
+      image_name: model-beta
+      tag: v1
+      digest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  scorers:
+    omni_scorer:
+      image_name: scorer-omni
+      tag: v1
+      digest: sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc

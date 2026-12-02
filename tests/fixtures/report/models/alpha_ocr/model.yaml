@@ -1,0 +1,46 @@
+schema_version: 1
+id: alpha_ocr
+name: Alpha OCR
+kind: ocr_vlm
+wave: 1
+first_four: true
+enabled: true
+model_version: "1.0.0"
+adapter: "ocrbench.fake:run_fake_model"
+license:
+  spdx: Apache-2.0
+  name: Apache License 2.0
+  commercial_use: "yes"
+  url: https://www.apache.org/licenses/LICENSE-2.0
+weights:
+  - id: main
+    source: huggingface
+    repo: org/alpha
+    revision: rev1
+    gated: false
+    size_gb: 2.0
+    baked_in: false
+container:
+  image_name: model-alpha
+  context_dir: models/alpha_ocr
+hardware:
+  supported_shapes: [l4, rtxpro6000]
+  accuracy_shape: l4
+  gpu_mem_min_gb: 12.0
+serving:
+  engine: vllm
+  precision: bf16
+  max_pages_in_flight: 16
+capabilities:
+  output_formats: [markdown, json]
+  returns_boxes: true
+  bounding_boxes: "yes"
+  figures_charts: "partial"
+  forms: "no"
+  evidence_urls: [https://example.org/alpha]
+published_scores:
+  - dataset: omnidocbench
+    version: "1.6"
+    metric: overall
+    value: 85.0
+    url: https://example.org/alpha-bench

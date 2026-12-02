@@ -39,44 +39,47 @@ class LocalRunSummary:
     result_files: tuple[Path, ...]
     ledger_file: Path | None
     report_called: bool
+    site_called: bool = False
 
 
-def _resolve_local_assets(
-    repo_root: Path,
-) -> tuple[
-    ModelManifest, DatasetManifest, Path, ScorerManifest, ShapesConfig, PriceFile, ImagesLock
-]:
+@dataclass(frozen=True)
+class _LocalAssets:
+    model: ModelManifest
+    dataset: DatasetManifest
+    sample_dir: Path
+    scorer: ScorerManifest
+    shapes: ShapesConfig
+    price_file: PriceFile
+    lock_file: ImagesLock
+
+
+def _pick_path(preferred: Path, fallback: Path) -> Path:
+    return preferred if preferred.exists() else fallback
+
+
+def _resolve_local_assets(repo_root: Path) -> _LocalAssets:
     fixture_root = repo_root / "tests" / "fixtures" / "core"
 
     real_sample = repo_root / "datasets" / "sample"
-    sample_dir = (
-        real_sample
-        if (real_sample / "dataset.yaml").is_file()
-        else (fixture_root / "datasets" / "sample")
-    )
+    sample_dir = _pick_path(real_sample, fixture_root / "datasets" / "sample")
+    if not (sample_dir / "dataset.yaml").is_file():
+        sample_dir = fixture_root / "datasets" / "sample"
     dataset = load_dataset_manifest(sample_dir / "dataset.yaml")
     model = load_model_manifest(fixture_root / "models" / "fake_ocr" / "model.yaml")
 
     scorer_id = dataset.scorer or "local_exact"
-    real_scorer = repo_root / "scorers" / scorer_id / "scorer.yaml"
-    scorer_path = (
-        real_scorer
-        if real_scorer.is_file()
-        else fixture_root / "scorers" / "local_exact" / "scorer.yaml"
+    scorer = load_scorer_manifest(
+        _pick_path(
+            repo_root / "scorers" / scorer_id / "scorer.yaml",
+            fixture_root / "scorers" / "local_exact" / "scorer.yaml",
+        )
     )
-    scorer = load_scorer_manifest(scorer_path)
-
-    real_shapes = repo_root / "infra" / "shapes.yaml"
     shapes = load_shapes_config(
-        real_shapes if real_shapes.is_file() else fixture_root / "infra" / "shapes.yaml"
+        _pick_path(repo_root / "infra" / "shapes.yaml", fixture_root / "infra" / "shapes.yaml")
     )
-
     real_pricing_dir = repo_root / "pricing" / "gcp"
-    pricing_dir = (
-        real_pricing_dir
-        if real_pricing_dir.is_dir() and list(real_pricing_dir.glob("*.yaml"))
-        else fixture_root / "pricing" / "gcp"
-    )
+    has_real_pricing = real_pricing_dir.is_dir() and bool(list(real_pricing_dir.glob("*.yaml")))
+    pricing_dir = real_pricing_dir if has_real_pricing else (fixture_root / "pricing" / "gcp")
     price_file = load_price_file(find_latest_price_file(pricing_dir))
 
     real_lock = repo_root / "images.lock.yaml"
@@ -86,7 +89,7 @@ def _resolve_local_assets(
         if scorer.id in repo_lock.scorers and model.id in repo_lock.models:
             lock_file = repo_lock
 
-    return model, dataset, sample_dir, scorer, shapes, price_file, lock_file
+    return _LocalAssets(model, dataset, sample_dir, scorer, shapes, price_file, lock_file)
 
 
 def _percentile(sorted_vals: list[float], pct: float) -> float:
@@ -119,10 +122,6 @@ def _build_accuracy_result(
     latencies = sorted(float(t["inference_seconds"]) for t in timings)
     total_pages = len(timings)
     failed_pages = sum(1 for t in timings if t["status"] == "failed")
-    cutoff_pages = sum(1 for t in timings if t["status"] == "cutoff")
-    looped_pages = sum(1 for t in timings if t["status"] == "looped")
-    succeeded_pages = total_pages - failed_pages
-
     return {
         "schema_version": SCHEMA_VERSION,
         "test_key": test_key,
@@ -154,10 +153,10 @@ def _build_accuracy_result(
         "dataset_version": dataset.version,
         "pages": {
             "total": total_pages,
-            "succeeded": succeeded_pages,
+            "succeeded": total_pages - failed_pages,
             "failed": failed_pages,
-            "cutoff": cutoff_pages,
-            "looped": looped_pages,
+            "cutoff": sum(1 for t in timings if t["status"] == "cutoff"),
+            "looped": sum(1 for t in timings if t["status"] == "looped"),
         },
         "timings_summary": {
             "total_inference_seconds": round(sum(latencies), 6),
@@ -206,17 +205,16 @@ def _execute_local_item(
     *,
     run_id: str,
     item: PlannedTest,
-    model: ModelManifest,
+    assets: _LocalAssets,
     model_digest: str,
-    dataset: DatasetManifest,
-    scorer: ScorerManifest,
     scorer_digest: str,
-    shapes: ShapesConfig,
     prepared_ds: Path,
     manifest: dict[str, Any],
     active_work: Path,
     active_results: Path,
 ) -> Path:
+    model = assets.model
+    dataset = assets.dataset
     out_dir = active_work / "runs" / run_id / item.test_key
     out_dir.mkdir(parents=True, exist_ok=True)
     model_cfg = {
@@ -228,12 +226,7 @@ def _execute_local_item(
     (prepared_ds / "model_config.json").write_text(
         json.dumps(model_cfg, indent=2), encoding="utf-8"
     )
-    rc = run_fake_model(
-        mode="accuracy",
-        input_dir=prepared_ds,
-        output_dir=out_dir,
-        model=model,
-    )
+    rc = run_fake_model(mode="accuracy", input_dir=prepared_ds, output_dir=out_dir, model=model)
     if rc != 0:
         raise BenchError(f"Fake model failed unexpectedly with exit code {rc}")
 
@@ -242,10 +235,10 @@ def _execute_local_item(
         ground_truth_dir=prepared_ds / "ground_truth",
         manifest=manifest,
         dataset=dataset,
-        scorer=scorer,
+        scorer=assets.scorer,
         scorer_image_digest=scorer_digest,
     )
-    shape_spec = shapes.shapes[item.shape]
+    shape_spec = assets.shapes.shapes[item.shape]
     result_payload = _build_accuracy_result(
         run_id=run_id,
         model=model,
@@ -312,23 +305,21 @@ def run_local(
     force: bool = False,
 ) -> LocalRunSummary:
     """Execute a complete local run (prepare -> plan -> fake model -> score -> results)."""
-    model, dataset, sample_dir, scorer, shapes, price_file, lock_file = _resolve_local_assets(
-        repo_root
-    )
+    assets = _resolve_local_assets(repo_root)
     active_work = work_dir or (repo_root / ".bench_work" / "local")
     active_results = results_dir or (active_work / "results")
     run_id = f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}_{uuid.uuid4().hex[:8]}"
     started_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    prepared_ds = prepare_local_dataset(sample_dir, active_work / "prepared", dataset)
+    prepared_ds = prepare_local_dataset(assets.sample_dir, active_work / "prepared", assets.dataset)
     manifest = json.loads((prepared_ds / "manifest.json").read_text(encoding="utf-8"))
     plan: RunPlan = build_plan(
-        models={model.id: model},
-        datasets={dataset.id: dataset},
+        models={assets.model.id: assets.model},
+        datasets={assets.dataset.id: assets.dataset},
         speed_set=None,
-        shapes=shapes,
-        price_file=price_file,
-        images_lock=lock_file,
+        shapes=assets.shapes,
+        price_file=assets.price_file,
+        images_lock=assets.lock_file,
         results_root=active_results,
         kinds=("accuracy",),
         force=force,
@@ -344,22 +335,19 @@ def run_local(
             report_called=False,
         )
 
-    model_digest = lock_file.model_digest(model.id)
+    model_digest = assets.lock_file.model_digest(assets.model.id)
     scorer_digest = (
-        lock_file.scorers[scorer.id].digest
-        if scorer.id in lock_file.scorers
+        assets.lock_file.scorers[assets.scorer.id].digest
+        if assets.scorer.id in assets.lock_file.scorers
         else "sha256:" + ("0" * 64)
     )
     written = [
         _execute_local_item(
             run_id=run_id,
             item=item,
-            model=model,
+            assets=assets,
             model_digest=model_digest,
-            dataset=dataset,
-            scorer=scorer,
             scorer_digest=scorer_digest,
-            shapes=shapes,
             prepared_ds=prepared_ds,
             manifest=manifest,
             active_work=active_work,
@@ -371,21 +359,29 @@ def run_local(
         active_results=active_results,
         run_id=run_id,
         started_at=started_at,
-        shape=model.effective_accuracy_shape,
+        shape=assets.model.effective_accuracy_shape,
         planned=len(plan.pending),
         completed=len(written),
     )
 
-    report_called = False
+    report_called, site_called = False, False
     report_mod = try_load_plugin("ocrbench.report")
     if report_mod is not None and hasattr(report_mod, "build_report"):
-        report_mod.build_report(
+        data_json = report_mod.build_report(
             repo_root=repo_root,
             results_dir=active_results,
-            price_file=price_file.path,
+            price_file=assets.price_file.path,
             output_dir=active_work / "reports",
         )
         report_called = True
+        site_mod = try_load_plugin("ocrbench.site") if data_json is not None else None
+        if site_mod is not None and hasattr(site_mod, "build_site"):
+            site_mod.build_site(
+                data_json_path=Path(data_json),
+                site_dir=repo_root / "site",
+                output_dir=active_work / "_site",
+            )
+            site_called = True
 
     return LocalRunSummary(
         run_id=run_id,
@@ -395,4 +391,5 @@ def run_local(
         result_files=tuple(written),
         ledger_file=ledger_path,
         report_called=report_called,
+        site_called=site_called,
     )
