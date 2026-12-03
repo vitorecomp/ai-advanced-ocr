@@ -22,6 +22,7 @@ from ocrbench.cloud.placement import pricing_region
 from ocrbench.cloud.prepare import stage_prepare
 from ocrbench.cloud.setup import (
     build_tf_vars,
+    emit_terraform_output,
     stage_infra,
     stage_init,
     stage_lock_images,
@@ -270,7 +271,13 @@ def stage_down(ctx: CloudContext) -> int:
             ctx.prompter.info(f"Deleted {removed_nats} on-demand Cloud Router/NAT gateway(s).")
         tf_vars = build_tf_vars(cfg, ctx.options)
         ctx.client.terraform_init(ctx.infra_dir, cfg.state_bucket, state_prefix="ocrbench/infra")
-        ctx.client.terraform_destroy(ctx.infra_dir, tf_vars)
+        destroy_text = ctx.client.terraform_destroy(ctx.infra_dir, tf_vars)
+        emit_terraform_output(
+            ctx,
+            action="destroy",
+            output_text=destroy_text,
+            fallback_summary="Destroy complete.",
+        )
         ctx.prompter.info("Destroyed Terraform infrastructure.")
     return 0
 

@@ -269,7 +269,7 @@ class SubprocessCloudClient(LocalToolsMixin):
         cmd = ["terraform", f"-chdir={infra_dir}", "plan", "-input=false", *_tf_var_args(tf_vars)]
         return require_ok(self._runner.run(cmd), "terraform plan")
 
-    def terraform_apply(self, infra_dir: Path, tf_vars: dict[str, Any]) -> None:
+    def terraform_apply(self, infra_dir: Path, tf_vars: dict[str, Any]) -> str:
         cmd = [
             "terraform",
             f"-chdir={infra_dir}",
@@ -278,9 +278,9 @@ class SubprocessCloudClient(LocalToolsMixin):
             "-auto-approve",
             *_tf_var_args(tf_vars),
         ]
-        require_ok(self._runner.run(cmd), "terraform apply")
+        return require_ok(self._runner.run(cmd), "terraform apply")
 
-    def terraform_destroy(self, infra_dir: Path, tf_vars: dict[str, Any]) -> None:
+    def terraform_destroy(self, infra_dir: Path, tf_vars: dict[str, Any]) -> str:
         cmd = [
             "terraform",
             f"-chdir={infra_dir}",
@@ -289,7 +289,7 @@ class SubprocessCloudClient(LocalToolsMixin):
             "-auto-approve",
             *_tf_var_args(tf_vars),
         ]
-        require_ok(self._runner.run(cmd), "terraform destroy")
+        return require_ok(self._runner.run(cmd), "terraform destroy")
 
     def terraform_output(self, infra_dir: Path) -> dict[str, Any]:
         res = self._runner.run(["terraform", f"-chdir={infra_dir}", "output", "-json"])

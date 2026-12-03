@@ -277,6 +277,45 @@ def stage_init(ctx: CloudContext) -> int:
 
 
 _BUCKET_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$")
+_ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+_TF_SUMMARY_PREFIXES = ("Plan:", "No changes.", "Apply complete!", "Destroy complete!")
+
+
+def summarize_terraform_output(output_text: str, fallback: str) -> str:
+    """Return Terraform's final summary line with ANSI escape sequences stripped."""
+    cleaned = _ANSI_ESCAPE_RE.sub("", output_text)
+    for line in reversed(cleaned.splitlines()):
+        stripped = line.strip()
+        if stripped.startswith(_TF_SUMMARY_PREFIXES):
+            return stripped
+    return fallback
+
+
+def emit_terraform_output(
+    ctx: CloudContext,
+    *,
+    action: str,
+    output_text: str,
+    fallback_summary: str,
+) -> None:
+    """Print full Terraform output with --verbose; otherwise print summary and save full log."""
+    if ctx.options.get("verbose"):
+        if output_text.strip():
+            ctx.prompter.info(output_text)
+        else:
+            ctx.prompter.info(fallback_summary)
+        return
+    summary = summarize_terraform_output(output_text, fallback_summary)
+    log_note = ""
+    if output_text.strip():
+        log_path = ctx.work_dir / "logs" / f"terraform-{action}.log"
+        try:
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            log_path.write_text(_ANSI_ESCAPE_RE.sub("", output_text), encoding="utf-8")
+            log_note = f" (full output saved to {log_path}; pass --verbose to print)"
+        except OSError:
+            log_note = " (pass --verbose to print full output)"
+    ctx.prompter.info(f"Terraform {action}: {summary}{log_note}")
 
 
 def _validate_bucket_name(bucket_name: str, label: str) -> str:
@@ -346,13 +385,24 @@ def stage_infra(ctx: CloudContext) -> int:
     tf_vars = build_tf_vars(cfg, ctx.options)
     ctx.client.terraform_init(infra_dir, cfg.state_bucket, state_prefix="ocrbench/infra")
     plan_text = ctx.client.terraform_plan(infra_dir, tf_vars)
-    ctx.prompter.info(plan_text)
+    emit_terraform_output(
+        ctx,
+        action="plan",
+        output_text=plan_text,
+        fallback_summary="plan ready.",
+    )
 
     if not ctx.assume_yes and not ctx.prompter.confirm("Apply Terraform plan?", default=False):
         ctx.prompter.info("Terraform apply cancelled.")
         return 1
 
-    ctx.client.terraform_apply(infra_dir, tf_vars)
+    apply_text = ctx.client.terraform_apply(infra_dir, tf_vars)
+    emit_terraform_output(
+        ctx,
+        action="apply",
+        output_text=apply_text,
+        fallback_summary="Apply complete.",
+    )
     outputs = ctx.client.terraform_output(infra_dir)
     if isinstance(outputs.get("working_bucket_name"), str) and outputs["working_bucket_name"]:
         cfg.working_bucket = outputs["working_bucket_name"]

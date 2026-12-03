@@ -141,7 +141,7 @@ def test_run_benchmark_syntax_and_help() -> None:
     assert res.returncode == 0
     for token in ("--infra", "--bench", "--destroy", "--trial", "--dry-run", "--log-file"):
         assert token in res.stdout
-    for token in ("--model", "--dataset", "--kind", "--wave", "--max-spend-usd"):
+    for token in ("--model", "--dataset", "--kind", "--wave", "--max-spend-usd", "--verbose"):
         assert token in res.stdout
 
 
@@ -159,6 +159,20 @@ def test_run_benchmark_dry_run_phase_selection(tmp_path: Path) -> None:
     assert " down --destroy-infra " in default_res.stdout
     # Image digests are locked before any cloud resource is created.
     assert default_res.stdout.index(" lock-images ") < default_res.stdout.index("cfg.yaml infra ")
+    assert "--verbose" not in default_res.stdout
+
+    for vflag in ("--verbose", "-v"):
+        verbose_res = subprocess.run(
+            [*base, vflag], env=env, capture_output=True, text=True, check=False
+        )
+        assert verbose_res.returncode == 0
+        vlines = verbose_res.stdout.splitlines()
+        infra_line = next(line for line in vlines if "cfg.yaml infra " in line)
+        down_line = next(line for line in vlines if " down --destroy-infra " in line)
+        launch_line = next(line for line in vlines if " launch " in line)
+        assert "--verbose" in infra_line
+        assert "--verbose" in down_line
+        assert "--verbose" not in launch_line
 
     infra_only = subprocess.run(
         [*base, "--infra"], env=env, capture_output=True, text=True, check=False

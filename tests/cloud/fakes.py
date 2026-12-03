@@ -202,16 +202,18 @@ class FakeCloudClient:
         self.tf_plan_vars.append(dict(tf_vars))
         return f"Plan: 8 to add, 0 to change, 0 to destroy (project={tf_vars.get('project_id')})"
 
-    def terraform_apply(self, infra_dir: Path, tf_vars: dict[str, Any]) -> None:
+    def terraform_apply(self, infra_dir: Path, tf_vars: dict[str, Any]) -> str:
         self.tf_applied = True
         self.tf_apply_vars.append(dict(tf_vars))
         self.buckets.add(str(tf_vars["working_bucket_name"]))
         self.secrets.setdefault("ocrbench-hf-token", [])
+        return "Apply complete! Resources: 8 added, 0 changed, 0 destroyed."
 
-    def terraform_destroy(self, infra_dir: Path, tf_vars: dict[str, Any]) -> None:
+    def terraform_destroy(self, infra_dir: Path, tf_vars: dict[str, Any]) -> str:
         self.tf_destroyed = True
         self.tf_destroyed_after_init = self.tf_init_called
         self.tf_destroy_vars.append(dict(tf_vars))
+        return "Destroy complete! Resources: 8 destroyed."
 
     def terraform_output(self, infra_dir: Path) -> dict[str, Any]:
         return {"hf_secret_id": "ocrbench-hf-token", "instance_templates": self.templates}

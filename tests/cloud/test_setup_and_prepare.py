@@ -124,6 +124,114 @@ def test_infra_creates_state_bucket_confirms_and_uploads_secret(tmp_path: Path) 
     assert client.secrets["ocrbench-hf-token"] == ["hf_secret_123"]
 
 
+def test_terraform_output_suppressed_by_default_and_shown_with_verbose(tmp_path: Path) -> None:
+    repo = setup_fake_repo(tmp_path)
+    big_plan = (
+        "\x1b[1m  # google_compute_region_instance_template.runner\x1b[0m will be created\n"
+        '  + "startup-script" = "VERY_LONG_STARTUP_SCRIPT_BODY"\n'
+        "\x1b[32mPlan: 42 to add, 0 to change, 0 to destroy.\x1b[0m\n"
+    )
+    big_apply = (
+        "google_compute_network.vpc: Creating...\n"
+        "google_compute_network.vpc: Creation complete after 3s\n"
+        "\x1b[32mApply complete! Resources: 42 added, 0 changed, 0 destroyed.\x1b[0m\n"
+    )
+    big_destroy = (
+        "google_compute_network.vpc: Destroying...\n"
+        "\x1b[32mDestroy complete! Resources: 42 destroyed.\x1b[0m\n"
+    )
+
+    class _VerboseTfClient(FakeCloudClient):
+        def terraform_plan(self, infra_dir: Path, tf_vars: dict[str, object]) -> str:
+            super().terraform_plan(infra_dir, tf_vars)
+            return big_plan
+
+        def terraform_apply(self, infra_dir: Path, tf_vars: dict[str, object]) -> str:
+            super().terraform_apply(infra_dir, tf_vars)
+            return big_apply
+
+        def terraform_destroy(self, infra_dir: Path, tf_vars: dict[str, object]) -> str:
+            super().terraform_destroy(infra_dir, tf_vars)
+            return big_destroy
+
+    # Default (non-verbose): concise summary on screen, ANSI-stripped full logs on disk.
+    quiet_client = _VerboseTfClient(buckets={"example-tfstate"})
+    quiet_prompter = FakePromptIO()
+    assert (
+        run_stage(
+            "infra",
+            {"repo_root": repo, "client": quiet_client, "prompter": quiet_prompter, "yes": True},
+        )
+        == 0
+    )
+    assert (
+        run_stage(
+            "down",
+            {
+                "repo_root": repo,
+                "client": quiet_client,
+                "prompter": quiet_prompter,
+                "destroy_infra": True,
+                "yes": True,
+            },
+        )
+        == 0
+    )
+    joined_quiet = "\n".join(quiet_prompter.messages)
+    assert "VERY_LONG_STARTUP_SCRIPT_BODY" not in joined_quiet
+    assert "google_compute_network.vpc: Creating" not in joined_quiet
+    assert "google_compute_network.vpc: Destroying" not in joined_quiet
+    assert "Terraform plan: Plan: 42 to add, 0 to change, 0 to destroy." in joined_quiet
+    assert (
+        "Terraform apply: Apply complete! Resources: 42 added, 0 changed, 0 destroyed."
+        in joined_quiet
+    )
+    assert "Terraform destroy: Destroy complete! Resources: 42 destroyed." in joined_quiet
+
+    logs_dir = repo / ".bench_work" / "logs"
+    plan_log = (logs_dir / "terraform-plan.log").read_text(encoding="utf-8")
+    apply_log = (logs_dir / "terraform-apply.log").read_text(encoding="utf-8")
+    destroy_log = (logs_dir / "terraform-destroy.log").read_text(encoding="utf-8")
+    assert "VERY_LONG_STARTUP_SCRIPT_BODY" in plan_log and "\x1b[" not in plan_log
+    assert "google_compute_network.vpc: Creating" in apply_log and "\x1b[" not in apply_log
+    assert "google_compute_network.vpc: Destroying" in destroy_log and "\x1b[" not in destroy_log
+
+    # Verbose (--verbose): prints full Terraform output on screen.
+    verbose_client = _VerboseTfClient(buckets={"example-tfstate"})
+    verbose_prompter = FakePromptIO()
+    assert (
+        run_stage(
+            "infra",
+            {
+                "repo_root": repo,
+                "client": verbose_client,
+                "prompter": verbose_prompter,
+                "yes": True,
+                "verbose": True,
+            },
+        )
+        == 0
+    )
+    assert (
+        run_stage(
+            "down",
+            {
+                "repo_root": repo,
+                "client": verbose_client,
+                "prompter": verbose_prompter,
+                "destroy_infra": True,
+                "yes": True,
+                "verbose": True,
+            },
+        )
+        == 0
+    )
+    joined_verbose = "\n".join(verbose_prompter.messages)
+    assert "VERY_LONG_STARTUP_SCRIPT_BODY" in joined_verbose
+    assert "google_compute_network.vpc: Creating" in joined_verbose
+    assert "google_compute_network.vpc: Destroying" in joined_verbose
+
+
 def test_prepare_uploads_model_manifest_and_speed_set_without_ground_truth(
     tmp_path: Path,
 ) -> None:

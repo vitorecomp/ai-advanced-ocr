@@ -311,9 +311,9 @@ def test_lookup_templates_init_retry_and_enabled_shapes_tf_vars(tmp_path: Path) 
             self.tf_vars_log.append(dict(tf_vars))
             return super().terraform_plan(infra_dir, tf_vars)
 
-        def terraform_destroy(self, infra_dir: Path, tf_vars: dict[str, Any]) -> None:
+        def terraform_destroy(self, infra_dir: Path, tf_vars: dict[str, Any]) -> str:
             self.tf_vars_log.append(dict(tf_vars))
-            super().terraform_destroy(infra_dir, tf_vars)
+            return super().terraform_destroy(infra_dir, tf_vars)
 
     repo = setup_fake_repo(tmp_path)
     retry_client = _InitRetryClient()

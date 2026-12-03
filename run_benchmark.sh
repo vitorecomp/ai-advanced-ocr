@@ -17,7 +17,7 @@ TRIAL_POLL_SECONDS="${TRIAL_POLL_SECONDS:-20}"
 DO_INFRA=false DO_BENCH=false DO_DESTROY=false DO_TRIAL=false DO_VERIFY=false ANY_PHASE_FLAG=false
 PROJECT="" REGION="" REGIONS="" ZONE="" TAG="main" WAVE="" MAX_SPEND=""
 MODELS=() DATASETS=() KINDS=()
-FORCE=false AUTO_YES=false DRY_RUN=false NO_LOG=false KEEP_INFRA_ON_ERROR=false
+FORCE=false AUTO_YES=false DRY_RUN=false NO_LOG=false KEEP_INFRA_ON_ERROR=false VERBOSE=false
 INFRA_ACTIVE=false BENCH_STARTED=false DESTROY_DONE=false LOGGING_ACTIVE=false TRIAL_RC=0
 
 usage() {
@@ -53,6 +53,7 @@ Options:
   --keep-infra-on-error     Do not destroy the infra automatically when a phase fails
   --log-file PATH           Save the output to PATH (default: .bench_work/logs/run_benchmark.log)
   --no-log                  Do not save the output to a log file
+  -v, --verbose             Show full Terraform output on screen (default: summary only)
   -y, --yes                 Skip confirmation prompts
   --dry-run                 Print the commands without running them
   -h, --help                Show this help message and exit
@@ -101,6 +102,7 @@ parse_args() {
       --force)               FORCE=true ;;
       --keep-infra-on-error) KEEP_INFRA_ON_ERROR=true ;;
       --no-log)              NO_LOG=true ;;
+      -v|--verbose)          VERBOSE=true ;;
       -y|--yes)              AUTO_YES=true ;;
       --dry-run)             DRY_RUN=true ;;
       -h|--help)             usage; exit 0 ;;
@@ -186,6 +188,9 @@ bench_stage_flags() {
     for item in "${MODELS[@]+"${MODELS[@]}"}"; do _out+=(--model "$item"); done
     for item in "${KINDS[@]+"${KINDS[@]}"}"; do _out+=(--kind "$item"); done
     [[ -n "$MAX_SPEND" ]] && _out+=(--max-spend-usd "$MAX_SPEND")
+  fi
+  if [[ "$VERBOSE" == true ]]; then
+    case "$stage" in infra|down) _out+=(--verbose) ;; esac
   fi
   [[ "$AUTO_YES" == true ]] && _out+=(--yes)
   return 0

@@ -212,6 +212,7 @@ def _build_parser() -> argparse.ArgumentParser:
             )
             sp.add_argument("--max-spend-usd", type=float, help="Spending limit in USD")
         sp.add_argument("--yes", action="store_true", help="Confirm prompts non-interactively")
+        sp.add_argument("-v", "--verbose", action="store_true", help="Show full Terraform output")
         sp.add_argument("--local", action="store_true", help="Run locally without cloud")
         sp.add_argument("--force", action="store_true", help="Re-run even if already done")
         sp.add_argument("--push", action="store_true", help="Push commit on publish")
@@ -259,6 +260,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Candidate GCP regions (comma-separated or repeatable)",
     )
     p_run.add_argument("--yes", action="store_true", help="Skip confirmation prompts")
+    p_run.add_argument("-v", "--verbose", action="store_true", help="Show full Terraform output")
 
     p_rep = sub.add_parser("report", help="Rebuild Markdown report, README table, and website.")
     p_rep.add_argument("--price-file", help="Path to GCP price YAML")

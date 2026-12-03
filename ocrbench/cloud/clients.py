@@ -154,11 +154,11 @@ class CloudClient(Protocol):
     def terraform_plan(self, infra_dir: Path, tf_vars: dict[str, Any]) -> str:
         """Run terraform plan and return rendered plan output."""
 
-    def terraform_apply(self, infra_dir: Path, tf_vars: dict[str, Any]) -> None:
-        """Run terraform apply with non-interactive auto-approve."""
+    def terraform_apply(self, infra_dir: Path, tf_vars: dict[str, Any]) -> str:
+        """Run terraform apply with non-interactive auto-approve and return stdout."""
 
-    def terraform_destroy(self, infra_dir: Path, tf_vars: dict[str, Any]) -> None:
-        """Run terraform destroy with non-interactive auto-approve."""
+    def terraform_destroy(self, infra_dir: Path, tf_vars: dict[str, Any]) -> str:
+        """Run terraform destroy with non-interactive auto-approve and return stdout."""
 
     def terraform_output(self, infra_dir: Path) -> dict[str, Any]:
         """Return parsed JSON dictionary from terraform output -json."""
