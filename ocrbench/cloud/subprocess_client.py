@@ -416,3 +416,170 @@ class SubprocessCloudClient(LocalToolsMixin):
             ),
             f"delete VM {name}",
         )
+
+    def _list_managed_routers(self, project_id: str, name_prefix: str) -> list[dict[str, Any]]:
+        res = self._runner.run(
+            [
+                "gcloud",
+                "compute",
+                "routers",
+                "list",
+                f"--project={project_id}",
+                f"--filter=name~'^{name_prefix}-router-'",
+                "--format=json(name,region,nats)",
+            ]
+        )
+        if res.returncode != 0 or not res.stdout.strip():
+            return []
+        try:
+            items = json.loads(res.stdout)
+        except json.JSONDecodeError:
+            return []
+        return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+    def _delete_router_and_nats(
+        self, project_id: str, router_name: str, region: str, nat_names: list[str]
+    ) -> None:
+        for nat_name in nat_names:
+            require_ok(
+                self._runner.run(
+                    [
+                        "gcloud",
+                        "compute",
+                        "routers",
+                        "nats",
+                        "delete",
+                        nat_name,
+                        f"--router={router_name}",
+                        f"--region={region}",
+                        f"--project={project_id}",
+                        "--quiet",
+                    ]
+                ),
+                f"delete Cloud NAT {nat_name} in {region}",
+            )
+        require_ok(
+            self._runner.run(
+                [
+                    "gcloud",
+                    "compute",
+                    "routers",
+                    "delete",
+                    router_name,
+                    f"--region={region}",
+                    f"--project={project_id}",
+                    "--quiet",
+                ]
+            ),
+            f"delete Cloud Router {router_name} in {region}",
+        )
+
+    def ensure_region_nat(
+        self,
+        project_id: str,
+        region: str,
+        *,
+        network: str = "ocrbench-vpc",
+        subnet: str = "",
+        name_prefix: str = "ocrbench",
+    ) -> None:
+        router_name = f"{name_prefix}-router-{region}"
+        nat_name = f"{name_prefix}-nat-{region}"
+        subnet_name = subnet or f"{name_prefix}-subnet-{region}"
+
+        desc_router = self._runner.run(
+            [
+                "gcloud",
+                "compute",
+                "routers",
+                "describe",
+                router_name,
+                f"--region={region}",
+                f"--project={project_id}",
+                "--quiet",
+            ]
+        )
+        if desc_router.returncode != 0:
+            existing = self._list_managed_routers(project_id, name_prefix)
+            if len(existing) >= 8:
+                busy_regions = {
+                    vm.zone.rsplit("-", 1)[0]
+                    for vm in self.list_vms(project_id, name_prefix=f"{name_prefix}-")
+                    if vm.status not in {"TERMINATED", "STOPPED"} and "-" in vm.zone
+                }
+                remaining = len(existing)
+                for entry in existing:
+                    if remaining < 8:
+                        break
+                    r_name = str(entry.get("name", ""))
+                    r_reg = str(entry.get("region", "")).rsplit("/", 1)[-1]
+                    if not r_name or not r_reg or r_reg == region or r_reg in busy_regions:
+                        continue
+                    nats = [str(n["name"]) for n in (entry.get("nats") or []) if n.get("name")]
+                    self._delete_router_and_nats(project_id, r_name, r_reg, nats)
+                    remaining -= 1
+            create_router = self._runner.run(
+                [
+                    "gcloud",
+                    "compute",
+                    "routers",
+                    "create",
+                    router_name,
+                    f"--project={project_id}",
+                    f"--region={region}",
+                    f"--network={network}",
+                ]
+            )
+            if (
+                create_router.returncode != 0
+                and "already exists" not in create_router.stderr.lower()
+            ):
+                require_ok(create_router, f"create Cloud Router {router_name} in {region}")
+
+        desc_nat = self._runner.run(
+            [
+                "gcloud",
+                "compute",
+                "routers",
+                "nats",
+                "describe",
+                nat_name,
+                f"--router={router_name}",
+                f"--region={region}",
+                f"--project={project_id}",
+                "--quiet",
+            ]
+        )
+        if desc_nat.returncode != 0:
+            create_nat = self._runner.run(
+                [
+                    "gcloud",
+                    "compute",
+                    "routers",
+                    "nats",
+                    "create",
+                    nat_name,
+                    f"--router={router_name}",
+                    f"--region={region}",
+                    f"--project={project_id}",
+                    "--auto-allocate-nat-external-ips",
+                    f"--nat-custom-subnet-ip-ranges={subnet_name}",
+                    "--enable-logging",
+                    "--log-filter=ERRORS_ONLY",
+                ]
+            )
+            if create_nat.returncode != 0 and "already exists" not in create_nat.stderr.lower():
+                require_ok(create_nat, f"create Cloud NAT {nat_name} in {region}")
+
+    def cleanup_region_nats(self, project_id: str, *, name_prefix: str = "ocrbench") -> int:
+        routers = self._list_managed_routers(project_id, name_prefix)
+        deleted = 0
+        for entry in routers:
+            r_name = str(entry.get("name", ""))
+            r_reg = str(entry.get("region", "")).rsplit("/", 1)[-1]
+            if not r_name or not r_reg:
+                continue
+            nats = [str(n["name"]) for n in (entry.get("nats") or []) if n.get("name")]
+            self._delete_router_and_nats(project_id, r_name, r_reg, nats)
+            deleted += 1
+        return deleted

@@ -436,6 +436,15 @@ JSON
     ;;
   *"instances list"*) exit 0 ;;
   *"instances describe"*) exit 1 ;;
+  *"routers describe"*) exit 1 ;;
+  *"routers nats describe"*) exit 1 ;;
+  *"routers list"*) printf '[]\n' ;;
+  *"routers create"*)
+    printf 'ROUTER %s\\n' "$*" >> "{attempts}"
+    exit 0 ;;
+  *"routers nats create"*)
+    printf 'NAT %s\\n' "$*" >> "{attempts}"
+    exit 0 ;;
   *"instance-templates delete"*) exit 0 ;;
   *"instance-templates create"*) exit 0 ;;
   *"instances create"*)
@@ -444,7 +453,7 @@ JSON
       case "$arg" in --zone=*) zone="${{arg#--zone=}}" ;; esac
     done
     printf '%s\\n' "$zone" >> "{attempts}"
-    count="$(wc -l < "{attempts}")"
+    count="$(grep -cvE '^(ROUTER|NAT) ' "{attempts}")"
     if [[ "$count" -lt 4 ]]; then
       echo "code: ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS" >&2
       exit 1
@@ -477,8 +486,15 @@ exit 0
     )
     assert res.returncode == 0, res.stderr
     # Skipped 0-quota asia-south2, looped round 1 -> round 2 across us-central1 & europe-west1.
-    tried = attempts.read_text(encoding="utf-8").splitlines()
+    lines = attempts.read_text(encoding="utf-8").splitlines()
+    tried = [line for line in lines if not line.startswith(("ROUTER ", "NAT "))]
     assert tried == ["us-central1-b", "europe-west1-b", "us-central1-b", "europe-west1-b"]
+    assert any(
+        "ROUTER compute routers create ocrbench-router-europe-west1" in line for line in lines
+    )
+    assert any(
+        "NAT compute routers nats create ocrbench-nat-europe-west1" in line for line in lines
+    )
     assert "Discovered 2 zone(s) across 2 region(s) for g2-standard-8" in res.stdout
     assert "Round 2:" in res.stdout
 

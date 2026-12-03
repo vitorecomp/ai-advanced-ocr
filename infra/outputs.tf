@@ -16,7 +16,7 @@ output "subnetworks_by_region" {
 }
 
 output "effective_regions" {
-  description = "Sorted list of regions with provisioned subnets, Cloud NAT, and templates."
+  description = "Sorted list of regions with provisioned subnets and templates (Cloud NAT is created on demand per active region)."
   value       = sort(tolist(local.effective_regions))
 }
 

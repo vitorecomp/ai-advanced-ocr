@@ -184,6 +184,20 @@ class CloudClient(Protocol):
     def delete_vm(self, project_id: str, zone: str, name: str) -> None:
         """Delete a Compute Engine VM."""
 
+    def ensure_region_nat(
+        self,
+        project_id: str,
+        region: str,
+        *,
+        network: str = "ocrbench-vpc",
+        subnet: str = "",
+        name_prefix: str = "ocrbench",
+    ) -> None:
+        """Ensure an on-demand Cloud Router + Cloud NAT exists for region's private subnet."""
+
+    def cleanup_region_nats(self, project_id: str, *, name_prefix: str = "ocrbench") -> int:
+        """Delete all managed Cloud NATs and Cloud Routers for name_prefix; return router count."""
+
     def run_container(
         self,
         *,

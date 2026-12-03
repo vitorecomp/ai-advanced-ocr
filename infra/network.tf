@@ -45,6 +45,7 @@ locals {
     "asia-south2"             = "10.42.38.0/24"
     "asia-southeast1"         = "10.42.39.0/24"
     "asia-southeast2"         = "10.42.40.0/24"
+    "asia-southeast3"         = "10.42.47.0/24"
     "australia-southeast1"    = "10.42.41.0/24"
     "australia-southeast2"    = "10.42.42.0/24"
     "me-west1"                = "10.42.43.0/24"
@@ -86,37 +87,10 @@ resource "google_compute_subnetwork" "subnet" {
   private_ip_google_access = true
 }
 
-resource "google_compute_router" "router" {
-  for_each = local.effective_regions
-
-  project = var.project_id
-  name    = "${var.name_prefix}-router-${each.key}"
-  region  = each.key
-  network = google_compute_network.vpc.id
-}
-
-# Public Cloud NAT per region enables outbound HTTPS (GHCR, Hugging Face, Ubuntu/NVIDIA apt repos)
-# for benchmark VMs that carry no public IP addresses.
-resource "google_compute_router_nat" "nat" {
-  for_each = local.effective_regions
-
-  project                            = var.project_id
-  name                               = "${var.name_prefix}-nat-${each.key}"
-  router                             = google_compute_router.router[each.key].name
-  region                             = each.key
-  nat_ip_allocate_option             = "AUTO_ONLY"
-  source_subnetwork_ip_ranges_to_nat = "LIST_OF_SUBNETWORKS"
-
-  subnetwork {
-    name                    = google_compute_subnetwork.subnet[each.key].id
-    source_ip_ranges_to_nat = ["ALL_IP_RANGES"]
-  }
-
-  log_config {
-    enable = true
-    filter = "ERRORS_ONLY"
-  }
-}
+# Cloud Routers and Cloud NAT gateways are created on demand only for regions
+# where a benchmark or trial VM is actually provisioned (and cleaned up before
+# Terraform destroy), avoiding GCP's 10-router global project quota while
+# keeping private subnets and templates available in all 40+ GCP regions.
 
 resource "google_compute_firewall" "allow_egress" {
   project   = var.project_id

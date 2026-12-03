@@ -278,6 +278,7 @@ def _try_phase_candidates(
                 provisioning=prov,
                 metadata_from_file=metadata_from_file,
             )
+            ctx.client.ensure_region_nat(project_id, region)
             outcome = ProvisionOutcome(
                 vm=vm,
                 region=region,

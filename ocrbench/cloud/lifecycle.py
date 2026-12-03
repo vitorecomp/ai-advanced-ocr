@@ -265,6 +265,9 @@ def stage_down(ctx: CloudContext) -> int:
         ):
             ctx.prompter.info("Terraform destroy cancelled.")
             return 1
+        removed_nats = ctx.client.cleanup_region_nats(cfg.project_id)
+        if removed_nats:
+            ctx.prompter.info(f"Deleted {removed_nats} on-demand Cloud Router/NAT gateway(s).")
         tf_vars = build_tf_vars(cfg, ctx.options)
         ctx.client.terraform_init(ctx.infra_dir, cfg.state_bucket, state_prefix="ocrbench/infra")
         ctx.client.terraform_destroy(ctx.infra_dir, tf_vars)

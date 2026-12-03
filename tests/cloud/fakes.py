@@ -107,6 +107,8 @@ class FakeCloudClient:
     tf_apply_vars: list[dict[str, Any]] = field(default_factory=list)
     tf_destroy_vars: list[dict[str, Any]] = field(default_factory=list)
     deleted_vms: list[str] = field(default_factory=list)
+    ensured_nat_regions: list[str] = field(default_factory=list)
+    cleaned_nats_count: int = 0
     create_vm_calls: list[dict[str, Any]] = field(default_factory=list)
     create_vm_error_queue: dict[tuple[str, str], list[Exception]] = field(default_factory=dict)
     on_vm_create: Callable[[FakeCloudClient, dict[str, Any]], None] | None = None
@@ -266,6 +268,24 @@ class FakeCloudClient:
     def delete_vm(self, project_id: str, zone: str, name: str) -> None:
         self.deleted_vms.append(name)
         self.vms.pop(name, None)
+
+    def ensure_region_nat(
+        self,
+        project_id: str,
+        region: str,
+        *,
+        network: str = "ocrbench-vpc",
+        subnet: str = "",
+        name_prefix: str = "ocrbench",
+    ) -> None:
+        if region not in self.ensured_nat_regions:
+            self.ensured_nat_regions.append(region)
+
+    def cleanup_region_nats(self, project_id: str, *, name_prefix: str = "ocrbench") -> int:
+        count = len(self.ensured_nat_regions)
+        self.ensured_nat_regions.clear()
+        self.cleaned_nats_count += 1
+        return count
 
     def run_container(
         self,

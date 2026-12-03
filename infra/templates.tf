@@ -149,7 +149,7 @@ resource "google_compute_region_instance_template" "runner" {
   }
 
   depends_on = [
-    google_compute_router_nat.nat,
+    google_compute_subnetwork.subnet,
     google_storage_bucket_iam_member.runner_working_bucket,
     google_secret_manager_secret_iam_member.runner_hf_secret,
     google_project_iam_member.runner_log_writer,

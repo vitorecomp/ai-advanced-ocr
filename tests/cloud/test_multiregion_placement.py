@@ -461,3 +461,63 @@ def test_init_live_discovers_all_regions_and_launch_loops_until_found(
     assert sleeps == [5.0]
     assert client.create_vm_calls[-1]["zone"] in {"us-central1-b", "europe-west1-b"}
     assert len(client.create_vm_calls) == 7
+    assert client.ensured_nat_regions == [client.create_vm_calls[-1]["zone"].rsplit("-", 1)[0]]
+
+    # Down with --destroy-infra cleans up on-demand Cloud Routers/NATs before Terraform destroy.
+    assert (
+        run_stage("down", {"repo_root": repo, "client": client, "destroy_infra": True, "yes": True})
+        == 0
+    )
+    assert client.cleaned_nats_count == 1
+    assert client.ensured_nat_regions == []
+
+
+def test_subprocess_client_on_demand_router_nat_and_cleanup() -> None:
+    calls: list[list[str]] = []
+
+    class _Runner:
+        def run(self, cmd: list[str], **kwargs: Any) -> CommandResult:
+            calls.append(list(cmd))
+            if cmd[:4] == ["gcloud", "compute", "routers", "describe"]:
+                return CommandResult(returncode=1, stdout="", stderr="not found")
+            if cmd[:5] == ["gcloud", "compute", "routers", "nats", "describe"]:
+                return CommandResult(returncode=1, stdout="", stderr="not found")
+            if cmd[:4] == ["gcloud", "compute", "routers", "list"]:
+                payload = [
+                    {
+                        "name": "ocrbench-router-europe-west1",
+                        "region": "https://.../regions/europe-west1",
+                        "nats": [{"name": "ocrbench-nat-europe-west1"}],
+                    }
+                ]
+                return CommandResult(returncode=0, stdout=json.dumps(payload), stderr="")
+            return CommandResult(returncode=0, stdout="", stderr="")
+
+        def which(self, executable: str) -> str | None:
+            return f"/usr/bin/{executable}"
+
+    client = SubprocessCloudClient(_Runner())
+    client.ensure_region_nat("demo-proj", "europe-west1")
+    assert any(
+        c[:5] == ["gcloud", "compute", "routers", "create", "ocrbench-router-europe-west1"]
+        for c in calls
+    )
+    nat_create = next(
+        c
+        for c in calls
+        if c[:6] == ["gcloud", "compute", "routers", "nats", "create", "ocrbench-nat-europe-west1"]
+    )
+    assert "--nat-custom-subnet-ip-ranges=ocrbench-subnet-europe-west1" in nat_create
+
+    calls.clear()
+    assert client.cleanup_region_nats("demo-proj") == 1
+    # NAT must be deleted BEFORE its parent Cloud Router.
+    nat_del_idx = next(
+        i
+        for i, c in enumerate(calls)
+        if c[:5] == ["gcloud", "compute", "routers", "nats", "delete"]
+    )
+    router_del_idx = next(
+        i for i, c in enumerate(calls) if c[:4] == ["gcloud", "compute", "routers", "delete"]
+    )
+    assert nat_del_idx < router_del_idx

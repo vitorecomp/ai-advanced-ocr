@@ -113,6 +113,10 @@ load_metadata() {
 ensure_host_tools() {
   local pkgs=(ca-certificates curl gnupg jq podman python3)
   if ! dpkg -s "${pkgs[@]}" >/dev/null 2>&1; then
+    for _ in $(seq 1 15); do
+      curl -fsSLI --max-time 3 https://archive.ubuntu.com >/dev/null 2>&1 && break
+      sleep 3
+    done
     apt-get "${APT_OPTS[@]}" update -qq || exit 1
     apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends "${pkgs[@]}" || exit 1
   fi

@@ -363,6 +363,11 @@ command -v mokutil >/dev/null 2>&1 && emit "[ocrbench-trial] Secure Boot: $(moku
 command -v lspci >/dev/null 2>&1 && emit "[ocrbench-trial] PCI GPU: $(lspci -nn 2>/dev/null | grep -i nvidia | tr '\n' ';' || echo none)"
 
 if ! nvidia-smi >/dev/null 2>&1; then
+  emit "[ocrbench-trial] Waiting for outbound internet (Cloud NAT)..."
+  for _ in $(seq 1 15); do
+    curl -fsSLI --max-time 3 https://archive.ubuntu.com >/dev/null 2>&1 && break
+    sleep 3
+  done
   emit "[ocrbench-trial] Updating apt metadata..."
   timeout 180 apt-get "${APT_OPTS[@]}" update -qq || emit "[ocrbench-trial] warn: apt-get update exited $?"
   timeout 180 apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends ubuntu-drivers-common \
@@ -492,6 +497,65 @@ build_network_args() {
   _arr+=(--network-interface="$(IFS=,; echo "${net_parts[*]}")")
 }
 
+# Creates Cloud Router + Cloud NAT on demand for the winning region only,
+# staying well below GCP's 10-router global project quota across 40+ subnets.
+ensure_region_nat() {
+  local region="$1"
+  [[ "$DRY_RUN" == true || "$NO_ADDRESS" != true || "$NETWORK" != *-vpc ]] && return 0
+  local net_prefix="${NETWORK%-vpc}"
+  local router="${net_prefix}-router-${region}"
+  local nat="${net_prefix}-nat-${region}"
+  local subnet="${SUBNET:-${net_prefix}-subnet-${region}}"
+  if ! gcloud compute routers describe "$router" --region="$region" --project="$PROJECT" >/dev/null 2>&1; then
+    local routers_json=""
+    routers_json="$(gcloud compute routers list --project="$PROJECT" \
+      --filter="name~'^${net_prefix}-router-'" --format="json(name,region,nats)" 2>/dev/null || printf '[]')"
+    local active_regions=""
+    active_regions="$(gcloud compute instances list --project="$PROJECT" \
+      --filter="name~'^${net_prefix}-' AND status!=TERMINATED AND status!=STOPPED" \
+      --format="value(zone.basename())" 2>/dev/null || true)"
+    while read -r r_name r_reg r_nats; do
+      [[ -z "$r_name" || -z "$r_reg" ]] && continue
+      local n
+      for n in ${r_nats//,/ }; do
+        [[ -z "$n" ]] && continue
+        gcloud compute routers nats delete "$n" --router="$r_name" --region="$r_reg" --project="$PROJECT" --quiet >/dev/null 2>&1 || true
+      done
+      gcloud compute routers delete "$r_name" --region="$r_reg" --project="$PROJECT" --quiet >/dev/null 2>&1 || true
+    done < <(python3 - "$region" "$routers_json" "$active_regions" <<'PY'
+import json, sys
+target_reg = sys.argv[1]
+try:
+    routers = json.loads(sys.argv[2] or "[]")
+except Exception:
+    routers = []
+if not isinstance(routers, list) or len(routers) < 8:
+    sys.exit(0)
+busy = {z.strip().rsplit("-", 1)[0] for z in sys.argv[3].splitlines() if "-" in z.strip()}
+remaining = len(routers)
+for entry in routers:
+    if remaining < 8:
+        break
+    name = str(entry.get("name", ""))
+    reg = str(entry.get("region", "")).rsplit("/", 1)[-1]
+    if not name or not reg or reg == target_reg or reg in busy:
+        continue
+    nats = ",".join(str(n["name"]) for n in (entry.get("nats") or []) if n.get("name"))
+    print(f"{name}\t{reg}\t{nats}")
+    remaining -= 1
+PY
+    )
+    echo "[info] Creating on-demand Cloud Router '${router}' in ${region}..."
+    gcloud compute routers create "$router" --project="$PROJECT" --region="$region" --network="$NETWORK" --quiet >/dev/null
+  fi
+  if ! gcloud compute routers nats describe "$nat" --router="$router" --region="$region" --project="$PROJECT" >/dev/null 2>&1; then
+    echo "[info] Creating on-demand Cloud NAT '${nat}' for subnet '${subnet}' in ${region}..."
+    gcloud compute routers nats create "$nat" --router="$router" --region="$region" --project="$PROJECT" \
+      --auto-allocate-nat-external-ips --nat-custom-subnet-ip-ranges="$subnet" \
+      --enable-logging --log-filter=ERRORS_ONLY --quiet >/dev/null
+  fi
+}
+
 try_zone_for_vm() {
   local suffix="$1" machine_type="$2" startup_file="$3" zone="$4" wait_dur="${5:-$WAIT_DURATION}"
   local region vm_name tpl_name disk_type tracked net_args=() err_file="" rc=0
@@ -588,6 +652,7 @@ launch_trial_vm() {
       fi
       if try_zone_for_vm "$suffix" "$machine_type" "$startup_file" "$z" "$probe_wait"; then
         [[ "$suffix" == "l4" ]] && LAUNCHED_ZONE_L4="$z" || LAUNCHED_ZONE_LARGE="$z"
+        ensure_region_nat "$reg"
         if [[ "$DRY_RUN" == true && ${#candidate_zones[@]} -gt 1 ]]; then
           echo "[dry-run] Fallback zones if ${z} lacks capacity (${probe_wait} wait each, looping until found): $(IFS=,; echo "${candidate_zones[*]:1}")"
         fi
