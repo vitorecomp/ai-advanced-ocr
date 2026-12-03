@@ -7,8 +7,12 @@ import stat
 import subprocess
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "run_benchmark.sh"
+GPU_OK_LINE = "startup-script: === OCRBENCH_GPU_CHECK_OK: NVIDIA L4, 23034 MiB, 580.95.05 ==="
+GPU_FAIL_LINE = "=== OCRBENCH_GPU_CHECK_FAIL: nvidia-smi failed after driver install ==="
 
 
 def _make_executable(path: Path, body: str) -> Path:
@@ -23,6 +27,7 @@ def _make_fake_env(
     plan_rc: int = 2,
     outputs_json: str = "{}",
     fail_stage: str = "",
+    large_serial: str = GPU_OK_LINE,
 ) -> tuple[dict[str, str], Path, Path]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -84,11 +89,30 @@ done
 exit 0
 """,
     )
+    # Two trial VMs exist until they are deleted; each prints its GPU check line on the serial port.
+    _make_executable(
+        bin_dir / "gcloud",
+        f"""#!/usr/bin/env bash
+printf 'GCLOUD %s\\n' "$*" >> "{calls_file}"
+case "$*" in
+  *"instances list"*)
+    [[ -f "{tmp_path}/deleted-l4" ]] || printf 'ocrbench-trial-l4\\tus-central1-b\\n'
+    [[ -f "{tmp_path}/deleted-large" ]] || printf 'ocrbench-trial-large\\tus-east1-b\\n' ;;
+  *"get-serial-port-output ocrbench-trial-l4"*) echo "{GPU_OK_LINE}" ;;
+  *"get-serial-port-output ocrbench-trial-large"*) echo "{large_serial}" ;;
+  *"instances delete ocrbench-trial-l4"*) touch "{tmp_path}/deleted-l4" ;;
+  *"instances delete ocrbench-trial-large"*) touch "{tmp_path}/deleted-large" ;;
+esac
+exit 0
+""",
+    )
 
     env = dict(os.environ)
     env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
     env["BENCH_BIN"] = str(fake_bench)
     env["TRIAL_BIN"] = str(fake_trial)
+    env["TRIAL_POLL_SECONDS"] = "0.2"
+    env["TRIAL_RESULT_TIMEOUT"] = "1"
     return env, calls_file, cfg_file
 
 
@@ -99,6 +123,8 @@ def test_run_benchmark_syntax_and_help() -> None:
     res = subprocess.run([str(SCRIPT), "--help"], capture_output=True, text=True, check=False)
     assert res.returncode == 0
     for token in ("--infra", "--bench", "--destroy", "--trial", "--dry-run", "--log-file"):
+        assert token in res.stdout
+    for token in ("--model", "--dataset", "--kind", "--wave", "--max-spend-usd"):
         assert token in res.stdout
 
 
@@ -113,6 +139,8 @@ def test_run_benchmark_dry_run_phase_selection(tmp_path: Path) -> None:
     assert " infra " in default_res.stdout
     assert " launch " in default_res.stdout
     assert " down --destroy-infra " in default_res.stdout
+    # Image digests are locked before any cloud resource is created.
+    assert default_res.stdout.index(" lock-images ") < default_res.stdout.index("cfg.yaml infra ")
 
     infra_only = subprocess.run([*base, "--infra"], capture_output=True, text=True, check=False)
     assert infra_only.returncode == 0
@@ -150,6 +178,45 @@ def test_run_benchmark_dry_run_phase_selection(tmp_path: Path) -> None:
     assert trial_cycle.returncode == 0
     assert "Phases: infra=true trial=true bench=false destroy=true" in trial_cycle.stdout
     assert "flex_start_trial.sh --project demo-proj-123 --no-log --dry-run" in trial_cycle.stdout
+
+
+def test_run_benchmark_scope_flags_reach_prepare_and_launch(tmp_path: Path) -> None:
+    res = subprocess.run(
+        [
+            str(SCRIPT),
+            "--config",
+            str(tmp_path / "cfg.yaml"),
+            "--dry-run",
+            "--bench",
+            "--model",
+            "tesseract",
+            "--model=docling",
+            "--dataset",
+            "sample",
+            "--kind",
+            "accuracy",
+            "--wave",
+            "1",
+            "--max-spend-usd",
+            "5",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 0, res.stderr
+    lines = res.stdout.splitlines()
+    launch = next(line for line in lines if " launch " in line)
+    assert (
+        "--wave 1 --dataset sample --model tesseract --model docling --kind accuracy "
+        "--max-spend-usd 5" in launch
+    )
+    prepare = next(line for line in lines if " prepare " in line)
+    assert "--wave 1 --dataset sample" in prepare
+    assert "--model" not in prepare and "--kind" not in prepare
+    for stage in (" collect ", " score ", " lock-images "):
+        other = next(line for line in lines if stage in line)
+        assert "--model" not in other and "--dataset" not in other and "--wave" not in other
 
 
 def test_run_benchmark_skips_apply_when_infra_already_valid(tmp_path: Path) -> None:
@@ -223,4 +290,79 @@ def test_run_benchmark_auto_collects_and_destroys_on_bench_error(tmp_path: Path)
     assert " infra " in calls
     assert " launch " in calls
     assert " collect " in calls
+    assert " down --destroy-infra " in calls
+
+
+def test_run_benchmark_destroys_half_applied_infra(tmp_path: Path) -> None:
+    env, calls_file, cfg_file = _make_fake_env(tmp_path, fail_stage="infra")
+    res = subprocess.run(
+        [str(SCRIPT), "--config", str(cfg_file), "--project", "demo-proj-123", "--yes", "--no-log"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 7
+    calls = calls_file.read_text(encoding="utf-8")
+    assert " prepare " not in calls and " launch " not in calls
+    assert " down --destroy-infra " in calls
+
+
+def _run_trial_cycle(
+    tmp_path: Path, large_serial: str
+) -> tuple[subprocess.CompletedProcess[str], str]:
+    env, calls_file, cfg_file = _make_fake_env(tmp_path, large_serial=large_serial)
+    res = subprocess.run(
+        [
+            str(SCRIPT),
+            "--config",
+            str(cfg_file),
+            "--project",
+            "demo-proj-123",
+            "--infra",
+            "--trial",
+            "--destroy",
+            "--yes",
+            "--no-log",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return res, calls_file.read_text(encoding="utf-8")
+
+
+def test_run_benchmark_trial_waits_for_gpu_check_then_deletes_vms_then_destroys(
+    tmp_path: Path,
+) -> None:
+    res, calls = _run_trial_cycle(tmp_path, GPU_OK_LINE)
+    assert res.returncode == 0, res.stderr
+    assert (
+        "[trial] ocrbench-trial-l4 (us-central1-b): OCRBENCH_GPU_CHECK_OK: NVIDIA L4" in res.stdout
+    )
+    assert "GPU check: 2 OK, 0 failed, 0 without a result (2 trial VM(s) seen)" in res.stdout
+    assert "TRIAL --project demo-proj-123 --no-log --yes" in calls
+    last_delete = calls.rindex("GCLOUD compute instances delete ocrbench-trial-large")
+    assert calls.index("GCLOUD compute instances delete ocrbench-trial-l4") < last_delete
+    # The trial VMs are gone before Terraform is asked to remove the subnets they use.
+    assert last_delete < calls.index(" down --destroy-infra ")
+    assert "--zone=us-east1-b --quiet" in calls
+
+
+@pytest.mark.parametrize(
+    ("large_serial", "summary"),
+    [
+        (GPU_FAIL_LINE, "GPU check: 1 OK, 1 failed, 0 without a result (2 trial VM(s) seen)"),
+        ("still booting", "GPU check: 1 OK, 0 failed, 1 without a result (2 trial VM(s) seen)"),
+    ],
+)
+def test_run_benchmark_trial_not_passed_still_cleans_up_and_destroys(
+    tmp_path: Path, large_serial: str, summary: str
+) -> None:
+    res, calls = _run_trial_cycle(tmp_path, large_serial)
+    assert res.returncode == 1
+    assert summary in res.stdout
+    assert "The GPU trial did not pass" in res.stderr
+    assert "GCLOUD compute instances delete ocrbench-trial-large" in calls
     assert " down --destroy-infra " in calls

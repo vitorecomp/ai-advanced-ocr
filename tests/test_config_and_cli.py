@@ -104,3 +104,42 @@ def test_cli_regions_validation_errors(
     with pytest.raises(SystemExit) as exc_info:
         cli.main(["score", "--regions", "us-central1"])
     assert exc_info.value.code != 0
+
+
+def test_cli_scope_flags_reach_launch_and_prepare(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recorded: list[tuple[str, dict[str, Any]]] = []
+    fake_cloud = ModuleType("ocrbench.cloud")
+
+    def _fake_run_stage(name: str, options: dict[str, Any]) -> int:
+        recorded.append((name, options))
+        return 0
+
+    fake_cloud.run_stage = _fake_run_stage  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "ocrbench.cloud", fake_cloud)
+    monkeypatch.setattr(cli, "_repo_root", lambda: tmp_path)
+
+    launch_args = ["launch", "--model", "tesseract", "--model", "docling", "--dataset", "sample"]
+    launch_args += ["--kind", "accuracy", "--wave", "1", "--max-spend-usd", "5"]
+    assert cli.main(launch_args) == 0
+    opts = recorded[-1][1]
+    assert opts["model"] == ["tesseract", "docling"]
+    assert opts["dataset"] == ["sample"]
+    assert opts["kind"] == ["accuracy"]
+    assert opts["wave"] == 1
+    assert opts["max_spend_usd"] == 5.0
+
+    assert cli.main(["launch"]) == 0
+    opts = recorded[-1][1]
+    assert opts["model"] is None and opts["dataset"] is None and opts["kind"] is None
+    assert opts["wave"] is None and opts["max_spend_usd"] is None
+
+    assert cli.main(["prepare", "--dataset", "sample", "--wave", "1"]) == 0
+    assert recorded[-1][0] == "prepare"
+    assert recorded[-1][1]["dataset"] == ["sample"] and recorded[-1][1]["wave"] == 1
+
+    for bad in (["prepare", "--model", "tesseract"], ["launch", "--kind", "bogus"]):
+        with pytest.raises(SystemExit) as exc_info:
+            cli.main(bad)
+        assert exc_info.value.code != 0

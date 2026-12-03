@@ -177,6 +177,18 @@ def _build_parser() -> argparse.ArgumentParser:
                 default=None,
                 help="Candidate GCP regions (comma-separated or repeatable)",
             )
+        if cloud_stage in ("prepare", "launch"):
+            sp.add_argument("--wave", type=int, choices=(1, 2), help="Only this benchmark wave")
+            sp.add_argument("--dataset", action="append", help="Only this dataset ID (repeatable)")
+        if cloud_stage == "launch":
+            sp.add_argument("--model", action="append", help="Only this model ID (repeatable)")
+            sp.add_argument(
+                "--kind",
+                action="append",
+                choices=("accuracy", "speed", "probe"),
+                help="Only this test kind (repeatable)",
+            )
+            sp.add_argument("--max-spend-usd", type=float, help="Spending limit in USD")
         sp.add_argument("--yes", action="store_true", help="Confirm prompts non-interactively")
         sp.add_argument("--local", action="store_true", help="Run locally without cloud")
         sp.add_argument("--force", action="store_true", help="Re-run even if already done")

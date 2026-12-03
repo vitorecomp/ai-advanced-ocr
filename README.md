@@ -42,7 +42,14 @@ Run the full lifecycle (create/validate Terraform infra, run the benchmark, and 
 ./run_benchmark.sh --project <PROJECT_ID> --infra       # create or validate infra only
 ./run_benchmark.sh --project <PROJECT_ID> --bench       # validate infra exists and run benchmark only
 ./run_benchmark.sh --project <PROJECT_ID> --destroy     # stop VMs and destroy Terraform infra only
-./run_benchmark.sh --project <PROJECT_ID> --infra --trial --destroy  # run GPU Flex-start trial
+```
+
+Start small. The GPU trial starts one L4 and one large-GPU Flex-start VM, waits for their GPU check, deletes them and destroys the infra; the second command runs one CPU model on the five sample pages:
+
+```bash
+./run_benchmark.sh --project <PROJECT_ID> --infra --trial --destroy
+./run_benchmark.sh --project <PROJECT_ID> --model tesseract --dataset sample --kind accuracy
+./run_benchmark.sh --project <PROJECT_ID> --wave 1      # every model on the wave-one datasets
 ```
 
 Each stage can also run independently via `./bench` (all commands support `--help`):

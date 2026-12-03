@@ -1,6 +1,94 @@
 schema_version: 1
 registry: ghcr.io/vitorecomp/ai-advanced-ocr
 images:
-  models: {}
-  scorers: {}
+  models:
+    chandra-2:
+      image_name: model-chandra-2
+      tag: model-chandra-2-main
+      digest: sha256:47593c8b8dbac6938c63cc79f9843b9f25cf1e3b1d14a897d5478b17bf975bad
+    deepseek-ocr-2:
+      image_name: model-deepseek-ocr-2
+      tag: model-deepseek-ocr-2-main
+      digest: sha256:6fdb30ca56155e0d18e4c526347bcfbdc654fc8e8b35e1cacdcb8b6e4ee5d57f
+    docling:
+      image_name: model-docling
+      tag: model-docling-main
+      digest: sha256:a8fb1b6408ed6a96ae55f1845a9cc6fac394fe90e42b073a823a3cf26f4f847d
+    dots.mocr:
+      image_name: model-dots.mocr
+      tag: model-dots.mocr-main
+      digest: sha256:7fc8554667e5522accaef5dbd0276613abe909365d00fd57334ca0844002a4dc
+    gemma-4-12b:
+      image_name: model-gemma-4-12b
+      tag: model-gemma-4-12b-main
+      digest: sha256:8bc3ee81ccb6e7d5de1e646995c7d62f305ac21f946cd6cbff57e97b476b2256
+    glm-ocr:
+      image_name: model-glm-ocr
+      tag: model-glm-ocr-main
+      digest: sha256:fc9f1190ceb8ffbfc38da0c368974ee66a654168e8f4ae1f8507d323a726ac42
+    granite-docling-v2-2b:
+      image_name: model-granite-docling-v2-2b
+      tag: model-granite-docling-v2-2b-main
+      digest: sha256:68371f02d941db7312cde5cbc04a990358ad86d395c1c933d110a26d9b59fd21
+    marker:
+      image_name: model-marker
+      tag: model-marker-main
+      digest: sha256:46037e46adce8da86fe9c45030319545e7f82d060027eaa0a7e176183c05ab3f
+    mineru2.5-pro:
+      image_name: model-mineru2.5-pro
+      tag: model-mineru2.5-pro-main
+      digest: sha256:b5face2c8b97d60a53c3f7597749273903ebd0c9342f62b8f9041a39cfd7ebb8
+    olmocr-2:
+      image_name: model-olmocr-2
+      tag: model-olmocr-2-main
+      digest: sha256:1456cd85c6a824282a9acc7c2e75a7e0b05faea4563c73bf0957f127ae7aa153
+    ovisocr3:
+      image_name: model-ovisocr3
+      tag: model-ovisocr3-main
+      digest: sha256:22576eee4d6633d0cefba92fa158dba6bfc7a6adbf8dc6cadc1d5e4d1f85a12f
+    paddleocr-vl-1.6:
+      image_name: model-paddleocr-vl-1.6
+      tag: model-paddleocr-vl-1.6-main
+      digest: sha256:b97240ed01db5bc46b0630bd3029e4e6ea9f987219d91e82f594b35e88694a40
+    pp-ocrv6:
+      image_name: model-pp-ocrv6
+      tag: model-pp-ocrv6-main
+      digest: sha256:23dbc5debf29d1fd33aa06879582a9cfab2bc155331342c488abdb7ca469f4e1
+    pp-structurev3:
+      image_name: model-pp-structurev3
+      tag: model-pp-structurev3-main
+      digest: sha256:54dfa88b259c2e2c0c26804a7418ada39927f46896d366bdf80ae95616fe910e
+    qwen3.5-9b:
+      image_name: model-qwen3.5-9b
+      tag: model-qwen3.5-9b-main
+      digest: sha256:4d4a9b4738c069d4b86dac67879ef9886166a721cae685c6be6b84ded16faa3e
+    tesseract:
+      image_name: model-tesseract
+      tag: model-tesseract-main
+      digest: sha256:0ecca12d95ce1d819e09f1b8ed4d0bb18d92e08a7976c2942ebd974c90e118a2
+  scorers:
+    bressay:
+      image_name: scorer-bressay
+      tag: scorer-bressay-main
+      digest: sha256:d422e3fb86ad1543b674d22140067c8558c34375128b69b1f82359687181bdcc
+    mdpbench:
+      image_name: scorer-mdpbench
+      tag: scorer-mdpbench-main
+      digest: sha256:af1126512285601a700222cb8fbf6ad66b17c53a888834e14bc3225a722d24a7
+    olmocr_bench:
+      image_name: scorer-olmocr-bench
+      tag: scorer-olmocr-bench-main
+      digest: sha256:7f1c81cc5569e4767bbbfcea78046c352ff97797aca77d58d3cc6ffef2c2724f
+    omnidocbench:
+      image_name: scorer-omnidocbench
+      tag: scorer-omnidocbench-main
+      digest: sha256:2f68ded353f7be3b84427e72404c3378a7664ef7c2c875cbab9d3816daebded4
+    portuguese:
+      image_name: scorer-portuguese
+      tag: scorer-portuguese-main
+      digest: sha256:1e4232d2fc121a8d172521c226039bdf57c54acaee891aa4a01e64b6b2993065
+    readoc:
+      image_name: scorer-readoc
+      tag: scorer-readoc-main
+      digest: sha256:686d9cd7aca8516cb47291bdd619be763813db1532604c3d11bd41d929d71394
   prepare: {}

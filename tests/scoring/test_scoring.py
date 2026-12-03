@@ -211,6 +211,7 @@ def test_prepare_checksum_mismatch_raises(tmp_path: Path) -> None:
 
 
 def test_scoring_plugin_local_and_container() -> None:
+    from ocrbench.images import ImagesLock
     from ocrbench.manifests import load_dataset_manifest, load_scorer_manifest
     from ocrbench.scoring import score_outputs
 
@@ -257,6 +258,8 @@ def test_scoring_plugin_local_and_container() -> None:
         dataset=dataset,
         scorer=omni_scorer,
         local=False,
+        # An explicit empty lock keeps this test independent of the repo's images.lock.yaml.
+        images_lock=ImagesLock(registry="ghcr.io/example/repo", models={}, scorers={}),
         container_runtime="podman",
         command_runner=fake_runner,
     )

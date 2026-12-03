@@ -287,9 +287,14 @@ def test_plan_local_uses_fixture_when_real_manifests_and_empty_lock_exist(
 def test_root_images_lock_loads_cleanly() -> None:
     lock = load_images_lock(REPO_ROOT / "images.lock.yaml")
     assert lock.registry == "ghcr.io/vitorecomp/ai-advanced-ocr"
-    assert lock.models == {}
-    assert lock.scorers == {}
-    assert lock.prepare == {}
+    # The lock starts empty and is filled by `./bench lock-images`; every entry must be a
+    # digest-pinned tag of the single image package.
+    for group in (lock.models, lock.scorers, lock.prepare):
+        for entry in group.values():
+            assert entry.tag.startswith(f"{entry.image_name}-")
+            assert entry.digest.startswith("sha256:") and len(entry.digest) == 71
+            assert set(entry.digest[7:]) <= set("0123456789abcdef")
+            assert entry.full_ref(lock.registry) == f"{lock.registry}@{entry.digest}"
 
 
 def test_local_config_roundtrip(tmp_path: Path) -> None:

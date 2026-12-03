@@ -366,3 +366,36 @@ def provision_batch_vm(
     raise ProvisioningError(
         f"No eligible zone/template candidates for shape={shape.id!r} in regions={list(regions)}"
     )
+
+
+def split_launchable_batches(
+    queue: Sequence[QueuedBatch],
+    *,
+    regions: Sequence[str],
+    preferred_zone: str,
+    templates: dict[str, dict[str, Any]],
+) -> tuple[list[QueuedBatch], dict[str, int]]:
+    """Split batches into launchable ones and, per shape, the tests that have no template."""
+    kept: list[QueuedBatch] = []
+    skipped: dict[str, int] = {}
+    for batch in queue:
+        provs = (
+            (batch.forced_provisioning,)
+            if batch.forced_provisioning
+            else tuple(batch.shape.provisioning_order)
+        )
+        launchable = any(
+            ordered_zone_candidates(
+                batch.shape,
+                regions=regions,
+                preferred_zone=preferred_zone,
+                templates=templates,
+                provisioning=prov,
+            )
+            for prov in provs
+        )
+        if launchable:
+            kept.append(batch)
+        else:
+            skipped[batch.shape.id] = skipped.get(batch.shape.id, 0) + len(batch.tests)
+    return kept, skipped

@@ -31,9 +31,11 @@ from ocrbench.cloud.placement import (
     parse_regions_option,
     pricing_region,
     provision_batch_vm,
+    split_launchable_batches,
     zone_to_region,
 )
 from ocrbench.constants import DEFAULT_SPENDING_LIMIT_USD, MAX_CRASH_ATTEMPTS
+from ocrbench.errors import ConfigError
 from ocrbench.planner import PlannedTest, RunPlan, build_plan
 from ocrbench.shapes import ShapeSpec
 
@@ -63,6 +65,7 @@ class LaunchSummary:
     vms_launched: int = 0
     preemption_retries: int = 0
     spot_fallbacks: int = 0
+    skipped_no_template: int = 0
     exhausted_tests: list[str] = field(default_factory=list)
 
 
@@ -235,7 +238,25 @@ def _run_vm_loop(
 ) -> LaunchSummary:
     summary = LaunchSummary(run_id=run_id)
     templates = lookup_templates(ctx)
-    queue = pack_batches(plan, assets.shapes.shapes)
+    # A shape that the infrastructure was not created with (not in enabled_shapes) has no
+    # template: its tests are skipped with a warning instead of stopping the whole launch.
+    queue, skipped = split_launchable_batches(
+        pack_batches(plan, assets.shapes.shapes),
+        regions=regions,
+        preferred_zone=zone,
+        templates=templates,
+    )
+    if skipped and not queue:
+        raise ConfigError(
+            "Missing Terraform instance template in the configured regions for machine "
+            f"shape(s) {', '.join(sorted(skipped))}; run './bench infra' first."
+        )
+    for shape_id, count in sorted(skipped.items()):
+        summary.skipped_no_template += count
+        ctx.prompter.warn(
+            f"Skipping {count} test(s) on machine shape {shape_id!r}: the infrastructure has "
+            "no instance template for it in the configured regions."
+        )
     active: dict[str, _ActiveVM] = {}
     preempt_counts: dict[str, int] = {}
     vm_counter = 0
@@ -370,9 +391,14 @@ def launch_pending_tests(ctx: CloudContext) -> LaunchSummary:
 def stage_launch(ctx: CloudContext) -> int:
     """CLI handler for `./bench launch`."""
     summary = launch_pending_tests(ctx)
+    skipped_note = (
+        f", skipped_no_template={summary.skipped_no_template}"
+        if summary.skipped_no_template
+        else ""
+    )
     ctx.prompter.info(
         f"Launch {summary.run_id}: vms_launched={summary.vms_launched}, "
         f"spot_fallbacks={summary.spot_fallbacks}, "
-        f"preemption_retries={summary.preemption_retries}"
+        f"preemption_retries={summary.preemption_retries}{skipped_note}"
     )
     return 0
