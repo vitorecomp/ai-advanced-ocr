@@ -8,12 +8,13 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BENCH_BIN="${BENCH_BIN:-${ROOT_DIR}/bench}"
 TRIAL_BIN="${TRIAL_BIN:-${ROOT_DIR}/infra/trial/flex_start_trial.sh}"
+VERIFY_BIN="${VERIFY_BIN:-${ROOT_DIR}/infra/scripts/verify_cleanup.sh}"
 CONFIG_FILE="${ROOT_DIR}/.bench.local.yaml"
 LOG_FILE="${ROOT_DIR}/.bench_work/logs/run_benchmark.log"
 TRIAL_RESULT_TIMEOUT="${TRIAL_RESULT_TIMEOUT:-0}"  # 0 = no timeout; wait until result or VM termination
 TRIAL_POLL_SECONDS="${TRIAL_POLL_SECONDS:-20}"
 
-DO_INFRA=false DO_BENCH=false DO_DESTROY=false DO_TRIAL=false ANY_PHASE_FLAG=false
+DO_INFRA=false DO_BENCH=false DO_DESTROY=false DO_TRIAL=false DO_VERIFY=false ANY_PHASE_FLAG=false
 PROJECT="" REGION="" REGIONS="" ZONE="" TAG="main" WAVE="" MAX_SPEND=""
 MODELS=() DATASETS=() KINDS=()
 FORCE=false AUTO_YES=false DRY_RUN=false NO_LOG=false KEEP_INFRA_ON_ERROR=false
@@ -31,7 +32,8 @@ Runs the cloud OCR benchmark lifecycle. With NO phase flag, all three phases run
 Phase flags (combinable; with any of them, ONLY the selected phases run):
   --infra                   Write the local config and create or validate the Terraform infra
   --bench                   Check the infra exists, then prepare -> launch -> collect -> score -> report
-  --destroy                 Delete leftover VMs, clear the run lock and destroy the Terraform infra
+  --destroy                 Delete leftover VMs, clear the run lock, destroy infra, and verify cleanup
+  --verify                  Read-only check that 0 leftover ocrbench GCP resources remain
   --trial                   GPU Flex-start trial: start the two trial VMs, wait for their GPU check, delete them
 
 Benchmark scope (default: every pending test of every enabled model and dataset):
@@ -75,6 +77,7 @@ parse_args() {
       --infra)   DO_INFRA=true; ANY_PHASE_FLAG=true ;;
       --bench)   DO_BENCH=true; ANY_PHASE_FLAG=true ;;
       --destroy) DO_DESTROY=true; ANY_PHASE_FLAG=true ;;
+      --verify)  DO_VERIFY=true; ANY_PHASE_FLAG=true ;;
       --trial)   DO_TRIAL=true; ANY_PHASE_FLAG=true ;;
       --project|--region|--regions|--zone|--tag|--log-file|--config|--model|--dataset|--kind|--wave|--max-spend-usd)
         if [[ "$has_eq" == false ]]; then
@@ -502,6 +505,15 @@ phase_bench() {
   run_cmd "$BENCH_BIN" --config "$CONFIG_FILE" report
 }
 
+phase_verify() {
+  local proj="" args=(--config "$CONFIG_FILE")
+  proj="$(config_project_id)"
+  [[ -n "$proj" ]] && args+=(--project "$proj")
+  [[ "$DRY_RUN" == true ]] && args+=(--dry-run)
+  echo "==> [verify] Checking GCP project for leftover ocrbench resources..."
+  run_cmd "$VERIFY_BIN" "${args[@]}"
+}
+
 phase_destroy() {
   [[ "$DESTROY_DONE" == true ]] && return 0
   DESTROY_DONE=true
@@ -509,6 +521,7 @@ phase_destroy() {
   bench_stage_flags flags down
   echo "==> [destroy] Stopping leftover VMs and destroying Terraform infrastructure..."
   run_cmd "$BENCH_BIN" --config "$CONFIG_FILE" down --destroy-infra "${flags[@]+"${flags[@]}"}"
+  phase_verify
 }
 
 on_exit() {
@@ -550,6 +563,7 @@ main() {
   if [[ "$DO_TRIAL" == true ]]; then phase_trial || TRIAL_RC=$?; fi
   if [[ "$DO_BENCH" == true && "$TRIAL_RC" -eq 0 ]]; then phase_bench; fi
   if [[ "$DO_DESTROY" == true ]]; then phase_destroy; fi
+  if [[ "$DO_VERIFY" == true && "$DO_DESTROY" != true ]]; then phase_verify; fi
   if [[ "$TRIAL_RC" -ne 0 ]]; then
     echo "[warn] The GPU trial did not pass (see the [trial] lines above)." >&2
     exit "$TRIAL_RC"

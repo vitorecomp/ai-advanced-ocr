@@ -43,7 +43,8 @@ Run the full lifecycle (create/validate Terraform infra, run the benchmark, and 
 ./run_benchmark.sh --project <PROJECT_ID>               # default: --infra + --bench + --destroy
 ./run_benchmark.sh --project <PROJECT_ID> --infra       # create or validate infra only
 ./run_benchmark.sh --project <PROJECT_ID> --bench       # validate infra exists and run benchmark only
-./run_benchmark.sh --project <PROJECT_ID> --destroy     # stop VMs and destroy Terraform infra only
+./run_benchmark.sh --project <PROJECT_ID> --destroy     # stop VMs, destroy Terraform infra, and verify cleanup
+./run_benchmark.sh --verify                             # read-only check that 0 leftover GCP resources remain
 ```
 
 Start small. The GPU trial starts one L4 and one large-GPU Flex-start VM, waits for their GPU check, deletes them and destroys the infra; the second command runs one CPU model on the five sample pages:

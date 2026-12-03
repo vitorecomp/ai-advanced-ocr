@@ -614,3 +614,77 @@ def test_run_benchmark_loads_dotenv_with_cli_and_shell_precedence(tmp_path: Path
     assert dry.returncode == 0, dry.stderr
     assert "--project proj-from-cli --region europe-west4" in dry.stdout
     assert "hf_dotenv_secret_token" not in dry.stdout
+
+
+def test_verify_cleanup_script_passes_fails_and_integrates_with_run_benchmark(
+    tmp_path: Path,
+) -> None:
+    verify_script = REPO_ROOT / "infra" / "scripts" / "verify_cleanup.sh"
+    assert verify_script.is_file()
+    assert os.access(verify_script, os.X_OK)
+    assert subprocess.run(["bash", "-n", str(verify_script)], check=False).returncode == 0
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    _make_executable(
+        bin_dir / "gcloud",
+        f"""#!/usr/bin/env bash
+case "$*" in
+  *"storage buckets list"*)
+    printf 'demo-proj-ocrbench-tfstate\\nunrelated-bucket\\n'
+    [[ -f "{tmp_path}/leaked-bucket" ]] && printf 'demo-proj-ocrbench-work-us-central1\\n' ;;
+  *"compute instances list"*)
+    [[ -f "{tmp_path}/leaked-vm" ]] && printf 'ocrbench-leftover-1\\tus-central1-b\\tRUNNING\\n' ;;
+  *"compute routers list"*)
+    [[ -f "{tmp_path}/leaked-router" ]] && printf 'ocrbench-router-us-central1\\tus-central1\\n' ;;
+  *"secrets list"*)
+    printf 'unrelated-secret\\n' ;;
+esac
+exit 0
+""",
+    )
+    env = _clean_env()
+    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+    cfg = tmp_path / "cfg.yaml"
+    cfg.write_text(
+        "project_id: demo-proj\nstate_bucket: demo-proj-ocrbench-tfstate\n", encoding="utf-8"
+    )
+
+    clean_res = subprocess.run(
+        [str(verify_script), "--config", str(cfg)],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert clean_res.returncode == 0, clean_res.stderr
+    assert "CLEANUP VERIFIED: all 11 checks passed" in clean_res.stdout
+    assert "persistent tfstate kept: demo-proj-ocrbench-tfstate" in clean_res.stdout
+
+    # Standalone --verify via run_benchmark.sh
+    via_runner = subprocess.run(
+        [str(SCRIPT), "--config", str(cfg), "--verify", "--no-log"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert via_runner.returncode == 0, via_runner.stderr
+    assert "CLEANUP VERIFIED: all 11 checks passed" in via_runner.stdout
+
+    # Leftover VM, router, or working bucket must fail the cleanup verification.
+    (tmp_path / "leaked-vm").touch()
+    (tmp_path / "leaked-router").touch()
+    (tmp_path / "leaked-bucket").touch()
+    dirty_res = subprocess.run(
+        [str(verify_script), "--config", str(cfg)],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert dirty_res.returncode == 1
+    assert "ocrbench-leftover-1" in dirty_res.stderr
+    assert "ocrbench-router-us-central1" in dirty_res.stderr
+    assert "demo-proj-ocrbench-work-us-central1" in dirty_res.stderr
+    assert "CLEANUP CHECK FAILED: 3 check(s) with leftovers" in dirty_res.stderr
