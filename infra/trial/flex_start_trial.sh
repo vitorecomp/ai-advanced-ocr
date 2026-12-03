@@ -28,7 +28,7 @@ Options:
   --zone ZONE               Single GCP zone (e.g. us-central1-b)
   --zones Z1,Z2,...         Comma-separated zones across regions (default: 7 dual-GPU zones)
   --large-machine-type TYPE Large-GPU type (default: g4-standard-48; or a2-highgpu-1g)
-  --wait-duration DUR       Wait: 0s or 90s..2h (default: 0s multi-zone + 2m retry; 10m single-zone)
+  --wait-duration DUR       Wait: 0s or 90s..2h (default: 90s per zone multi-zone; 10m single-zone)
   --max-run-duration DUR    Hard lifetime before DELETE: 10m..7d (default: 15m)
   --prefix NAME             Resource prefix (default: ocrbench-trial)
   --network / --subnet NAME Optional VPC / subnet (auto-falls back to ocrbench-vpc if default absent)
@@ -209,32 +209,82 @@ write_gpu_check_script() {
 #!/usr/bin/env bash
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
+export NEEDRESTART_SUSPEND=1
 export HOME="${HOME:-/root}"
-exec > >(tee -a /var/log/ocrbench-gpu-trial.log /dev/console) 2>&1
-echo "=== [ocrbench-trial] Boot check started at $(date -Is) on $(hostname) (kernel $(uname -r)) ==="
-command -v mokutil >/dev/null 2>&1 && echo "[ocrbench-trial] Secure Boot: $(mokutil --sb-state 2>&1 || true)"
+
+emit() {
+  printf '%s\n' "$*"
+  printf '%s\n' "$*" >> /dev/console 2>/dev/null || true
+}
+
+KERNEL_REL="$(uname -r)"
+KERNEL_RE="${KERNEL_REL//./\\.}"
+APT_OPTS=(
+  -o DPkg::Lock::Timeout=180
+  -o Dpkg::Options::=--force-confdef
+  -o Dpkg::Options::=--force-confold
+)
+
+emit "=== [ocrbench-trial] Boot check started at $(date -Is) on $(hostname) (kernel ${KERNEL_REL}) ==="
+command -v mokutil >/dev/null 2>&1 && emit "[ocrbench-trial] Secure Boot: $(mokutil --sb-state 2>&1 || true)"
+command -v lspci >/dev/null 2>&1 && emit "[ocrbench-trial] PCI GPU: $(lspci -nn 2>/dev/null | grep -i nvidia | tr '\n' ';' || echo none)"
+
 if ! nvidia-smi >/dev/null 2>&1; then
-  echo "[ocrbench-trial] Installing Ubuntu prebuilt signed NVIDIA open kernel driver..."
-  apt-get -o DPkg::Lock::Timeout=180 update -qq || true
-  apt-get -o DPkg::Lock::Timeout=180 install -y -qq --no-install-recommends ubuntu-drivers-common || true
-  OPEN_DRV="$(ubuntu-drivers list --gpgpu 2>/dev/null | tr ',' '\n' | grep -Eo 'nvidia-driver-[0-9]+(-server)?-open' | sort -V | tail -n 1 || true)"
-  if [[ -n "$OPEN_DRV" ]]; then
-    DRV_SUFFIX="${OPEN_DRV#nvidia-driver-}"; KMOD_PKG="linux-modules-nvidia-${DRV_SUFFIX}-$(uname -r)"
-    apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$OPEN_DRV" "$KMOD_PKG" \
-      || apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$OPEN_DRV" || ubuntu-drivers install --gpgpu || true
-  else ubuntu-drivers install --gpgpu || true; fi
-  modprobe nvidia nvidia-uvm nvidia-modeset || true
+  emit "[ocrbench-trial] Updating apt metadata..."
+  timeout 180 apt-get "${APT_OPTS[@]}" update -qq || emit "[ocrbench-trial] warn: apt-get update exited $?"
+  timeout 180 apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends ubuntu-drivers-common \
+    || emit "[ocrbench-trial] warn: ubuntu-drivers-common install exited $?"
+
+  OPEN_DRV="" KMOD_PKG=""
+  GPGPU_LIST="$(ubuntu-drivers list --gpgpu 2>/dev/null || true)"
+  emit "[ocrbench-trial] ubuntu-drivers --gpgpu: $(printf '%s' "$GPGPU_LIST" | tr '\n' ' ')"
+  for cand in $(printf '%s\n' "$GPGPU_LIST" | tr ',' '\n' | grep -Eo 'nvidia-driver-[0-9]+(-server)?-open' | sort -Vr); do
+    suf="${cand#nvidia-driver-}"
+    pkg="linux-modules-nvidia-${suf}-${KERNEL_REL}"
+    if apt-cache show "$pkg" >/dev/null 2>&1; then
+      OPEN_DRV="$cand"; KMOD_PKG="$pkg"; break
+    fi
+  done
+  if [[ -z "$OPEN_DRV" ]]; then
+    for pkg in $(apt-cache pkgnames "linux-modules-nvidia-" 2>/dev/null | grep -E "^linux-modules-nvidia-[0-9]+(-server)?-open-${KERNEL_RE}$" | sort -Vr); do
+      suf="${pkg#linux-modules-nvidia-}"
+      suf="${suf%-${KERNEL_REL}}"
+      cand="nvidia-driver-${suf}"
+      if apt-cache show "$cand" >/dev/null 2>&1; then
+        OPEN_DRV="$cand"; KMOD_PKG="$pkg"; break
+      fi
+    done
+  fi
+
+  if [[ -n "$OPEN_DRV" && -n "$KMOD_PKG" ]]; then
+    emit "[ocrbench-trial] Installing signed prebuilt open driver: ${OPEN_DRV} + ${KMOD_PKG}..."
+    timeout 360 apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends "$OPEN_DRV" "$KMOD_PKG" \
+      || emit "[ocrbench-trial] warn: driver apt install exited $?"
+  else
+    emit "[ocrbench-trial] No prebuilt linux-modules-nvidia-*-open-${KERNEL_REL} found; falling back to ubuntu-drivers..."
+    timeout 360 ubuntu-drivers install --gpgpu || emit "[ocrbench-trial] warn: ubuntu-drivers install exited $?"
+  fi
+
+  emit "[ocrbench-trial] Loading NVIDIA kernel modules (modprobe)..."
+  modprobe nvidia || emit "[ocrbench-trial] warn: modprobe nvidia failed ($?)"
+  modprobe nvidia-uvm || true
+  modprobe nvidia-modeset || true
 fi
+
 if ! nvidia-smi >/dev/null 2>&1 && [[ ! -f /var/lib/ocrbench-trial-rebooted ]]; then
   mkdir -p /var/lib && touch /var/lib/ocrbench-trial-rebooted && sync
-  echo "[ocrbench-trial] Rebooting once to activate NVIDIA kernel modules..."
+  emit "[ocrbench-trial] Rebooting once to activate NVIDIA kernel modules..."
   systemctl reboot; exit 0
 fi
+
 if nvidia-smi; then
-  GPU_INFO="$(nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader 2>&1 || true)"
-  echo "=== OCRBENCH_GPU_CHECK_OK: ${GPU_INFO} ==="
-else echo "=== OCRBENCH_GPU_CHECK_FAIL: nvidia-smi failed after driver install ==="; fi
-echo "=== [ocrbench-trial] Boot check finished at $(date -Is); awaiting Compute Engine auto-DELETE ==="
+  GPU_INFO="$(nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader 2>&1 | head -n 1 || true)"
+  emit "=== OCRBENCH_GPU_CHECK_OK: ${GPU_INFO} ==="
+else
+  emit "=== OCRBENCH_GPU_CHECK_FAIL: nvidia-smi failed after driver install ==="
+fi
+emit "=== [ocrbench-trial] Boot check finished at $(date -Is); awaiting Compute Engine auto-DELETE ==="
+sync
 BOOTEOF
 }
 
@@ -331,27 +381,19 @@ try_zone_for_vm() {
 launch_trial_vm() {
   local suffix="$1" machine_type="$2" startup_file="$3" disk_type z probe_wait="$WAIT_DURATION"
   disk_type="$(boot_disk_type_for "$machine_type")"
-  [[ ${#ZONES_LIST[@]} -gt 1 && "$WAIT_DURATION_SET" == false ]] && probe_wait="0s"
+  # Zonal FLEX_START requires >= 90s for DWS scheduling (0s fails immediately on stockout).
+  [[ ${#ZONES_LIST[@]} -gt 1 && "$WAIT_DURATION_SET" == false ]] && probe_wait="90s"
   echo ""; echo "--- Preparing ${PREFIX}-${suffix} (${machine_type}, boot disk: ${disk_type}) ---"
   for z in "${ZONES_LIST[@]}"; do
     if try_zone_for_vm "$suffix" "$machine_type" "$startup_file" "$z" "$probe_wait"; then
       [[ "$suffix" == "l4" ]] && LAUNCHED_ZONE_L4="$z" || LAUNCHED_ZONE_LARGE="$z"
       if [[ "$DRY_RUN" == true && ${#ZONES_LIST[@]} -gt 1 ]]; then
-        local tail_note=""
-        [[ "$WAIT_DURATION_SET" == false ]] && tail_note=" (then 2m queued retry on ${ZONES_LIST[0]})"
-        echo "[dry-run] Fallback zones if ${z} lacks capacity (${probe_wait} probe): $(IFS=,; echo "${ZONES_LIST[*]:1}")${tail_note}"
+        echo "[dry-run] Fallback zones if ${z} lacks capacity (${probe_wait} wait each): $(IFS=,; echo "${ZONES_LIST[*]:1}")"
       fi
       return 0
     fi
     echo "[warn] ${PREFIX}-${suffix} could not provision in ${z} (wait=${probe_wait}); trying next candidate zone..." >&2
   done
-  if [[ ${#ZONES_LIST[@]} -gt 1 && "$WAIT_DURATION_SET" == false && "$DRY_RUN" != true ]]; then
-    echo "[info] All candidate zones lacked immediate (0s) capacity; retrying ${ZONES_LIST[0]} with 2m queued wait..."
-    if try_zone_for_vm "$suffix" "$machine_type" "$startup_file" "${ZONES_LIST[0]}" "2m"; then
-      [[ "$suffix" == "l4" ]] && LAUNCHED_ZONE_L4="${ZONES_LIST[0]}" || LAUNCHED_ZONE_LARGE="${ZONES_LIST[0]}"
-      return 0
-    fi
-  fi
   return 1
 }
 
@@ -372,7 +414,7 @@ print_followup_guide() {
   echo "3. Verify automatic deletion after ${MAX_RUN_DURATION} (should list 0 VMs), or clean up early:"
   echo "   $0 --cleanup --project=${PROJECT} --zones=${zones_csv} --prefix=${PREFIX}"
   echo ""; echo "If a Flex-start request is NOT served across all candidate zones (${zones_csv}):"
-  echo "- Immediate 0s probe / 2m retry exhausted: GPU quota missing or capacity exhausted (pass --wait-duration=10m, add regions via --zones, or use Spot)."
+  echo "- 90s Flex-start wait exhausted across zones: GPU quota missing or capacity exhausted (pass --wait-duration=10m, add regions via --zones, or use Spot)."
   echo "- Immediate \"machine type not found\": ${L4_MACHINE_TYPE} is in us-central1-{a,b,c}, us-east1-{b,c}, us-east4-{a,c}, us-west1-{a,b}, us-west4-{a,c}, europe-west4-{a,b,c}; ${LARGE_MACHINE_TYPE} is in ${large_zones}."
   echo "- Immediate failure on --source-instance-template + FLEX_START: re-run with --direct to isolate template vs standalone behavior."
 }

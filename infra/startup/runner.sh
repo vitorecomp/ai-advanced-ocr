@@ -6,6 +6,7 @@
 
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
+export NEEDRESTART_SUSPEND=1
 export PATH="/snap/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 export HOME="${HOME:-/root}"
 LOG_FILE="/var/log/ocrbench-startup.log"
@@ -13,6 +14,12 @@ JOB_FILE="/tmp/ocrbench-job.json"
 REBOOT_SENTINEL="/var/lib/ocrbench-driver-rebooted"
 WORK_ROOT="${WORK_ROOT:-/work}"
 REBOOTING=false
+TEE_PID=""
+APT_OPTS=(
+  -o DPkg::Lock::Timeout=180
+  -o Dpkg::Options::=--force-confdef
+  -o Dpkg::Options::=--force-confold
+)
 
 PROJECT_ID="" BUCKET="" JOB_URI="" MACHINE_NAME="" ZONE="" HF_SECRET=""
 SELF_NAME="" SELF_ZONE=""
@@ -68,8 +75,13 @@ on_exit() {
   local rc=$?
   local banner="=== [runner] Exiting at $(date -Is) (rc=${rc}, rebooting=${REBOOTING}) ==="
   echo "$banner"
-  sleep 0.2
-  [[ -f "$LOG_FILE" ]] && printf '%s\n' "$banner" >> "$LOG_FILE"
+  if [[ -n "$TEE_PID" ]]; then
+    exec >/dev/null 2>&1
+    wait "$TEE_PID" 2>/dev/null || true
+    TEE_PID=""
+  else
+    [[ -f "$LOG_FILE" ]] && printf '%s\n' "$banner" >> "$LOG_FILE"
+  fi
   sync
   upload_startup_log
   [[ "$REBOOTING" != "true" ]] && self_delete_vm
@@ -101,8 +113,8 @@ load_metadata() {
 ensure_host_tools() {
   local pkgs=(ca-certificates curl gnupg jq podman python3)
   if ! dpkg -s "${pkgs[@]}" >/dev/null 2>&1; then
-    apt-get -o DPkg::Lock::Timeout=180 update -qq || exit 1
-    apt-get -o DPkg::Lock::Timeout=180 install -y -qq --no-install-recommends "${pkgs[@]}" || exit 1
+    apt-get "${APT_OPTS[@]}" update -qq || exit 1
+    apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends "${pkgs[@]}" || exit 1
   fi
   command -v podman >/dev/null 2>&1 && command -v gcloud >/dev/null 2>&1 || { echo "[fatal] podman and gcloud required." >&2; exit 1; }
 }
@@ -110,18 +122,39 @@ ensure_host_tools() {
 ensure_gpu_and_cdi() {
   if ! nvidia-smi >/dev/null 2>&1; then
     echo "[runner] Installing Canonical Secure-Boot-signed NVIDIA open kernel driver..."
-    apt-get -o DPkg::Lock::Timeout=180 update -qq || true
-    apt-get -o DPkg::Lock::Timeout=180 install -y -qq --no-install-recommends ubuntu-drivers-common || true
-    local open_drv drv_suffix kmod_pkg
-    open_drv="$(ubuntu-drivers list --gpgpu 2>/dev/null | tr ',' '\n' | grep -Eo 'nvidia-driver-[0-9]+(-server)?-open' | sort -V | tail -n 1 || true)"
-    if [[ -n "$open_drv" ]]; then
-      drv_suffix="${open_drv#nvidia-driver-}"; kmod_pkg="linux-modules-nvidia-${drv_suffix}-$(uname -r)"
-      apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$open_drv" "$kmod_pkg" \
-        || apt-get -o DPkg::Lock::Timeout=180 install -y -qq "$open_drv" || ubuntu-drivers install --gpgpu || true
+    apt-get "${APT_OPTS[@]}" update -qq || true
+    apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends ubuntu-drivers-common || true
+    local kernel_rel kernel_re open_drv="" kmod_pkg="" cand suf pkg gpgpu_list
+    kernel_rel="$(uname -r)"
+    kernel_re="${kernel_rel//./\\.}"
+    gpgpu_list="$(ubuntu-drivers list --gpgpu 2>/dev/null || true)"
+    for cand in $(printf '%s\n' "$gpgpu_list" | tr ',' '\n' | grep -Eo 'nvidia-driver-[0-9]+(-server)?-open' | sort -Vr); do
+      suf="${cand#nvidia-driver-}"
+      pkg="linux-modules-nvidia-${suf}-${kernel_rel}"
+      if apt-cache show "$pkg" >/dev/null 2>&1; then
+        open_drv="$cand"; kmod_pkg="$pkg"; break
+      fi
+    done
+    if [[ -z "$open_drv" ]]; then
+      for pkg in $(apt-cache pkgnames "linux-modules-nvidia-" 2>/dev/null | grep -E "^linux-modules-nvidia-[0-9]+(-server)?-open-${kernel_re}$" | sort -Vr); do
+        suf="${pkg#linux-modules-nvidia-}"
+        suf="${suf%-${kernel_rel}}"
+        cand="nvidia-driver-${suf}"
+        if apt-cache show "$cand" >/dev/null 2>&1; then
+          open_drv="$cand"; kmod_pkg="$pkg"; break
+        fi
+      done
+    fi
+    if [[ -n "$open_drv" && -n "$kmod_pkg" ]]; then
+      echo "[runner] Selected signed prebuilt open driver: ${open_drv} + ${kmod_pkg}"
+      apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends "$open_drv" "$kmod_pkg" \
+        || apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends "$open_drv" || ubuntu-drivers install --gpgpu || true
     else
       ubuntu-drivers install --gpgpu || true
     fi
-    modprobe nvidia nvidia-uvm nvidia-modeset || true
+    modprobe nvidia || true
+    modprobe nvidia-uvm || true
+    modprobe nvidia-modeset || true
   fi
   if ! nvidia-smi >/dev/null 2>&1; then
     if [[ ! -f "$REBOOT_SENTINEL" ]]; then
@@ -138,8 +171,8 @@ ensure_gpu_and_cdi() {
     curl -fsSL https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list \
       | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \
       > /etc/apt/sources.list.d/nvidia-container-toolkit.list || exit 1
-    apt-get -o DPkg::Lock::Timeout=180 update -qq || exit 1
-    apt-get -o DPkg::Lock::Timeout=180 install -y -qq --no-install-recommends nvidia-container-toolkit || exit 1
+    apt-get "${APT_OPTS[@]}" update -qq || exit 1
+    apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends nvidia-container-toolkit || exit 1
   fi
   mkdir -p /etc/cdi; nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml >/dev/null || exit 1
   GPU_MODEL="$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1 | xargs)"
@@ -372,7 +405,13 @@ run_single_test() {
 
 main() {
   mkdir -p "$(dirname "$LOG_FILE")"
-  exec > >(tee -a "$LOG_FILE" /dev/console) 2>&1
+  local log_pipe="/tmp/ocrbench-log-pipe.$$"
+  rm -f "$log_pipe"
+  mkfifo "$log_pipe"
+  tee -a "$LOG_FILE" < "$log_pipe" &
+  TEE_PID=$!
+  exec > "$log_pipe" 2>&1
+  rm -f "$log_pipe"
   trap on_exit EXIT
   echo "=== [runner] Starting at $(date -Is) on $(hostname) ==="
   load_metadata

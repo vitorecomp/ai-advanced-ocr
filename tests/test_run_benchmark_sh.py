@@ -383,8 +383,55 @@ def test_run_benchmark_trial_not_passed_still_cleans_up_and_destroys(
     assert res.returncode == 1
     assert summary in res.stdout
     assert "The GPU trial did not pass" in res.stderr
+    assert "Last " in res.stdout and "serial lines from ocrbench-trial-large" in res.stdout
     assert "GCLOUD compute instances delete ocrbench-trial-large" in calls
     assert " down --destroy-infra " in calls
+
+
+def test_run_benchmark_trial_reports_serial_progress_and_errors(tmp_path: Path) -> None:
+    env, _, cfg_file = _make_fake_env(
+        tmp_path,
+        large_serial="[ocrbench-trial] Installing signed prebuilt open driver...\nstill booting",
+    )
+    res = subprocess.run(
+        [
+            str(SCRIPT),
+            "--config",
+            str(cfg_file),
+            "--project",
+            "demo-proj-123",
+            "--infra",
+            "--trial",
+            "--destroy",
+            "--yes",
+            "--no-log",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 1
+    assert (
+        "[trial] ocrbench-trial-large (us-east1-b): "
+        "[ocrbench-trial] Installing signed prebuilt open driver..." in res.stdout
+    )
+    assert "Last 60 serial lines from ocrbench-trial-large (no GPU check result)" in res.stdout
+
+    # Check flex_start_trial.sh syntax and multi-zone 90s default wait.
+    trial_script = REPO_ROOT / "infra" / "trial" / "flex_start_trial.sh"
+    assert subprocess.run(["bash", "-n", str(trial_script)], check=False).returncode == 0
+    runner_script = REPO_ROOT / "infra" / "startup" / "runner.sh"
+    assert subprocess.run(["bash", "-n", str(runner_script)], check=False).returncode == 0
+    dry = subprocess.run(
+        [str(trial_script), "--project", "demo-proj-123", "--dry-run"],
+        env=_clean_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert dry.returncode == 0, dry.stderr
+    assert "--request-valid-for-duration=90s" in dry.stdout
 
 
 def test_run_benchmark_loads_dotenv_with_cli_and_shell_precedence(tmp_path: Path) -> None:

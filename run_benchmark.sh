@@ -10,7 +10,7 @@ BENCH_BIN="${BENCH_BIN:-${ROOT_DIR}/bench}"
 TRIAL_BIN="${TRIAL_BIN:-${ROOT_DIR}/infra/trial/flex_start_trial.sh}"
 CONFIG_FILE="${ROOT_DIR}/.bench.local.yaml"
 LOG_FILE="${ROOT_DIR}/.bench_work/logs/run_benchmark.log"
-TRIAL_RESULT_TIMEOUT="${TRIAL_RESULT_TIMEOUT:-900}"
+TRIAL_RESULT_TIMEOUT="${TRIAL_RESULT_TIMEOUT:-660}"
 TRIAL_POLL_SECONDS="${TRIAL_POLL_SECONDS:-20}"
 
 DO_INFRA=false DO_BENCH=false DO_DESTROY=false DO_TRIAL=false ANY_PHASE_FLAG=false
@@ -366,6 +366,8 @@ list_trial_vms() {
 wait_trial_result() {
   local proj="$1" deadline=$((SECONDS + TRIAL_RESULT_TIMEOUT))
   local vms name zone line seen="" all="" ok=0 bad=0 pending=0 total=0
+  local serial_dir out_file err_file last_prog_file prog prev_prog err_msg
+  serial_dir="$(mktemp -d "${TMPDIR:-/tmp}/ocrbench-trial-serial.XXXXXX")"
   echo "==> [trial] Waiting up to ${TRIAL_RESULT_TIMEOUT}s for the GPU check of each trial VM (serial port 1)..."
   while :; do
     pending=0
@@ -374,12 +376,37 @@ wait_trial_result() {
         [[ -z "$name" ]] && continue
         [[ " $all " == *" $name "* ]] || all+=" $name"
         [[ " $seen " == *" $name "* ]] && continue
-        line="$(gcloud compute instances get-serial-port-output "$name" --project="$proj" --zone="$zone" --port=1 2>/dev/null \
-          | grep -aEo 'OCRBENCH_GPU_CHECK_(OK|FAIL)[^=]*' | tail -n 1 || true)"
-        if [[ -z "$line" ]]; then pending=$((pending + 1)); continue; fi
-        echo "[trial] ${name} (${zone}): ${line}"
-        seen+=" $name"
-        if [[ "$line" == OCRBENCH_GPU_CHECK_OK* ]]; then ok=$((ok + 1)); else bad=$((bad + 1)); fi
+        out_file="${serial_dir}/${name}.out"
+        err_file="${serial_dir}/${name}.err"
+        last_prog_file="${serial_dir}/${name}.prog"
+        if gcloud compute instances get-serial-port-output "$name" --project="$proj" --zone="$zone" --port=1 >"$out_file" 2>"$err_file"; then
+          if [[ "$NO_LOG" != true ]]; then
+            mkdir -p "$(dirname "$LOG_FILE")"
+            cp "$out_file" "$(dirname "$LOG_FILE")/${name}-serial.log" 2>/dev/null || true
+          fi
+          prog="$(grep -aEo '\[ocrbench-trial\].*' "$out_file" | tr -d '\r' | tail -n 1 || true)"
+          prev_prog="$(cat "$last_prog_file" 2>/dev/null || true)"
+          if [[ -n "$prog" && "$prog" != "$prev_prog" ]]; then
+            echo "[trial] ${name} (${zone}): ${prog}"
+            printf '%s\n' "$prog" > "$last_prog_file"
+          fi
+          line="$(grep -aEo 'OCRBENCH_GPU_CHECK_(OK|FAIL)[^=]*' "$out_file" | tail -n 1 || true)"
+          if [[ -z "$line" ]]; then pending=$((pending + 1)); continue; fi
+          echo "[trial] ${name} (${zone}): ${line}"
+          seen+=" $name"
+          if [[ "$line" == OCRBENCH_GPU_CHECK_OK* ]]; then
+            ok=$((ok + 1))
+          else
+            bad=$((bad + 1))
+            echo "--- [trial] Last 40 serial lines from ${name} (${zone}) ---"
+            tail -n 40 "$out_file" | tr -d '\r' || true
+            echo "--- [trial] End serial tail for ${name} ---"
+          fi
+        else
+          err_msg="$(head -n 3 "$err_file" | tr '\n' ' ' | xargs || true)"
+          echo "[trial][warn] get-serial-port-output failed for ${name} (${zone}): ${err_msg}" >&2
+          pending=$((pending + 1))
+        fi
       done <<< "$vms"
     else
       pending=1
@@ -387,6 +414,18 @@ wait_trial_result() {
     if (( pending == 0 || SECONDS >= deadline )); then break; fi
     sleep "$TRIAL_POLL_SECONDS"
   done
+  for name in $all; do
+    [[ " $seen " == *" $name "* ]] && continue
+    out_file="${serial_dir}/${name}.out"
+    if [[ -s "$out_file" ]]; then
+      echo "--- [trial] Last 60 serial lines from ${name} (no GPU check result) ---"
+      tail -n 60 "$out_file" | tr -d '\r' || true
+      echo "--- [trial] End serial tail for ${name} ---"
+    else
+      echo "[trial][warn] No serial port 1 output was captured for ${name}." >&2
+    fi
+  done
+  rm -rf "$serial_dir"
   total="$(wc -w <<< "$all")"
   echo "[trial] GPU check: ${ok} OK, ${bad} failed, $((total - ok - bad)) without a result (${total} trial VM(s) seen)."
   (( total > 0 && ok == total ))
