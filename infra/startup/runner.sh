@@ -380,7 +380,7 @@ run_single_test() {
     podman run --rm --name "$cname" --network=none \
     --env HOME=/tmp --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 \
     --volume "${WORK_ROOT}/input:/work/input:ro" --volume "${WORK_ROOT}/weights:/work/weights:ro" --volume "${WORK_ROOT}/output:/work/output:rw" \
-    "${gpu_args[@]}" --entrypoint "" "$image_ref" \
+    "${gpu_args[@]+"${gpu_args[@]}"}" --entrypoint "" "$image_ref" \
     ocrbench-runner --mode "$kind" --input-dir /work/input --output-dir /work/output \
       --model-config /work/input/model_config.json --weights-dir /work/weights \
     >"${WORK_ROOT}/logs/container.log" 2>&1 || rc=$?

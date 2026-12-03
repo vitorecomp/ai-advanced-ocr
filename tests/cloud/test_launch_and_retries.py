@@ -249,7 +249,7 @@ def test_launch_flex_start_to_spot_fallback_and_metadata(tmp_path: Path) -> None
     vm_call = client.create_vm_calls[1]
     assert vm_call["labels"]["workload"] == "ocrbench"
     assert vm_call["metadata"]["block-project-ssh-keys"] == "TRUE"
-    assert vm_call["metadata"]["enable-oslogin"] == "FALSE"
+    assert vm_call["metadata"]["enable-oslogin"] == "TRUE"
     assert (
         vm_call["metadata_from_file"]["startup-script"] == repo / "infra" / "startup" / "runner.sh"
     )

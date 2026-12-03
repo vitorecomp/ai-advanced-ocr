@@ -140,7 +140,7 @@ resource "google_compute_region_instance_template" "runner" {
 
   metadata = {
     block-project-ssh-keys = "TRUE"
-    enable-oslogin         = "FALSE"
+    enable-oslogin         = "TRUE"
     startup-script         = file("${path.module}/startup/runner.sh")
   }
 

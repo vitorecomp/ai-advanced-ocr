@@ -269,7 +269,7 @@ def vm_metadata_and_labels(
         raise ConfigError(f"Missing VM startup script: {startup_script}")
     metadata = {
         "block-project-ssh-keys": "TRUE",
-        "enable-oslogin": "FALSE",
+        "enable-oslogin": "TRUE",
         "ocrbench-job-uri": job_uri,
         "ocrbench-bucket": bucket,
         "ocrbench-machine-name": machine_name,
