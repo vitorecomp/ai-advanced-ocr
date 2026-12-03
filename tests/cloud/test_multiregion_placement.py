@@ -269,9 +269,9 @@ def test_launch_3phase_order_backoff_and_payload_execution_region(
     assert [
         (c["provisioning"], c["request_valid_for_duration"]) for c in client.create_vm_calls
     ] == [
-        ("flex_start", 0),
+        ("flex_start", 90),
         ("spot", None),
-        ("flex_start", 0),
+        ("flex_start", 90),
         ("spot", None),
         ("flex_start", 300),
     ]
@@ -521,3 +521,62 @@ def test_subprocess_client_on_demand_router_nat_and_cleanup() -> None:
         i for i, c in enumerate(calls) if c[:4] == ["gcloud", "compute", "routers", "delete"]
     )
     assert nat_del_idx < router_del_idx
+
+
+def test_flex_start_probes_top_3_zones_then_spot_then_remaining_flex_zones(tmp_path: Path) -> None:
+    repo = setup_fake_repo(tmp_path, include_gpu_model=True)
+    _set_shape_zones(
+        repo,
+        {
+            "l4": {
+                "us-central1": ["us-central1-a", "us-central1-b", "us-central1-c"],
+                "us-east1": ["us-east1-b", "us-east1-c"],
+            }
+        },
+    )
+    cfg = load_local_config(repo / ".bench.local.yaml")
+    cfg.region = "us-central1"
+    cfg.zone = "us-central1-b"
+    cfg.regions = ["us-central1", "us-east1"]
+    save_local_config(repo / ".bench.local.yaml", cfg)
+
+    client = FakeCloudClient(templates=_regional_templates())
+    all_zones = ("us-central1-b", "us-central1-a", "us-central1-c", "us-east1-b", "us-east1-c")
+    for z in all_zones:
+        client.create_vm_error_queue[(z, "spot")] = [
+            ProvisioningError("CAPACITY", retryable_fallback=True),
+        ]
+    for z in ("us-central1-b", "us-central1-a", "us-central1-c", "us-east1-b"):
+        client.create_vm_error_queue[(z, "flex_start")] = [
+            ProvisioningError("ZONE_RESOURCE_POOL_EXHAUSTED", retryable_fallback=True),
+        ]
+    client.on_vm_create = lambda fc, call: _complete_job(fc, repo, call)
+
+    rc = run_stage(
+        "launch",
+        {
+            "repo_root": repo,
+            "client": client,
+            "model": ["gpu_ocr"],
+            "max_provision_rounds": 0,
+            "provision_retry_backoff_seconds": 0.0,
+            "poll_interval_seconds": 0.0,
+        },
+    )
+    assert rc == 0
+    seq = [
+        (c["zone"], c["provisioning"], c["request_valid_for_duration"])
+        for c in client.create_vm_calls
+    ]
+    # First 3 Flex-start 90s probes, then Spot across all 5 zones, then remaining Flex-start zones.
+    assert seq[:3] == [
+        ("us-central1-b", "flex_start", 90),
+        ("us-central1-a", "flex_start", 90),
+        ("us-central1-c", "flex_start", 90),
+    ]
+    assert [p for _, p, _ in seq[3:8]] == ["spot"] * 5
+    assert set(z for z, _, _ in seq[3:8]) == set(all_zones)
+    assert seq[8:] == [
+        ("us-east1-b", "flex_start", 90),
+        ("us-east1-c", "flex_start", 90),
+    ]

@@ -23,6 +23,10 @@ from ocrbench.shapes import ShapeSpec
 
 DEFAULT_MAX_PROVISION_ROUNDS = 0  # 0 = loop until a machine is found across all available regions
 DEFAULT_PROVISION_RETRY_BACKOFF_SECONDS = 30.0
+# GCP zonal FLEX_START rejects 0s; 90s is the minimum valid request-valid-for-duration.
+DEFAULT_FLEX_START_PROBE_SECONDS = 90
+# Cap initial 90s Flex-start probes before fast Spot failover; remaining zones run if Spot fails.
+DEFAULT_FLEX_START_PROBE_ZONES = 3
 
 
 @dataclass(frozen=True)
@@ -168,13 +172,26 @@ def build_provision_phases(
     """Return ordered (provisioning, request_valid_for_duration) steps for one round."""
     prov_order = (forced_provisioning,) if forced_provisioning else tuple(shape.provisioning_order)
     phases: list[tuple[str, int | None]] = []
+    probe_s = DEFAULT_FLEX_START_PROBE_SECONDS
     if "flex_start" in prov_order:
-        phases.append(("flex_start", 0))
+        phases.append(("flex_start", probe_s))
     if "spot" in prov_order:
         phases.append(("spot", None))
-    if is_final_round and "flex_start" in prov_order and shape.flex_start_wait_seconds > 0:
-        phases.append(("flex_start", shape.flex_start_wait_seconds))
+    if "flex_start" in prov_order:
+        if is_final_round and shape.flex_start_wait_seconds > probe_s:
+            phases.append(("flex_start", shape.flex_start_wait_seconds))
+        elif "spot" in prov_order:
+            phases.append(("flex_start", probe_s))
     return phases
+
+
+def _short_provisioning_reason(exc: Exception) -> str:
+    """Return a compact single-line reason from a ProvisioningError for logs."""
+    lines = [line.strip().lstrip("- ") for line in str(exc).splitlines() if line.strip()]
+    for line in lines:
+        if not line.startswith(("Failed to create VM", "ERROR: (gcloud")):
+            return line[:160]
+    return lines[0][:160] if lines else ""
 
 
 def _write_job_manifest(
@@ -224,6 +241,9 @@ def _try_phase_candidates(
     wait_s: int | None,
     failed_zones: list[str],
     failed_regions: list[str],
+    max_candidates: int | None = None,
+    skip_zones: set[str] | None = None,
+    tried_zones_out: set[str] | None = None,
 ) -> tuple[ProvisionOutcome | None, Exception | None, bool]:
     shape = batch.shape
     candidates = ordered_zone_candidates(
@@ -236,13 +256,21 @@ def _try_phase_candidates(
         deprioritized_regions=failed_regions,
         zones_by_region_override=ctx.local_config.zones_by_shape.get(shape.id),
     )
+    if skip_zones:
+        candidates = [c for c in candidates if c[1] not in skip_zones]
     last_err: Exception | None = None
     skip_regions: set[str] = set()
     attempted = False
+    attempts_in_phase = 0
     for region, zone, tpl in candidates:
         if region in skip_regions:
             continue
+        if max_candidates is not None and attempts_in_phase >= max_candidates:
+            break
         attempted = True
+        attempts_in_phase += 1
+        if tried_zones_out is not None:
+            tried_zones_out.add(zone)
         _write_job_manifest(
             ctx,
             job_uri=job_uri,
@@ -302,8 +330,12 @@ def _try_phase_candidates(
             if "QUOTA_EXCEEDED" in str(exc).upper():
                 failed_regions.append(region)
                 skip_regions.add(region)
+            reason = _short_provisioning_reason(exc)
+            wait_note = f" (wait={wait_s}s)" if wait_s is not None else ""
+            detail_note = f" [{reason}]" if reason else ""
             ctx.prompter.warn(
-                f"Provisioning {prov} unavailable in {zone} for {machine_name}; failing over."
+                f"Provisioning {prov}{wait_note} unavailable in {zone} for {machine_name}; "
+                f"failing over.{detail_note}"
             )
     return None, last_err, attempted
 
@@ -341,9 +373,23 @@ def provision_batch_vm(
         is_queued_round = (rounds > 0 and round_idx == rounds - 1) or (
             rounds == 0 and round_idx > 0
         )
-        for prov, wait_s in build_provision_phases(
+        phases = build_provision_phases(
             shape, batch.forced_provisioning, is_final_round=is_queued_round
-        ):
+        )
+        has_spot_phase = any(p == "spot" for p, _ in phases)
+        probed_flex_zones: set[str] = set()
+        flex_phase_seen = 0
+        for prov, wait_s in phases:
+            max_candidates: int | None = None
+            skip_zones: set[str] | None = None
+            tried_out: set[str] | None = None
+            if prov == "flex_start":
+                flex_phase_seen += 1
+                if flex_phase_seen == 1 and has_spot_phase:
+                    max_candidates = DEFAULT_FLEX_START_PROBE_ZONES
+                    tried_out = probed_flex_zones
+                elif flex_phase_seen > 1 and wait_s == DEFAULT_FLEX_START_PROBE_SECONDS:
+                    skip_zones = probed_flex_zones
             outcome, phase_err, tried = _try_phase_candidates(
                 ctx,
                 run_id=run_id,
@@ -361,6 +407,9 @@ def provision_batch_vm(
                 wait_s=wait_s,
                 failed_zones=failed_zones,
                 failed_regions=failed_regions,
+                max_candidates=max_candidates,
+                skip_zones=skip_zones,
+                tried_zones_out=tried_out,
             )
             if tried:
                 attempted_any = True

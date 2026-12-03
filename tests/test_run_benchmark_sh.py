@@ -702,3 +702,64 @@ exit 0
     assert "ocrbench-router-us-central1" in dirty_res.stderr
     assert "demo-proj-ocrbench-work-us-central1" in dirty_res.stderr
     assert "CLEANUP CHECK FAILED: 3 check(s) with leftovers" in dirty_res.stderr
+
+
+def test_runner_sh_sanitize_cdi_spec_downgrades_v07_for_podman_49(tmp_path: Path) -> None:
+    import sys
+
+    import yaml
+
+    runner_script = REPO_ROOT / "infra" / "startup" / "runner.sh"
+    assert subprocess.run(["bash", "-n", str(runner_script)], check=False).returncode == 0
+    spec_file = tmp_path / "nvidia.yaml"
+    spec_file.write_text(
+        """cdiVersion: 0.7.0
+kind: nvidia.com/gpu
+containerEdits:
+  env:
+    - NVIDIA_VISIBLE_DEVICES=void
+  additionalGids:
+    - 44
+    - 993
+  intelRdt:
+    closID: test
+  mounts:
+    - containerPath: /usr/lib/libcuda.so
+      hostPath: /usr/lib/libcuda.so
+devices:
+  - name: all
+    containerEdits:
+      additionalGids:
+        - 44
+      deviceNodes:
+        - path: /dev/nvidia0
+      hooks:
+        - hookName: createContainer
+          path: /usr/bin/nvidia-cdi-hook
+""",
+        encoding="utf-8",
+    )
+    # Extract and invoke sanitize_cdi_spec from runner.sh without running main().
+    script_text = runner_script.read_text(encoding="utf-8")
+    func_start = script_text.index("sanitize_cdi_spec() {")
+    func_end = script_text.index("\nensure_gpu_and_cdi()", func_start)
+    harness = (
+        f"set -euo pipefail\n{script_text[func_start:func_end]}\nsanitize_cdi_spec '{spec_file}'\n"
+    )
+    env = dict(os.environ)
+    env["PATH"] = f"{Path(sys.executable).parent}:{env.get('PATH', '')}"
+    res = subprocess.run(
+        ["bash", "-c", harness], env=env, capture_output=True, text=True, check=False
+    )
+    assert res.returncode == 0, res.stderr
+
+    patched = yaml.safe_load(spec_file.read_text(encoding="utf-8"))
+    assert patched["cdiVersion"] == "0.6.0"
+    assert "additionalGids" not in patched["containerEdits"]
+    assert "intelRdt" not in patched["containerEdits"]
+    assert patched["containerEdits"]["env"] == ["NVIDIA_VISIBLE_DEVICES=void"]
+    assert patched["containerEdits"]["mounts"][0]["containerPath"] == "/usr/lib/libcuda.so"
+    dev_edits = patched["devices"][0]["containerEdits"]
+    assert "additionalGids" not in dev_edits
+    assert dev_edits["deviceNodes"] == [{"path": "/dev/nvidia0"}]
+    assert dev_edits["hooks"][0]["hookName"] == "createContainer"

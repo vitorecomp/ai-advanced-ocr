@@ -111,7 +111,7 @@ load_metadata() {
 }
 
 ensure_host_tools() {
-  local pkgs=(ca-certificates curl gnupg jq podman python3)
+  local pkgs=(ca-certificates curl gnupg jq podman python3 python3-yaml)
   if ! dpkg -s "${pkgs[@]}" >/dev/null 2>&1; then
     for _ in $(seq 1 15); do
       curl -fsSLI --max-time 3 https://archive.ubuntu.com >/dev/null 2>&1 && break
@@ -121,6 +121,41 @@ ensure_host_tools() {
     apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends "${pkgs[@]}" || exit 1
   fi
   command -v podman >/dev/null 2>&1 && command -v gcloud >/dev/null 2>&1 || { echo "[fatal] podman and gcloud required." >&2; exit 1; }
+}
+
+sanitize_cdi_spec() {
+  local spec_path="$1"
+  python3 - "$spec_path" <<'PY'
+import pathlib, sys, yaml
+
+path = pathlib.Path(sys.argv[1])
+spec = yaml.safe_load(path.read_text(encoding="utf-8"))
+if not isinstance(spec, dict):
+    sys.exit(1)
+
+ver = str(spec.get("cdiVersion") or "")
+parts = tuple(int(p) for p in ver.split(".") if p.isdigit())
+# Ubuntu 24.04 ships Podman 4.9.x, whose CDI parser rejects v0.7+ fields like additionalGids.
+if not parts or parts > (0, 6, 0):
+    spec["cdiVersion"] = "0.6.0"
+
+allowed_edits = {"env", "deviceNodes", "mounts", "hooks"}
+
+
+def _clean_edits(edits: object) -> None:
+    if isinstance(edits, dict):
+        for key in list(edits):
+            if key not in allowed_edits:
+                edits.pop(key, None)
+
+
+_clean_edits(spec.get("containerEdits"))
+for dev in spec.get("devices") or []:
+    if isinstance(dev, dict):
+        _clean_edits(dev.get("containerEdits"))
+
+path.write_text(yaml.safe_dump(spec, sort_keys=False), encoding="utf-8")
+PY
 }
 
 ensure_gpu_and_cdi() {
@@ -178,7 +213,15 @@ ensure_gpu_and_cdi() {
     apt-get "${APT_OPTS[@]}" update -qq || exit 1
     apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends nvidia-container-toolkit || exit 1
   fi
-  mkdir -p /etc/cdi; nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml >/dev/null || exit 1
+  systemctl stop nvidia-cdi-refresh.path nvidia-cdi-refresh.service >/dev/null 2>&1 || true
+  mkdir -p /etc/cdi
+  rm -f /etc/cdi/nvidia.yaml /etc/cdi/nvidia.json /var/run/cdi/nvidia.yaml /var/run/cdi/nvidia.json
+  if ! nvidia-ctk cdi generate --feature-flag no-additional-gids-for-device-nodes --output=/etc/cdi/nvidia.yaml >/dev/null 2>&1; then
+    nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml >/dev/null || exit 1
+  fi
+  sanitize_cdi_spec /etc/cdi/nvidia.yaml || exit 1
+  echo "[runner] CDI spec ready: $(head -n 2 /etc/cdi/nvidia.yaml | tr '\n' ' ')"
+  nvidia-ctk cdi list 2>&1 || true
   GPU_MODEL="$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1 | xargs)"
   DRIVER_VERSION="$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -n 1 | xargs)"
   echo "[runner] GPU ready: ${GPU_MODEL} (driver ${DRIVER_VERSION})"
@@ -372,7 +415,7 @@ run_single_test() {
   t1="$(date +%s)"; pull_s="$((t1 - t0))"
 
   local gpu_args=()
-  [[ "$IS_GPU" == "true" ]] && gpu_args=(--device nvidia.com/gpu=all)
+  [[ "$IS_GPU" == "true" ]] && gpu_args=(--device nvidia.com/gpu=all --security-opt=label=disable --shm-size=4g)
   podman rm -f "$cname" >/dev/null 2>&1 || true
 
   t0="$(date +%s)"
