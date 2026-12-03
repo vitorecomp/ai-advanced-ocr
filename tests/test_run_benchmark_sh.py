@@ -79,6 +79,11 @@ exit 0
         f"""#!/usr/bin/env bash
 set -euo pipefail
 printf 'TRIAL %s\\n' "$*" >> "{calls_file}"
+case " $* " in
+  *" --shape l4 "*) touch "{tmp_path}/created-l4" ;;
+  *" --shape large "*) touch "{tmp_path}/created-large" ;;
+  *) touch "{tmp_path}/created-l4" "{tmp_path}/created-large" ;;
+esac
 exit 0
 """,
     )
@@ -97,15 +102,19 @@ done
 exit 0
 """,
     )
-    # Two trial VMs exist until they are deleted; each prints its GPU check line on the serial port.
+    # Each trial VM exists after fake-trial launches its shape and until it is deleted.
     _make_executable(
         bin_dir / "gcloud",
         f"""#!/usr/bin/env bash
 printf 'GCLOUD %s\\n' "$*" >> "{calls_file}"
 case "$*" in
   *"instances list"*)
-    [[ -f "{tmp_path}/deleted-l4" ]] || printf 'ocrbench-trial-l4\\tus-central1-b\\n'
-    [[ -f "{tmp_path}/deleted-large" ]] || printf 'ocrbench-trial-large\\tus-east1-b\\n' ;;
+    if [[ -f "{tmp_path}/created-l4" && ! -f "{tmp_path}/deleted-l4" ]]; then
+      printf 'ocrbench-trial-l4\\tus-central1-b\\n'
+    fi
+    if [[ -f "{tmp_path}/created-large" && ! -f "{tmp_path}/deleted-large" ]]; then
+      printf 'ocrbench-trial-large\\tus-east1-b\\n'
+    fi ;;
   *"get-serial-port-output ocrbench-trial-l4"*) echo "{GPU_OK_LINE}" ;;
   *"get-serial-port-output ocrbench-trial-large"*) echo "{large_serial}" ;;
   *"instances delete ocrbench-trial-l4"*) touch "{tmp_path}/deleted-l4" ;;
@@ -195,7 +204,14 @@ def test_run_benchmark_dry_run_phase_selection(tmp_path: Path) -> None:
     )
     assert trial_cycle.returncode == 0
     assert "Phases: infra=true trial=true bench=false destroy=true" in trial_cycle.stdout
-    assert "flex_start_trial.sh --project demo-proj-123 --no-log --dry-run" in trial_cycle.stdout
+    assert (
+        "flex_start_trial.sh --shape l4 --project demo-proj-123 --no-log --dry-run"
+        in trial_cycle.stdout
+    )
+    assert (
+        "flex_start_trial.sh --shape large --project demo-proj-123 --no-log --dry-run"
+        in trial_cycle.stdout
+    )
 
 
 def test_run_benchmark_scope_flags_reach_prepare_and_launch(tmp_path: Path) -> None:
@@ -360,20 +376,24 @@ def test_run_benchmark_trial_waits_for_gpu_check_then_deletes_vms_then_destroys(
     assert (
         "[trial] ocrbench-trial-l4 (us-central1-b): OCRBENCH_GPU_CHECK_OK: NVIDIA L4" in res.stdout
     )
-    assert "GPU check: 2 OK, 0 failed, 0 without a result (2 trial VM(s) seen)" in res.stdout
-    assert "TRIAL --project demo-proj-123 --no-log --yes" in calls
-    last_delete = calls.rindex("GCLOUD compute instances delete ocrbench-trial-large")
-    assert calls.index("GCLOUD compute instances delete ocrbench-trial-l4") < last_delete
-    # The trial VMs are gone before Terraform is asked to remove the subnets they use.
-    assert last_delete < calls.index(" down --destroy-infra ")
+    assert (
+        res.stdout.count("GPU check: 1 OK, 0 failed, 0 without a result (1 trial VM(s) seen)") == 2
+    )
+    assert "TRIAL --shape l4 --project demo-proj-123 --no-log --yes" in calls
+    assert "TRIAL --shape large --project demo-proj-123 --no-log --yes" in calls
+    del_l4 = calls.index("GCLOUD compute instances delete ocrbench-trial-l4")
+    start_large = calls.index("TRIAL --shape large --project demo-proj-123 --no-log --yes")
+    del_large = calls.rindex("GCLOUD compute instances delete ocrbench-trial-large")
+    # L4 is checked and deleted before large starts; large is deleted before Terraform destroy.
+    assert del_l4 < start_large < del_large < calls.index(" down --destroy-infra ")
     assert "--zone=us-east1-b --quiet" in calls
 
 
 @pytest.mark.parametrize(
     ("large_serial", "summary"),
     [
-        (GPU_FAIL_LINE, "GPU check: 1 OK, 1 failed, 0 without a result (2 trial VM(s) seen)"),
-        ("still booting", "GPU check: 1 OK, 0 failed, 1 without a result (2 trial VM(s) seen)"),
+        (GPU_FAIL_LINE, "GPU check: 0 OK, 1 failed, 0 without a result (1 trial VM(s) seen)"),
+        ("still booting", "GPU check: 0 OK, 0 failed, 1 without a result (1 trial VM(s) seen)"),
     ],
 )
 def test_run_benchmark_trial_not_passed_still_cleans_up_and_destroys(
@@ -386,6 +406,81 @@ def test_run_benchmark_trial_not_passed_still_cleans_up_and_destroys(
     assert "Last " in res.stdout and "serial lines from ocrbench-trial-large" in res.stdout
     assert "GCLOUD compute instances delete ocrbench-trial-large" in calls
     assert " down --destroy-infra " in calls
+
+
+def test_flex_start_trial_discovers_all_regions_and_loops_until_found(tmp_path: Path) -> None:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    attempts = tmp_path / "attempts.log"
+    _make_executable(
+        bin_dir / "gcloud",
+        f"""#!/usr/bin/env bash
+case "$*" in
+  *"networks describe default"*) exit 1 ;;
+  *"networks describe ocrbench-vpc"*) exit 0 ;;
+  *"machine-types list"*)
+    printf 'us-central1-b\\neurope-west1-b\\nasia-south2-a\\n' ;;
+  *"networks subnets list"*)
+    printf 'us-central1\\neurope-west1\\nasia-south2\\n' ;;
+  *"regions list"*)
+    cat <<'JSON'
+[
+  {{"name": "us-central1",
+    "quotas": [{{"metric": "PREEMPTIBLE_NVIDIA_L4_GPUS", "limit": 2, "usage": 0}}]}},
+  {{"name": "europe-west1",
+    "quotas": [{{"metric": "PREEMPTIBLE_NVIDIA_L4_GPUS", "limit": 2, "usage": 0}}]}},
+  {{"name": "asia-south2",
+    "quotas": [{{"metric": "PREEMPTIBLE_NVIDIA_L4_GPUS", "limit": 0, "usage": 0}}]}}
+]
+JSON
+    ;;
+  *"instances list"*) exit 0 ;;
+  *"instances describe"*) exit 1 ;;
+  *"instance-templates delete"*) exit 0 ;;
+  *"instance-templates create"*) exit 0 ;;
+  *"instances create"*)
+    zone=""
+    for arg in "$@"; do
+      case "$arg" in --zone=*) zone="${{arg#--zone=}}" ;; esac
+    done
+    printf '%s\\n' "$zone" >> "{attempts}"
+    count="$(wc -l < "{attempts}")"
+    if [[ "$count" -lt 4 ]]; then
+      echo "code: ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS" >&2
+      exit 1
+    fi
+    echo "Created [vm in $zone]"
+    exit 0 ;;
+esac
+exit 0
+""",
+    )
+    env = _clean_env()
+    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+    trial_script = REPO_ROOT / "infra" / "trial" / "flex_start_trial.sh"
+    res = subprocess.run(
+        [
+            str(trial_script),
+            "--project",
+            "demo-proj-123",
+            "--shape",
+            "l4",
+            "--retry-sleep",
+            "0",
+            "--yes",
+            "--no-log",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 0, res.stderr
+    # Skipped 0-quota asia-south2, looped round 1 -> round 2 across us-central1 & europe-west1.
+    tried = attempts.read_text(encoding="utf-8").splitlines()
+    assert tried == ["us-central1-b", "europe-west1-b", "us-central1-b", "europe-west1-b"]
+    assert "Discovered 2 zone(s) across 2 region(s) for g2-standard-8" in res.stdout
+    assert "Round 2:" in res.stdout
 
 
 def test_run_benchmark_trial_reports_serial_progress_and_errors(tmp_path: Path) -> None:

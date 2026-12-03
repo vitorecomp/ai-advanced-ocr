@@ -83,6 +83,7 @@ class FakeCloudClient:
     )
     quotas_by_region: dict[str, dict[str, float]] = field(default_factory=dict)
     quota_error_regions: set[str] = field(default_factory=set)
+    machine_type_zones: dict[str, list[str]] = field(default_factory=dict)
     buckets: set[str] = field(default_factory=set)
     secrets: dict[str, list[str]] = field(default_factory=dict)
     objects: dict[str, bytes] = field(default_factory=dict)
@@ -127,6 +128,12 @@ class FakeCloudClient:
         if region in self.quotas_by_region:
             return dict(self.quotas_by_region[region])
         return dict(self.quotas)
+
+    def list_all_gpu_quotas(self, project_id: str) -> dict[str, dict[str, float]]:
+        return {}
+
+    def list_machine_type_zones(self, project_id: str, machine_type: str) -> list[str]:
+        return list(self.machine_type_zones.get(machine_type, ()))
 
     def secret_exists(self, project_id: str, secret_id: str) -> bool:
         return secret_id in self.secrets

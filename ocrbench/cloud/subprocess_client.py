@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,8 @@ from ocrbench.cloud.clients import (
     VMInstance,
 )
 from ocrbench.cloud.tool_client import LocalToolsMixin, SubprocessCommandRunner, require_ok
+
+_STANDARD_ZONE_RE = re.compile(r"^[a-z]+-[a-z]+[0-9]+-[a-z]$")
 
 
 def _tf_var_args(tf_vars: dict[str, Any]) -> list[str]:
@@ -63,6 +66,62 @@ class SubprocessCloudClient(LocalToolsMixin):
             if metric and isinstance(limit, (int, float)):
                 quotas[metric] = float(limit)
         return quotas
+
+    def list_all_gpu_quotas(self, project_id: str) -> dict[str, dict[str, float]]:
+        res = self._runner.run(
+            [
+                "gcloud",
+                "compute",
+                "regions",
+                "list",
+                f"--project={project_id}",
+                "--format=json(name,quotas)",
+            ]
+        )
+        if res.returncode != 0 or not res.stdout.strip():
+            return {}
+        try:
+            items = json.loads(res.stdout)
+        except json.JSONDecodeError:
+            return {}
+        if not isinstance(items, list):
+            return {}
+        by_region: dict[str, dict[str, float]] = {}
+        for entry in items:
+            if not isinstance(entry, dict):
+                continue
+            region_name = str(entry.get("name", "")).strip()
+            if not region_name:
+                continue
+            quotas: dict[str, float] = {}
+            for item in entry.get("quotas") or []:
+                metric = str(item.get("metric", ""))
+                limit = item.get("limit")
+                if metric and isinstance(limit, (int, float)):
+                    quotas[metric] = float(limit)
+            by_region[region_name] = quotas
+        return by_region
+
+    def list_machine_type_zones(self, project_id: str, machine_type: str) -> list[str]:
+        res = self._runner.run(
+            [
+                "gcloud",
+                "compute",
+                "machine-types",
+                "list",
+                f"--project={project_id}",
+                f"--filter=name={machine_type}",
+                "--format=value(zone.basename())",
+            ]
+        )
+        if res.returncode != 0:
+            return []
+        zones = {
+            line.strip()
+            for line in res.stdout.splitlines()
+            if _STANDARD_ZONE_RE.match(line.strip())
+        }
+        return sorted(zones)
 
     def secret_exists(self, project_id: str, secret_id: str) -> bool:
         res = self._runner.run(

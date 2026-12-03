@@ -49,6 +49,14 @@ def _check_required_tools(ctx: CloudContext) -> None:
 def _query_quotas_by_region(
     ctx: CloudContext, project_id: str, regions: Sequence[str]
 ) -> dict[str, dict[str, float]]:
+    bulk: dict[str, dict[str, float]] = {}
+    try:
+        bulk = ctx.client.list_all_gpu_quotas(project_id)
+    except Exception as exc:
+        ctx.prompter.warn(f"Bulk GPU quota lookup failed; falling back per region: {exc}")
+    if bulk:
+        return {region: bulk.get(region, {}) for region in regions}
+
     quotas_by_region: dict[str, dict[str, float]] = {}
     for region in regions:
         try:
@@ -65,16 +73,46 @@ def _query_quotas_by_region(
     return quotas_by_region
 
 
+def _discover_zones_by_shape(
+    ctx: CloudContext,
+    project_id: str,
+    shapes: ShapesConfig | None,
+    enabled_shapes: set[str] | frozenset[str],
+) -> dict[str, dict[str, list[str]]]:
+    if shapes is None:
+        return {}
+    discovered: dict[str, dict[str, list[str]]] = {}
+    for spec in shapes.shapes.values():
+        if spec.id not in enabled_shapes:
+            continue
+        try:
+            zones = ctx.client.list_machine_type_zones(project_id, spec.machine_type)
+        except Exception as exc:
+            ctx.prompter.warn(
+                f"Failed to discover zones for {spec.id} ({spec.machine_type}): {exc}"
+            )
+            continue
+        by_region: dict[str, list[str]] = {}
+        for z in zones:
+            reg = z.rsplit("-", 1)[0] if "-" in z else ""
+            if reg:
+                by_region.setdefault(reg, []).append(z)
+        if by_region:
+            discovered[spec.id] = {reg: sorted(zs) for reg, zs in sorted(by_region.items())}
+    return discovered
+
+
 def _check_shape_quota_across_regions(
     ctx: CloudContext,
     *,
     spec: ShapeSpec,
     regions: Sequence[str],
     quotas_by_region: Mapping[str, Mapping[str, float]],
+    zones_override: Mapping[str, Sequence[str]] | None = None,
 ) -> None:
     if not spec.gpu_type:
         return
-    zones_map = spec.zones_by_region
+    zones_map = zones_override if zones_override else spec.zones_by_region
     eligible_regions = [r for r in regions if not zones_map or zones_map.get(r)]
     if not eligible_regions:
         return
@@ -122,7 +160,11 @@ def _check_gpu_quotas(ctx: CloudContext, cfg: LocalConfig) -> None:
         if spec.id not in enabled_shapes:
             continue
         _check_shape_quota_across_regions(
-            ctx, spec=spec, regions=regions, quotas_by_region=quotas_by_region
+            ctx,
+            spec=spec,
+            regions=regions,
+            quotas_by_region=quotas_by_region,
+            zones_override=cfg.zones_by_shape.get(spec.id),
         )
 
 
@@ -180,8 +222,27 @@ def stage_init(ctx: CloudContext) -> int:
     state_bucket = _validate_bucket_name(
         ctx.prompter.ask_text("Terraform state bucket", default=default_state), "state_bucket"
     )
+    shapes_path = ctx.repo_root / "infra" / "shapes.yaml"
+    shapes_cfg = load_shapes_config(shapes_path) if shapes_path.is_file() else None
+    raw_enabled = parse_list_arg(ctx.options.get("enabled_shapes"))
+    enabled_shapes = set(raw_enabled) if raw_enabled else _DEFAULT_ENABLED_SHAPES
+    discovered_zones = _discover_zones_by_shape(ctx, project_id, shapes_cfg, enabled_shapes)
+    discovered_region_set = {reg for region_map in discovered_zones.values() for reg in region_map}
+    discovered_regions = [
+        *[r for r in DEFAULT_REGIONS if r in discovered_region_set],
+        *sorted(r for r in discovered_region_set if r not in DEFAULT_REGIONS),
+    ]
+    if discovered_regions:
+        summary = ", ".join(
+            f"{sid}={sum(len(zs) for zs in rmap.values())} zones/{len(rmap)} regions"
+            for sid, rmap in sorted(discovered_zones.items())
+        )
+        ctx.prompter.info(
+            f"Discovered live availability across {len(discovered_regions)} region(s): {summary}"
+        )
+
     opt_regions = parse_regions_option(ctx.options.get("regions"))
-    seed_regions = opt_regions or list(cfg.regions or DEFAULT_REGIONS)
+    seed_regions = opt_regions or discovered_regions or list(cfg.regions or DEFAULT_REGIONS)
     default_region_list = merge_regions(region, seed_regions)
     raw_regions = ctx.prompter.ask_text(
         "Candidate GCP regions (comma-separated)",
@@ -189,6 +250,12 @@ def stage_init(ctx: CloudContext) -> int:
     )
     entered_regions = parse_regions_option(raw_regions) or default_region_list
     regions = list(merge_regions(region, entered_regions))
+    region_set = set(regions)
+    filtered_zones = {
+        sid: {r: zs for r, zs in rmap.items() if r in region_set}
+        for sid, rmap in (discovered_zones or cfg.zones_by_shape).items()
+    }
+    zones_by_shape = {sid: rmap for sid, rmap in filtered_zones.items() if rmap}
 
     updated = LocalConfig(
         project_id=project_id,
@@ -198,6 +265,7 @@ def stage_init(ctx: CloudContext) -> int:
         working_bucket=working_bucket,
         state_bucket=state_bucket,
         private_datasets=cfg.private_datasets,
+        zones_by_shape=zones_by_shape,
     )
     save_local_config(ctx.config_path, updated)
     ctx.local_config = updated
@@ -244,6 +312,15 @@ def build_tf_vars(cfg: LocalConfig, options: Mapping[str, Any]) -> dict[str, Any
     shapes = parse_list_arg(options.get("enabled_shapes"))
     if shapes:
         tf_vars["enabled_shapes"] = shapes
+    if cfg.zones_by_shape:
+        region_set = set(regions)
+        shape_regions = {
+            sid: [r for r in regions if r in rmap and r in region_set]
+            for sid, rmap in sorted(cfg.zones_by_shape.items())
+        }
+        shape_regions = {sid: regs for sid, regs in shape_regions.items() if regs}
+        if shape_regions:
+            tf_vars["shape_regions"] = shape_regions
     return tf_vars
 
 

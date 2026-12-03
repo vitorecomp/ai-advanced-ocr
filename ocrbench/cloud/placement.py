@@ -21,7 +21,7 @@ from ocrbench.config import LocalConfig, parse_regions
 from ocrbench.constants import DEFAULT_REGIONS, SCHEMA_VERSION
 from ocrbench.shapes import ShapeSpec
 
-DEFAULT_MAX_PROVISION_ROUNDS = 3
+DEFAULT_MAX_PROVISION_ROUNDS = 0  # 0 = loop until a machine is found across all available regions
 DEFAULT_PROVISION_RETRY_BACKOFF_SECONDS = 30.0
 
 
@@ -113,10 +113,11 @@ def ordered_zone_candidates(
     provisioning: str,
     deprioritized_zones: Sequence[str] = (),
     deprioritized_regions: Sequence[str] = (),
+    zones_by_region_override: Mapping[str, Sequence[str]] | None = None,
 ) -> list[tuple[str, str, str]]:
     """Return ordered (region, zone, template_ref) tuples for (shape, provisioning)."""
     regional_tpls = has_regional_templates(templates)
-    zones_map = shape.zones_by_region
+    zones_map = zones_by_region_override if zones_by_region_override else shape.zones_by_region
     base: list[tuple[str, str, str]] = []
     seen_zones: set[str] = set()
 
@@ -223,7 +224,7 @@ def _try_phase_candidates(
     wait_s: int | None,
     failed_zones: list[str],
     failed_regions: list[str],
-) -> tuple[ProvisionOutcome | None, Exception | None]:
+) -> tuple[ProvisionOutcome | None, Exception | None, bool]:
     shape = batch.shape
     candidates = ordered_zone_candidates(
         shape,
@@ -233,12 +234,15 @@ def _try_phase_candidates(
         provisioning=prov,
         deprioritized_zones=failed_zones,
         deprioritized_regions=failed_regions,
+        zones_by_region_override=ctx.local_config.zones_by_shape.get(shape.id),
     )
     last_err: Exception | None = None
     skip_regions: set[str] = set()
+    attempted = False
     for region, zone, tpl in candidates:
         if region in skip_regions:
             continue
+        attempted = True
         _write_job_manifest(
             ctx,
             job_uri=job_uri,
@@ -288,7 +292,7 @@ def _try_phase_candidates(
                 deprioritized_zones=tuple(failed_zones),
                 deprioritized_regions=tuple(failed_regions),
             )
-            return outcome, None
+            return outcome, None, attempted
         except ProvisioningError as exc:
             last_err = exc
             if not exc.retryable_fallback:
@@ -300,7 +304,7 @@ def _try_phase_candidates(
             ctx.prompter.warn(
                 f"Provisioning {prov} unavailable in {zone} for {machine_name}; failing over."
             )
-    return None, last_err
+    return None, last_err, attempted
 
 
 def provision_batch_vm(
@@ -320,21 +324,26 @@ def provision_batch_vm(
     max_rounds: int = DEFAULT_MAX_PROVISION_ROUNDS,
     backoff_seconds: float = DEFAULT_PROVISION_RETRY_BACKOFF_SECONDS,
 ) -> ProvisionOutcome:
-    """Provision a batch VM across regions, zones, and Flex->Spot->Wait phases."""
+    """Provision a batch VM across all available regions/zones (looping until found if 0)."""
     shape = batch.shape
     test_entries = [build_job_test_entry(item, assets, bucket) for item in batch.tests]
     failed_zones = list(batch.deprioritized_zones)
     failed_regions = list(batch.deprioritized_regions)
     last_err: Exception | None = None
-    rounds = max(1, max_rounds)
+    rounds = max(0, max_rounds)
 
-    for round_idx in range(rounds):
+    round_idx = 0
+    while rounds == 0 or round_idx < rounds:
         if round_idx > 0 and backoff_seconds > 0:
             time.sleep(backoff_seconds)
+        attempted_any = False
+        is_queued_round = (rounds > 0 and round_idx == rounds - 1) or (
+            rounds == 0 and round_idx > 0
+        )
         for prov, wait_s in build_provision_phases(
-            shape, batch.forced_provisioning, is_final_round=(round_idx == rounds - 1)
+            shape, batch.forced_provisioning, is_final_round=is_queued_round
         ):
-            outcome, phase_err = _try_phase_candidates(
+            outcome, phase_err, tried = _try_phase_candidates(
                 ctx,
                 run_id=run_id,
                 machine_name=machine_name,
@@ -352,10 +361,20 @@ def provision_batch_vm(
                 failed_zones=failed_zones,
                 failed_regions=failed_regions,
             )
+            if tried:
+                attempted_any = True
             if outcome is not None:
                 return outcome
             if phase_err is not None:
                 last_err = phase_err
+        if not attempted_any:
+            break
+        round_idx += 1
+        if rounds == 0 or round_idx < rounds:
+            ctx.prompter.warn(
+                f"Round {round_idx} found no capacity for {machine_name} ({shape.id}); "
+                f"continuing loop across {len(regions)} region(s)..."
+            )
 
     if last_err is not None:
         raise last_err
@@ -374,6 +393,7 @@ def split_launchable_batches(
     regions: Sequence[str],
     preferred_zone: str,
     templates: dict[str, dict[str, Any]],
+    zones_by_shape: Mapping[str, Mapping[str, Sequence[str]]] | None = None,
 ) -> tuple[list[QueuedBatch], dict[str, int]]:
     """Split batches into launchable ones and, per shape, the tests that have no template."""
     kept: list[QueuedBatch] = []
@@ -384,6 +404,7 @@ def split_launchable_batches(
             if batch.forced_provisioning
             else tuple(batch.shape.provisioning_order)
         )
+        override = zones_by_shape.get(batch.shape.id) if zones_by_shape else None
         launchable = any(
             ordered_zone_candidates(
                 batch.shape,
@@ -391,6 +412,7 @@ def split_launchable_batches(
                 preferred_zone=preferred_zone,
                 templates=templates,
                 provisioning=prov,
+                zones_by_region_override=override,
             )
             for prov in provs
         )

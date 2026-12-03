@@ -66,10 +66,11 @@ class LocalConfig:
     working_bucket: str = ""
     state_bucket: str = ""
     private_datasets: dict[str, PrivateDatasetRef] = field(default_factory=dict)
+    zones_by_shape: dict[str, dict[str, list[str]]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize settings into a plain dictionary suitable for YAML."""
-        return {
+        data: dict[str, Any] = {
             "project_id": self.project_id,
             "region": self.region,
             "zone": self.zone,
@@ -84,6 +85,12 @@ class LocalConfig:
                 for name, ref in sorted(self.private_datasets.items())
             },
         }
+        if self.zones_by_shape:
+            data["zones_by_shape"] = {
+                shape_id: {reg: list(zs) for reg, zs in region_map.items()}
+                for shape_id, region_map in sorted(self.zones_by_shape.items())
+            }
+        return data
 
 
 def default_config_path(repo_root: Path) -> Path:
@@ -127,6 +134,23 @@ def load_local_config(path: Path) -> LocalConfig:
             raise ConfigError(f"regions in {path} must be a list of GCP region names")
         regions = parse_regions(regions_raw, label=f"regions in {path}")
 
+    zones_by_shape_raw = raw.get("zones_by_shape") or {}
+    if not isinstance(zones_by_shape_raw, dict):
+        raise ConfigError(f"zones_by_shape in {path} must be a mapping")
+    zones_by_shape: dict[str, dict[str, list[str]]] = {}
+    for shape_id, reg_map in zones_by_shape_raw.items():
+        if not isinstance(reg_map, dict):
+            raise ConfigError(f"zones_by_shape[{shape_id!r}] in {path} must be a mapping")
+        parsed_map: dict[str, list[str]] = {}
+        for reg, zs in reg_map.items():
+            if not isinstance(zs, list):
+                raise ConfigError(f"zones_by_shape[{shape_id!r}][{reg!r}] in {path} must be a list")
+            cleaned_zs = [str(z).strip() for z in zs if str(z).strip()]
+            if cleaned_zs:
+                parsed_map[str(reg).strip()] = cleaned_zs
+        if parsed_map:
+            zones_by_shape[str(shape_id)] = parsed_map
+
     return LocalConfig(
         project_id=str(raw.get("project_id", "")),
         region=str(raw.get("region", DEFAULT_REFERENCE_REGION)),
@@ -135,6 +159,7 @@ def load_local_config(path: Path) -> LocalConfig:
         working_bucket=str(raw.get("working_bucket", "")),
         state_bucket=str(raw.get("state_bucket", "")),
         private_datasets=private_datasets,
+        zones_by_shape=zones_by_shape,
     )
 
 

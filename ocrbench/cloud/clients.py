@@ -99,6 +99,12 @@ class CloudClient(Protocol):
     def check_gpu_quota(self, project_id: str, region: str) -> dict[str, float]:
         """Return regional Compute Engine quota limits keyed by metric name."""
 
+    def list_all_gpu_quotas(self, project_id: str) -> dict[str, dict[str, float]]:
+        """Return Compute Engine quota limits across all regions in one bulk call."""
+
+    def list_machine_type_zones(self, project_id: str, machine_type: str) -> list[str]:
+        """Return all standard GCP zones where machine_type is available in project_id."""
+
     def secret_exists(self, project_id: str, secret_id: str) -> bool:
         """Return True if a Secret Manager secret exists."""
 

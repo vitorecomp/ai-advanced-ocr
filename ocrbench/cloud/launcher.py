@@ -245,6 +245,7 @@ def _run_vm_loop(
         regions=regions,
         preferred_zone=zone,
         templates=templates,
+        zones_by_shape=ctx.local_config.zones_by_shape,
     )
     if skipped and not queue:
         raise ConfigError(
@@ -319,7 +320,7 @@ def launch_pending_tests(ctx: CloudContext) -> LaunchSummary:
     poll_s = float(opts.get("poll_interval_seconds", DEFAULT_POLL_INTERVAL_SECONDS))
     wait_for_vms = bool(opts.get("wait", True))
     max_provision_rounds = max(
-        1, int(opts.get("max_provision_rounds", DEFAULT_MAX_PROVISION_ROUNDS))
+        0, int(opts.get("max_provision_rounds", DEFAULT_MAX_PROVISION_ROUNDS))
     )
     backoff_s = max(
         0.0,

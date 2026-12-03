@@ -109,6 +109,12 @@ variable "enabled_shapes" {
   }
 }
 
+variable "shape_regions" {
+  description = "Optional map of shape ID -> supported GCP regions (live-discovered by ./bench init). Falls back to the built-in catalog when a shape is omitted."
+  type        = map(list(string))
+  default     = {}
+}
+
 variable "billing_account_id" {
   description = "Optional Cloud Billing account ID (e.g. 012345-6789AB-CDEF01) to create optional budget alerts. Leave empty to skip."
   type        = string

@@ -392,3 +392,72 @@ def test_init_raises_only_when_no_eligible_region_has_quota(tmp_path: Path) -> N
                 "regions": ["us-central1", "us-east4"],
             },
         )
+
+
+def test_init_live_discovers_all_regions_and_launch_loops_until_found(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = setup_fake_repo(tmp_path, include_gpu_model=True)
+    sleeps: list[float] = []
+    monkeypatch.setattr(placement_mod.time, "sleep", sleeps.append)
+
+    client = FakeCloudClient(
+        machine_type_zones={
+            "g2-standard-8": ["us-central1-b", "europe-west1-b"],
+            "c4-standard-16": ["us-central1-a", "asia-northeast1-a"],
+        },
+        templates={
+            "us-central1__l4_flex": {"id": "tpl-usc1-l4-flex", "region": "us-central1"},
+            "us-central1__l4_spot": {"id": "tpl-usc1-l4-spot", "region": "us-central1"},
+            "europe-west1__l4_flex": {"id": "tpl-euw1-l4-flex", "region": "europe-west1"},
+            "europe-west1__l4_spot": {"id": "tpl-euw1-l4-spot", "region": "europe-west1"},
+        },
+    )
+    assert (
+        run_stage(
+            "init",
+            {
+                "repo_root": repo,
+                "client": client,
+                "yes": True,
+                "enabled_shapes": ["cpu16", "l4"],
+            },
+        )
+        == 0
+    )
+    cfg = load_local_config(repo / ".bench.local.yaml")
+    assert set(cfg.regions) == {"us-central1", "europe-west1", "asia-northeast1"}
+    assert cfg.zones_by_shape["l4"] == {
+        "europe-west1": ["europe-west1-b"],
+        "us-central1": ["us-central1-b"],
+    }
+
+    assert run_stage("infra", {"repo_root": repo, "client": client, "yes": True}) == 0
+    assert client.tf_apply_vars[-1]["shape_regions"]["l4"] == ["us-central1", "europe-west1"]
+
+    # Fail both regions across round 1 (flex+spot), then succeed in round 2 (unlimited rounds).
+    for zone in ("us-central1-b", "europe-west1-b"):
+        client.create_vm_error_queue[(zone, "flex_start")] = [
+            ProvisioningError("STOCKOUT", retryable_fallback=True),
+            ProvisioningError("STOCKOUT", retryable_fallback=True),
+        ]
+        client.create_vm_error_queue[(zone, "spot")] = [
+            ProvisioningError("CAPACITY", retryable_fallback=True),
+        ]
+    client.on_vm_create = lambda fc, call: _complete_job(fc, repo, call)
+    assert (
+        run_stage(
+            "launch",
+            {
+                "repo_root": repo,
+                "client": client,
+                "model": ["gpu_ocr"],
+                "provision_retry_backoff_seconds": 5.0,
+                "poll_interval_seconds": 0.0,
+            },
+        )
+        == 0
+    )
+    assert sleeps == [5.0]
+    assert client.create_vm_calls[-1]["zone"] in {"us-central1-b", "europe-west1-b"}
+    assert len(client.create_vm_calls) == 7

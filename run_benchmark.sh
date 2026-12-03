@@ -10,7 +10,7 @@ BENCH_BIN="${BENCH_BIN:-${ROOT_DIR}/bench}"
 TRIAL_BIN="${TRIAL_BIN:-${ROOT_DIR}/infra/trial/flex_start_trial.sh}"
 CONFIG_FILE="${ROOT_DIR}/.bench.local.yaml"
 LOG_FILE="${ROOT_DIR}/.bench_work/logs/run_benchmark.log"
-TRIAL_RESULT_TIMEOUT="${TRIAL_RESULT_TIMEOUT:-660}"
+TRIAL_RESULT_TIMEOUT="${TRIAL_RESULT_TIMEOUT:-0}"  # 0 = no timeout; wait until result or VM termination
 TRIAL_POLL_SECONDS="${TRIAL_POLL_SECONDS:-20}"
 
 DO_INFRA=false DO_BENCH=false DO_DESTROY=false DO_TRIAL=false ANY_PHASE_FLAG=false
@@ -362,13 +362,19 @@ list_trial_vms() {
     --format="value(name,zone.basename())" 2>/dev/null
 }
 
-# Polls serial port 1 of every trial VM until each printed its GPU check line, disappeared, or the timeout passed.
+# Polls serial port 1 of every trial VM until each printed its GPU check line, disappeared,
+# or (when TRIAL_RESULT_TIMEOUT > 0) the optional timeout passed.
 wait_trial_result() {
-  local proj="$1" deadline=$((SECONDS + TRIAL_RESULT_TIMEOUT))
+  local proj="$1" deadline=0
   local vms name zone line seen="" all="" ok=0 bad=0 pending=0 total=0
   local serial_dir out_file err_file last_prog_file prog prev_prog err_msg
   serial_dir="$(mktemp -d "${TMPDIR:-/tmp}/ocrbench-trial-serial.XXXXXX")"
-  echo "==> [trial] Waiting up to ${TRIAL_RESULT_TIMEOUT}s for the GPU check of each trial VM (serial port 1)..."
+  if (( TRIAL_RESULT_TIMEOUT > 0 )); then
+    deadline=$((SECONDS + TRIAL_RESULT_TIMEOUT))
+    echo "==> [trial] Waiting up to ${TRIAL_RESULT_TIMEOUT}s for the GPU check of each trial VM (serial port 1)..."
+  else
+    echo "==> [trial] Waiting (no timeout) for the GPU check of each trial VM (serial port 1)..."
+  fi
   while :; do
     pending=0
     if vms="$(list_trial_vms "$proj")"; then
@@ -411,7 +417,8 @@ wait_trial_result() {
     else
       pending=1
     fi
-    if (( pending == 0 || SECONDS >= deadline )); then break; fi
+    if (( pending == 0 )); then break; fi
+    if (( TRIAL_RESULT_TIMEOUT > 0 && SECONDS >= deadline )); then break; fi
     sleep "$TRIAL_POLL_SECONDS"
   done
   for name in $all; do
@@ -442,26 +449,35 @@ delete_trial_vms() {
   done <<< "$vms"
 }
 
-# The trial counts as passed only if the trial script started both VMs and every VM printed OCRBENCH_GPU_CHECK_OK.
+# Run each GPU trial shape sequentially (provision in loop across all available regions ->
+# wait for serial port 1 GPU check -> delete VM immediately) so VM #1 never expires while
+# VM #2 is searching for capacity.
 phase_trial() {
-  local proj rc=0
+  local proj rc=0 shape shape_rc
   proj="$(config_project_id)"
   if [[ -z "$proj" ]]; then
-    echo "Error: --project is required for --trial (or configure .bench.local.yaml via --infra)." >&2
+    echo "Error: --project is required for --trial (or configure .bench.local.yaml / .env)." >&2
     return 1
   fi
-  echo "==> [trial] Running GPU Flex-Start trial on project '${proj}'..."
-  local args=(--project "$proj" --no-log)
-  [[ "$AUTO_YES" == true ]] && args+=(--yes)
-  [[ "$DRY_RUN" == true ]] && args+=(--dry-run)
-  run_cmd "$TRIAL_BIN" "${args[@]}" || rc=$?
-  if [[ "$DRY_RUN" == true ]]; then
-    echo "[dry-run] wait for the GPU check line of each trial VM on serial port 1, then delete the trial VMs"
-    return "$rc"
-  fi
-  if [[ "$rc" -ne 0 ]]; then echo "[warn] The trial script exited with code ${rc}; checking the VMs that did start." >&2; fi
-  wait_trial_result "$proj" || rc=1
-  delete_trial_vms "$proj"
+  local base_args=(--project "$proj" --no-log)
+  [[ "$AUTO_YES" == true ]] && base_args+=(--yes)
+  [[ "$DRY_RUN" == true ]] && base_args+=(--dry-run)
+
+  for shape in l4 large; do
+    echo "==> [trial] Running GPU Flex-Start trial (${shape}) on project '${proj}'..."
+    shape_rc=0
+    run_cmd "$TRIAL_BIN" --shape "$shape" "${base_args[@]}" || shape_rc=$?
+    if [[ "$DRY_RUN" == true ]]; then
+      echo "[dry-run] wait for the GPU check line of ${shape} on serial port 1 (no timeout), then delete the trial VM"
+      continue
+    fi
+    if [[ "$shape_rc" -ne 0 ]]; then
+      echo "[warn] The ${shape} trial script exited with code ${shape_rc}; checking any started VM." >&2
+      rc=1
+    fi
+    wait_trial_result "$proj" || rc=1
+    delete_trial_vms "$proj"
+  done
   return "$rc"
 }
 

@@ -68,7 +68,7 @@ locals {
           short_prov         = prov == "FLEX_START" ? "flex" : lower(prov)
           is_hyperdisk       = startswith(local.shape_catalog[shape_id].boot_disk_type, "hyperdisk")
         }
-        if contains(local.shape_catalog[shape_id].supported_regions, r)
+        if contains(lookup(var.shape_regions, shape_id, local.shape_catalog[shape_id].supported_regions), r)
       }
     ]...)
   ]...)
