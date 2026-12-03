@@ -42,7 +42,10 @@ def test_init_prompts_checks_and_saves_local_config(tmp_path: Path) -> None:
     assert "hf_test_token_value" not in (repo / ".bench.local.yaml").read_text(encoding="utf-8")
 
 
-def test_init_rejects_missing_tool_auth_quota_and_secret(tmp_path: Path) -> None:
+def test_init_rejects_missing_tool_auth_quota_and_secret(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("HF_TOKEN", raising=False)
     repo = setup_fake_repo(tmp_path)
     no_tool = FakeCloudClient(available_tools={"gcloud", "terraform", "gh", "git"})
     with pytest.raises(CloudToolError, match="podman"):

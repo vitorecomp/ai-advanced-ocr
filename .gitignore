@@ -16,7 +16,10 @@ htmlcov/
 .venv/
 venv/
 
-# Local settings, private results & scratch run workspace
+# Local settings, secrets, private results & scratch run workspace
+.env
+.env.*
+!.env.example
 .bench.local.yaml
 .bench_work/
 results/private/

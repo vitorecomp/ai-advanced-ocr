@@ -35,6 +35,8 @@ Runs dataset preparation, planning, the deterministic fake OCR model on the 5-pa
 
 ### 3. Cloud Benchmark Pipeline
 
+Optional: copy `.env.example` to `.env` (git-ignored) to store `HF_TOKEN` (for gated models) and default `GCP_PROJECT` / `GCP_REGIONS`. Both `./run_benchmark.sh` and `./bench` auto-load `.env` when present, while shell variables and CLI flags take precedence.
+
 Run the full lifecycle (create/validate Terraform infra, run the benchmark, and destroy infra on exit) with one script (`./run_benchmark.sh --help`), saving all logs automatically to `.bench_work/logs/run_benchmark.log`:
 
 ```bash

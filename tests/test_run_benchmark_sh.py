@@ -15,6 +15,14 @@ GPU_OK_LINE = "startup-script: === OCRBENCH_GPU_CHECK_OK: NVIDIA L4, 23034 MiB, 
 GPU_FAIL_LINE = "=== OCRBENCH_GPU_CHECK_FAIL: nvidia-smi failed after driver install ==="
 
 
+def _clean_env() -> dict[str, str]:
+    env = dict(os.environ)
+    for var in ("HF_TOKEN", "GCP_PROJECT", "GCP_REGION", "GCP_REGIONS", "GCP_ZONE"):
+        env.pop(var, None)
+    env["OCRBENCH_ENV_FILE"] = ""
+    return env
+
+
 def _make_executable(path: Path, body: str) -> Path:
     path.write_text(body, encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
@@ -107,7 +115,7 @@ exit 0
 """,
     )
 
-    env = dict(os.environ)
+    env = _clean_env()
     env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
     env["BENCH_BIN"] = str(fake_bench)
     env["TRIAL_BIN"] = str(fake_trial)
@@ -130,9 +138,10 @@ def test_run_benchmark_syntax_and_help() -> None:
 
 def test_run_benchmark_dry_run_phase_selection(tmp_path: Path) -> None:
     cfg = tmp_path / "cfg.yaml"
+    env = _clean_env()
     base = [str(SCRIPT), "--config", str(cfg), "--project", "demo-proj-123", "--dry-run"]
 
-    default_res = subprocess.run(base, capture_output=True, text=True, check=False)
+    default_res = subprocess.run(base, env=env, capture_output=True, text=True, check=False)
     assert default_res.returncode == 0
     assert "Phases: infra=true trial=false bench=true destroy=true" in default_res.stdout
     assert " init " in default_res.stdout
@@ -142,7 +151,9 @@ def test_run_benchmark_dry_run_phase_selection(tmp_path: Path) -> None:
     # Image digests are locked before any cloud resource is created.
     assert default_res.stdout.index(" lock-images ") < default_res.stdout.index("cfg.yaml infra ")
 
-    infra_only = subprocess.run([*base, "--infra"], capture_output=True, text=True, check=False)
+    infra_only = subprocess.run(
+        [*base, "--infra"], env=env, capture_output=True, text=True, check=False
+    )
     assert infra_only.returncode == 0
     assert "Phases: infra=true trial=false bench=false destroy=false" in infra_only.stdout
     assert " infra " in infra_only.stdout
@@ -151,6 +162,7 @@ def test_run_benchmark_dry_run_phase_selection(tmp_path: Path) -> None:
 
     bench_only = subprocess.run(
         [*base, "--bench", "--regions", "us-central1,us-east1"],
+        env=env,
         capture_output=True,
         text=True,
         check=False,
@@ -166,14 +178,20 @@ def test_run_benchmark_dry_run_phase_selection(tmp_path: Path) -> None:
     assert len(prep_lines) == 1 and "--regions" not in prep_lines[0]
     assert " down --destroy-infra " not in bench_only.stdout
 
-    destroy_only = subprocess.run([*base, "--destroy"], capture_output=True, text=True, check=False)
+    destroy_only = subprocess.run(
+        [*base, "--destroy"], env=env, capture_output=True, text=True, check=False
+    )
     assert destroy_only.returncode == 0
     assert "Phases: infra=false trial=false bench=false destroy=true" in destroy_only.stdout
     assert " down --destroy-infra " in destroy_only.stdout
     assert " launch " not in destroy_only.stdout
 
     trial_cycle = subprocess.run(
-        [*base, "--infra", "--trial", "--destroy"], capture_output=True, text=True, check=False
+        [*base, "--infra", "--trial", "--destroy"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert trial_cycle.returncode == 0
     assert "Phases: infra=true trial=true bench=false destroy=true" in trial_cycle.stdout
@@ -200,6 +218,7 @@ def test_run_benchmark_scope_flags_reach_prepare_and_launch(tmp_path: Path) -> N
             "--max-spend-usd",
             "5",
         ],
+        env=_clean_env(),
         capture_output=True,
         text=True,
         check=False,
@@ -366,3 +385,74 @@ def test_run_benchmark_trial_not_passed_still_cleans_up_and_destroys(
     assert "The GPU trial did not pass" in res.stderr
     assert "GCLOUD compute instances delete ocrbench-trial-large" in calls
     assert " down --destroy-infra " in calls
+
+
+def test_run_benchmark_loads_dotenv_with_cli_and_shell_precedence(tmp_path: Path) -> None:
+    env_file = tmp_path / "custom.env"
+    env_file.write_text(
+        "\n".join(
+            [
+                "# comment line",
+                "HF_TOKEN='hf_dotenv_secret_token'",
+                'export GCP_PROJECT="proj-from-dotenv"',
+                "GCP_REGION=us-east1  # inline comment",
+                "GCP_REGIONS=us-east1,us-west1",
+                "GCP_ZONE=us-east1-b",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    token_seen = tmp_path / "hf_seen.txt"
+    env, calls_file, cfg_file = _make_fake_env(tmp_path, plan_rc=2, outputs_json="{}")
+    fake_bench = Path(env["BENCH_BIN"])
+    fake_bench.write_text(
+        fake_bench.read_text(encoding="utf-8").replace(
+            "printf 'BENCH %s\\n' \"$*\" >>",
+            f'printf \'%s\\n\' "${{HF_TOKEN:-}}" >> "{token_seen}"\nprintf \'BENCH %s\\n\' "$*" >>',
+        ),
+        encoding="utf-8",
+    )
+    env["OCRBENCH_ENV_FILE"] = str(env_file)
+    log_file = tmp_path / "dotenv.log"
+
+    res = subprocess.run(
+        [str(SCRIPT), "--config", str(cfg_file), "--infra", "--yes", "--log-file", str(log_file)],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 0, res.stderr
+    # Secret reached child ./bench via environment, never leaked into stdout or log file.
+    assert "hf_dotenv_secret_token" in token_seen.read_text(encoding="utf-8")
+    assert "hf_dotenv_secret_token" not in res.stdout
+    assert "hf_dotenv_secret_token" not in log_file.read_text(encoding="utf-8")
+    calls = calls_file.read_text(encoding="utf-8")
+    assert (
+        "--project proj-from-dotenv --region us-east1 "
+        "--regions us-east1,us-west1 --zone us-east1-b" in calls
+    )
+
+    # Shell env beats .env, and CLI flags beat both.
+    env_override = _clean_env()
+    env_override["OCRBENCH_ENV_FILE"] = str(env_file)
+    env_override["GCP_REGION"] = "europe-west4"
+    dry = subprocess.run(
+        [
+            str(SCRIPT),
+            "--config",
+            str(tmp_path / "cfg2.yaml"),
+            "--dry-run",
+            "--infra",
+            "--project",
+            "proj-from-cli",
+        ],
+        env=env_override,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert dry.returncode == 0, dry.stderr
+    assert "--project proj-from-cli --region europe-west4" in dry.stdout
+    assert "hf_dotenv_secret_token" not in dry.stdout

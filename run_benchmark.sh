@@ -59,6 +59,11 @@ Examples:
   ./run_benchmark.sh --project my-gcp-project --infra --trial --destroy
   ./run_benchmark.sh --project my-gcp-project --model tesseract --dataset sample --kind accuracy
   ./run_benchmark.sh --project my-gcp-project --wave 1
+
+Environment:
+  Auto-loads .env from the repository root when present (see .env.example for HF_TOKEN
+  and optional GCP_PROJECT/GCP_REGION/GCP_REGIONS/GCP_ZONE defaults). Existing shell
+  variables and CLI flags always take precedence. Set OCRBENCH_ENV_FILE="" to disable.
 EOF
 }
 
@@ -105,6 +110,53 @@ parse_args() {
 
 python_bin() {
   if [[ -x "${ROOT_DIR}/.venv/bin/python" ]]; then printf '%s\n' "${ROOT_DIR}/.venv/bin/python"; else command -v python3; fi
+}
+
+load_dotenv_file() {
+  local _dotenv_file=""
+  if [[ -n "${OCRBENCH_ENV_FILE+x}" ]]; then
+    _dotenv_file="$OCRBENCH_ENV_FILE"
+    if [[ -n "$_dotenv_file" && "$_dotenv_file" != /* ]]; then
+      _dotenv_file="${PWD}/${_dotenv_file}"
+      OCRBENCH_ENV_FILE="$_dotenv_file"
+      export OCRBENCH_ENV_FILE
+    fi
+  else
+    _dotenv_file="${ROOT_DIR}/.env"
+  fi
+  [[ -n "$_dotenv_file" && -f "$_dotenv_file" ]] || return 0
+  local _dotenv_line _dotenv_key _dotenv_val
+  while IFS= read -r _dotenv_line || [[ -n "$_dotenv_line" ]]; do
+    _dotenv_line="${_dotenv_line%$'\r'}"
+    _dotenv_line="${_dotenv_line#"${_dotenv_line%%[![:space:]]*}"}"
+    [[ -z "$_dotenv_line" || "$_dotenv_line" == \#* ]] && continue
+    if [[ "$_dotenv_line" == export[[:space:]]* ]]; then
+      _dotenv_line="${_dotenv_line#export}"
+      _dotenv_line="${_dotenv_line#"${_dotenv_line%%[![:space:]]*}"}"
+    fi
+    [[ "$_dotenv_line" == *=* ]] || continue
+    _dotenv_key="${_dotenv_line%%=*}"
+    _dotenv_val="${_dotenv_line#*=}"
+    _dotenv_key="${_dotenv_key%"${_dotenv_key##*[![:space:]]}"}"
+    [[ "$_dotenv_key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    _dotenv_val="${_dotenv_val#"${_dotenv_val%%[![:space:]]*}"}"
+    _dotenv_val="${_dotenv_val%"${_dotenv_val##*[![:space:]]}"}"
+    if [[ "${#_dotenv_val}" -ge 2 && "${_dotenv_val:0:1}" == '"' && "${_dotenv_val: -1}" == '"' ]]; then
+      _dotenv_val="${_dotenv_val:1:${#_dotenv_val}-2}"
+    elif [[ "${#_dotenv_val}" -ge 2 && "${_dotenv_val:0:1}" == "'" && "${_dotenv_val: -1}" == "'" ]]; then
+      _dotenv_val="${_dotenv_val:1:${#_dotenv_val}-2}"
+    elif [[ "$_dotenv_val" == \#* ]]; then
+      _dotenv_val=""
+    elif [[ "$_dotenv_val" =~ ^(.*[^[:space:]])[[:space:]]+#.*$ ]]; then
+      _dotenv_val="${BASH_REMATCH[1]}"
+      _dotenv_val="${_dotenv_val%"${_dotenv_val##*[![:space:]]}"}"
+    fi
+    [[ -z "$_dotenv_val" ]] && continue
+    if [[ -z "${!_dotenv_key:-}" ]]; then
+      printf -v "$_dotenv_key" '%s' "$_dotenv_val"
+      export "$_dotenv_key"
+    fi
+  done < "$_dotenv_file"
 }
 
 run_cmd() {
@@ -426,6 +478,11 @@ on_exit() {
 
 main() {
   parse_args "$@"
+  load_dotenv_file
+  PROJECT="${PROJECT:-${GCP_PROJECT:-}}"
+  REGION="${REGION:-${GCP_REGION:-}}"
+  REGIONS="${REGIONS:-${GCP_REGIONS:-}}"
+  ZONE="${ZONE:-${GCP_ZONE:-}}"
   cd "$ROOT_DIR"
   setup_logging
   trap on_exit EXIT

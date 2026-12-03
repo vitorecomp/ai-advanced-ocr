@@ -1,7 +1,8 @@
-"""Local gitignored configuration management (.bench.local.yaml)."""
+"""Local gitignored configuration management (.bench.local.yaml and .env)."""
 
+import os
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, MutableMapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,13 @@ from ocrbench.constants import DEFAULT_REFERENCE_REGION, DEFAULT_REGIONS
 from ocrbench.errors import ConfigError
 
 LOCAL_CONFIG_FILENAME = ".bench.local.yaml"
+ENV_FILENAME = ".env"
+ENV_FILE_VAR = "OCRBENCH_ENV_FILE"
 _REGION_RE = re.compile(r"^[a-z]+-[a-z]+[0-9]+$")
+_ENV_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_INLINE_COMMENT_RE = re.compile(r"\s+#.*$")
+_DOUBLE_QUOTE_ESCAPE_RE = re.compile(r'\\(["\\nt])')
+_DOUBLE_QUOTE_ESCAPES = {'"': '"', "\\": "\\", "n": "\n", "t": "\t"}
 
 
 def parse_regions(raw: str | Sequence[str], *, label: str = "regions") -> list[str]:
@@ -135,3 +142,65 @@ def save_local_config(path: Path, config: LocalConfig) -> None:
     """Write local config YAML to path."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(config.to_dict(), sort_keys=False), encoding="utf-8")
+
+
+def _parse_dotenv_value(raw: str) -> str:
+    val = raw.strip()
+    if len(val) >= 2 and val[0] == '"' and val[-1] == '"':
+        return _DOUBLE_QUOTE_ESCAPE_RE.sub(lambda m: _DOUBLE_QUOTE_ESCAPES[m.group(1)], val[1:-1])
+    if len(val) >= 2 and val[0] == "'" and val[-1] == "'":
+        return val[1:-1]
+    if val.startswith("#"):
+        return ""
+    return _INLINE_COMMENT_RE.sub("", val).strip()
+
+
+def parse_dotenv(text: str, *, source: str = ENV_FILENAME) -> dict[str, str]:
+    """Parse KEY=VALUE pairs from a .env file without executing shell syntax."""
+    parsed: dict[str, str] = {}
+    for lineno, raw_line in enumerate(text.splitlines(), start=1):
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith(("export ", "export\t")):
+            line = line[6:].lstrip()
+        if "=" not in line:
+            raise ConfigError(f"Invalid line {lineno} in {source}: expected KEY=VALUE")
+        key, raw_val = line.split("=", 1)
+        key = key.strip()
+        if not _ENV_KEY_RE.match(key):
+            raise ConfigError(f"Invalid variable name {key!r} on line {lineno} in {source}")
+        parsed[key] = _parse_dotenv_value(raw_val)
+    return parsed
+
+
+def resolve_dotenv_path(
+    repo_root: Path, *, environ: Mapping[str, str] | None = None
+) -> Path | None:
+    """Resolve the .env file path, honoring OCRBENCH_ENV_FILE (empty string disables loading)."""
+    env = os.environ if environ is None else environ
+    if ENV_FILE_VAR in env:
+        override = env[ENV_FILE_VAR].strip()
+        return Path(override) if override else None
+    return repo_root / ENV_FILENAME
+
+
+def load_dotenv(
+    path: Path | None, *, environ: MutableMapping[str, str] | None = None
+) -> dict[str, str]:
+    """Load non-empty KEY=VALUE pairs from path into environ without overriding existing values."""
+    if path is None or not path.is_file():
+        return {}
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ConfigError(f"Failed to read env file {path}: {exc}") from exc
+
+    parsed = parse_dotenv(text, source=str(path))
+    target = os.environ if environ is None else environ
+    loaded: dict[str, str] = {}
+    for key, value in parsed.items():
+        if value and not target.get(key):
+            target[key] = value
+            loaded[key] = value
+    return loaded

@@ -1,12 +1,19 @@
 """Command-line interface for ./bench."""
 
 import argparse
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
 from ocrbench.check import run_checks
-from ocrbench.config import default_config_path, load_local_config, parse_regions
+from ocrbench.config import (
+    default_config_path,
+    load_dotenv,
+    load_local_config,
+    parse_regions,
+    resolve_dotenv_path,
+)
 from ocrbench.constants import DEFAULT_SPENDING_LIMIT_USD
 from ocrbench.errors import BenchError
 from ocrbench.images import load_images_lock
@@ -92,8 +99,23 @@ def _cmd_plan(args: argparse.Namespace, repo_root: Path) -> int:
 
 def _stage_options(args: argparse.Namespace) -> dict[str, Any]:
     opts = dict(vars(args))
-    if opts.get("regions") is not None:
-        opts["regions"] = parse_regions(opts["regions"], label="--regions")
+    for opt_key, env_key in (
+        ("project", "GCP_PROJECT"),
+        ("region", "GCP_REGION"),
+        ("zone", "GCP_ZONE"),
+    ):
+        if opt_key in opts and not opts[opt_key]:
+            env_val = os.environ.get(env_key, "").strip()
+            if env_val:
+                opts[opt_key] = env_val
+    if "regions" in opts:
+        raw_regions = opts["regions"]
+        if raw_regions is None:
+            env_regions = os.environ.get("GCP_REGIONS", "").strip()
+            if env_regions:
+                opts["regions"] = parse_regions(env_regions, label="GCP_REGIONS")
+        else:
+            opts["regions"] = parse_regions(raw_regions, label="--regions")
     return opts
 
 
@@ -257,9 +279,10 @@ def main(argv: list[str] | None = None) -> int:
     cfg_path = Path(args.config) if args.config else default_config_path(repo_root)
 
     try:
-        load_local_config(cfg_path)
         if args.command == "check":
             return run_checks(repo_root)
+        load_dotenv(resolve_dotenv_path(repo_root))
+        load_local_config(cfg_path)
         if args.command == "plan":
             return _cmd_plan(args, repo_root)
         if args.command == "run":
