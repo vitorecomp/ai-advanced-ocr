@@ -5,90 +5,90 @@ images:
     chandra-2:
       image_name: model-chandra-2
       tag: model-chandra-2-main
-      digest: sha256:47593c8b8dbac6938c63cc79f9843b9f25cf1e3b1d14a897d5478b17bf975bad
+      digest: sha256:806e8fe8fcd63131ac6e1faeac12135d8fa078b2c8076bd7c93be59c79a509eb
     deepseek-ocr-2:
       image_name: model-deepseek-ocr-2
       tag: model-deepseek-ocr-2-main
-      digest: sha256:6fdb30ca56155e0d18e4c526347bcfbdc654fc8e8b35e1cacdcb8b6e4ee5d57f
+      digest: sha256:c21f5d57d4c9f876f680d253889935773bc2fc2a94893d0a55082a6b8fad7997
     docling:
       image_name: model-docling
       tag: model-docling-main
-      digest: sha256:a8fb1b6408ed6a96ae55f1845a9cc6fac394fe90e42b073a823a3cf26f4f847d
+      digest: sha256:078faf29424d13fc77bf312dcf42b21c5d8b39b458f1e75c8ffc3c6e69fde5cd
     dots.mocr:
       image_name: model-dots.mocr
       tag: model-dots.mocr-main
-      digest: sha256:7fc8554667e5522accaef5dbd0276613abe909365d00fd57334ca0844002a4dc
+      digest: sha256:71ccdf08ba88c02e7499d7319546f78f312f632d0b9019cf670d172ac42a1151
     gemma-4-12b:
       image_name: model-gemma-4-12b
       tag: model-gemma-4-12b-main
-      digest: sha256:8bc3ee81ccb6e7d5de1e646995c7d62f305ac21f946cd6cbff57e97b476b2256
+      digest: sha256:c2df671b71855d8dfa15785dfebe6e41df27304de62cba277f86d39fc64cccec
     glm-ocr:
       image_name: model-glm-ocr
       tag: model-glm-ocr-main
-      digest: sha256:fc9f1190ceb8ffbfc38da0c368974ee66a654168e8f4ae1f8507d323a726ac42
+      digest: sha256:fd654413efd2455504d3e4e889c97ca11d8a43c04ec4c204cfaf7e4a7f908f6c
     granite-docling-v2-2b:
       image_name: model-granite-docling-v2-2b
       tag: model-granite-docling-v2-2b-main
-      digest: sha256:68371f02d941db7312cde5cbc04a990358ad86d395c1c933d110a26d9b59fd21
+      digest: sha256:a68ed04687ce644b1afce14b48f98231db6d35c7fd3e1dd3d1c937cd1aa55566
     marker:
       image_name: model-marker
       tag: model-marker-main
-      digest: sha256:46037e46adce8da86fe9c45030319545e7f82d060027eaa0a7e176183c05ab3f
+      digest: sha256:cdb13d7a89b299fb89c359aafbcaa9d95608bfd30bc787d31e8b6de3d720badc
     mineru2.5-pro:
       image_name: model-mineru2.5-pro
       tag: model-mineru2.5-pro-main
-      digest: sha256:b5face2c8b97d60a53c3f7597749273903ebd0c9342f62b8f9041a39cfd7ebb8
+      digest: sha256:50a599e07189ec61fd4b7f54b32025abedabc0640575e7b5bf13627cebc4af87
     olmocr-2:
       image_name: model-olmocr-2
       tag: model-olmocr-2-main
-      digest: sha256:1456cd85c6a824282a9acc7c2e75a7e0b05faea4563c73bf0957f127ae7aa153
+      digest: sha256:95071786a7958942a4988db543a988a119b6fa98553e8b365440f17440239eef
     ovisocr3:
       image_name: model-ovisocr3
       tag: model-ovisocr3-main
-      digest: sha256:22576eee4d6633d0cefba92fa158dba6bfc7a6adbf8dc6cadc1d5e4d1f85a12f
+      digest: sha256:8317dcb10abd7ee041d39393d332fe5039a599d7752d8f1ffb5dca93ef240535
     paddleocr-vl-1.6:
       image_name: model-paddleocr-vl-1.6
       tag: model-paddleocr-vl-1.6-main
-      digest: sha256:b97240ed01db5bc46b0630bd3029e4e6ea9f987219d91e82f594b35e88694a40
+      digest: sha256:a928cc147883875051fe8f4b79bda2660272cdc9f8d461dae3bbc70a01d63015
     pp-ocrv6:
       image_name: model-pp-ocrv6
       tag: model-pp-ocrv6-main
-      digest: sha256:23dbc5debf29d1fd33aa06879582a9cfab2bc155331342c488abdb7ca469f4e1
+      digest: sha256:e0087e39236b57bf72a3e83f99adbeff4758624b228d7764e76281b92af99dbc
     pp-structurev3:
       image_name: model-pp-structurev3
       tag: model-pp-structurev3-main
-      digest: sha256:54dfa88b259c2e2c0c26804a7418ada39927f46896d366bdf80ae95616fe910e
+      digest: sha256:e6fe0cbc49ff14ef6c6fba22321ece50e0ed459286d339558efab82304749142
     qwen3.5-9b:
       image_name: model-qwen3.5-9b
       tag: model-qwen3.5-9b-main
-      digest: sha256:4d4a9b4738c069d4b86dac67879ef9886166a721cae685c6be6b84ded16faa3e
+      digest: sha256:1abc854c6390e7ce692bfad18a7d469e0025b03de23c32a1995eac7ec8289bf2
     tesseract:
       image_name: model-tesseract
       tag: model-tesseract-main
-      digest: sha256:0ecca12d95ce1d819e09f1b8ed4d0bb18d92e08a7976c2942ebd974c90e118a2
+      digest: sha256:50561dafbe24af7bbe21bb8f8bdc110708ab192c7f4836cb238296760aaf93be
   scorers:
     bressay:
       image_name: scorer-bressay
       tag: scorer-bressay-main
-      digest: sha256:d422e3fb86ad1543b674d22140067c8558c34375128b69b1f82359687181bdcc
+      digest: sha256:e7d6231b8396df6f1f616c04a93d31bce26a8cd50dc0c730b5c1e57c3c20c514
     mdpbench:
       image_name: scorer-mdpbench
       tag: scorer-mdpbench-main
-      digest: sha256:af1126512285601a700222cb8fbf6ad66b17c53a888834e14bc3225a722d24a7
+      digest: sha256:6441c9881fb324d46c29afe98d611de6bea40678033d4cd2fbff7cc175bfbdd9
     olmocr_bench:
       image_name: scorer-olmocr-bench
       tag: scorer-olmocr-bench-main
-      digest: sha256:7f1c81cc5569e4767bbbfcea78046c352ff97797aca77d58d3cc6ffef2c2724f
+      digest: sha256:658b0421106a05c716d691f9d8dc2b95f051013ed8bf204f01840e71a8e52400
     omnidocbench:
       image_name: scorer-omnidocbench
       tag: scorer-omnidocbench-main
-      digest: sha256:2f68ded353f7be3b84427e72404c3378a7664ef7c2c875cbab9d3816daebded4
+      digest: sha256:de88f0154e548ffb06ed3ad6bf60d0d93b5cc4e30968fbbed94c6c0ce88cede2
     portuguese:
       image_name: scorer-portuguese
       tag: scorer-portuguese-main
-      digest: sha256:1e4232d2fc121a8d172521c226039bdf57c54acaee891aa4a01e64b6b2993065
+      digest: sha256:b718663fede0d729d2098a83b6e6c9d8742d98837f524435dc6a1c683f99ad3a
     readoc:
       image_name: scorer-readoc
       tag: scorer-readoc-main
-      digest: sha256:686d9cd7aca8516cb47291bdd619be763813db1532604c3d11bd41d929d71394
+      digest: sha256:64a4d2afb60a3923f3aa04ce99867c1f2442db125d30541f23e4fed789fdbe06
   prepare: {}
