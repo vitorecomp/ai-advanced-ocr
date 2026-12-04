@@ -11,7 +11,7 @@ import yaml
 
 import ocrbench.cloud.placement as placement_mod
 from ocrbench.cloud import ProvisioningError, run_stage
-from ocrbench.cloud.clients import CommandResult
+from ocrbench.cloud.clients import CommandResult, quota_error_scope
 from ocrbench.cloud.jobs import template_ref
 from ocrbench.cloud.placement import ordered_zone_candidates
 from ocrbench.cloud.subprocess_client import SubprocessCloudClient
@@ -187,7 +187,15 @@ def test_ordered_zone_candidates_respects_zones_by_region_and_priority(tmp_path:
         ("RESOURCE_EXHAUSTED", True),
         ("Machine type does not exist in zone us-east4-c", True),
         ("Service UNAVAILABLE", True),
+        (
+            "ERROR: (gcloud.compute.instances.create) Could not fetch resource:\n"
+            " - Quota 'CPUS_PER_VM_FAMILY' exceeded.  Limit: 24.0 in region us-central1.",
+            True,
+        ),
+        ("Quota 'GPUS_ALL_REGIONS' exceeded.  Limit: 1.0 globally.", True),
+        ("Not enough resources. Try a different zone, or try again later.", True),
         ("PERMISSION_DENIED", False),
+        ("Constraint constraints/compute.requireOsLogin violated for project 1.", False),
     ],
 )
 def test_subprocess_client_retryable_provisioning_markers(
@@ -592,3 +600,67 @@ def test_flex_start_probes_top_3_zones_then_spot_then_remaining_flex_zones(tmp_p
         placement_mod._short_provisioning_reason(gcloud_err)
         == "The zone 'us-central1-b' does not have enough resources available."
     )
+
+
+def test_regional_quota_skips_the_region_and_global_quota_stops_the_scan(tmp_path: Path) -> None:
+    regional = (
+        "Failed to create VM vm1 (spot): ERROR: (gcloud.compute.instances.create) "
+        "Could not fetch resource:\n"
+        " - Quota 'CPUS_PER_VM_FAMILY' exceeded.  Limit: 24.0 in region us-central1.\n"
+        "\tmetric name = compute.googleapis.com/cpus_per_vm_family\n"
+        "\tdimensions = region: us-central1\nvm_family: C4\n"
+        "Try your request in another zone, or view documentation on how to increase quotas."
+    )
+    worldwide = (
+        "Failed to create VM vm1 (spot): Quota 'CPUS_ALL_REGIONS' exceeded.  Limit: 32.0 globally."
+    )
+    assert quota_error_scope(regional) == "regional"
+    assert quota_error_scope(worldwide) == "global"
+    assert quota_error_scope("QUOTA_EXCEEDED in us-east1") == "regional"
+    assert quota_error_scope("ZONE_RESOURCE_POOL_EXHAUSTED: no capacity") is None
+
+    def _launch(sub: str, zone_error: tuple[str, str], message: str) -> tuple[list[Any], list[str]]:
+        repo = setup_fake_repo(tmp_path / sub, include_gpu_model=True)
+        _set_shape_zones(
+            repo,
+            {
+                "l4": {
+                    "us-central1": ["us-central1-a", "us-central1-b"],
+                    "us-east1": ["us-east1-b", "us-east1-c"],
+                }
+            },
+        )
+        cfg = load_local_config(repo / ".bench.local.yaml")
+        cfg.region = "us-central1"
+        cfg.zone = "us-central1-b"
+        cfg.regions = ["us-central1", "us-east1"]
+        save_local_config(repo / ".bench.local.yaml", cfg)
+
+        client = FakeCloudClient(templates=_regional_templates())
+        client.create_vm_error_queue[zone_error] = [
+            ProvisioningError(message, retryable_fallback=True)
+        ]
+        client.on_vm_create = lambda fc, call: _complete_job(fc, repo, call)
+        prompter = FakePromptIO()
+        rc = run_stage(
+            "launch",
+            {
+                "repo_root": repo,
+                "client": client,
+                "prompter": prompter,
+                "model": ["gpu_ocr"],
+                "provision_retry_backoff_seconds": 0.0,
+                "poll_interval_seconds": 0.0,
+            },
+        )
+        assert rc == 0
+        return [(c["zone"], c["provisioning"]) for c in client.create_vm_calls], prompter.warnings
+
+    # Regional quota: the other zone of us-central1 is not tried, us-east1 gets the machine.
+    calls, warnings = _launch("regional", ("us-central1-b", "*"), regional)
+    assert calls == [("us-central1-b", "flex_start"), ("us-east1-b", "flex_start")]
+    assert any("Quota 'CPUS_PER_VM_FAMILY' exceeded" in w for w in warnings)
+
+    # Global quota: no other region can help Flex-start, so the scan stops and Spot goes next.
+    calls, _ = _launch("global", ("us-central1-b", "flex_start"), worldwide)
+    assert calls == [("us-central1-b", "flex_start"), ("us-east1-b", "spot")]

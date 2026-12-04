@@ -143,6 +143,7 @@ def test_run_benchmark_syntax_and_help() -> None:
         assert token in res.stdout
     for token in ("--model", "--dataset", "--kind", "--wave", "--max-spend-usd", "--verbose"):
         assert token in res.stdout
+    assert "--max-vms" in res.stdout
 
 
 def test_run_benchmark_dry_run_phase_selection(tmp_path: Path) -> None:
@@ -247,6 +248,7 @@ def test_run_benchmark_scope_flags_reach_prepare_and_launch(tmp_path: Path) -> N
             "1",
             "--max-spend-usd",
             "5",
+            "--max-vms=8",
         ],
         env=_clean_env(),
         capture_output=True,
@@ -258,11 +260,12 @@ def test_run_benchmark_scope_flags_reach_prepare_and_launch(tmp_path: Path) -> N
     launch = next(line for line in lines if " launch " in line)
     assert (
         "--wave 1 --dataset sample --model tesseract --model docling --kind accuracy "
-        "--max-spend-usd 5" in launch
+        "--max-spend-usd 5 --max-vms 8" in launch
     )
     prepare = next(line for line in lines if " prepare " in line)
     assert "--wave 1 --dataset sample" in prepare
     assert "--model" not in prepare and "--kind" not in prepare
+    assert "--max-vms" not in prepare
     for stage in (" collect ", " score ", " lock-images "):
         other = next(line for line in lines if stage in line)
         assert "--model" not in other and "--dataset" not in other and "--wave" not in other

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from ocrbench.cloud.clients import VMInstance
+from ocrbench.cloud.clients import CloudToolError, VMInstance
 from ocrbench.cloud.collector import harvest_bucket_results
 from ocrbench.cloud.context import (
     DEFAULT_HF_SECRET_ID,
@@ -43,6 +43,8 @@ DEFAULT_LOCK_TTL_SECONDS = 14400
 DEFAULT_MAX_CONCURRENT_VMS = 4
 DEFAULT_MAX_PREEMPTION_RETRIES = 3
 DEFAULT_POLL_INTERVAL_SECONDS = 10.0
+# Failed machine listings tolerated in a row before a run with working machines is given up.
+MAX_CONSECUTIVE_POLL_FAILURES = 30
 
 
 @dataclass
@@ -55,6 +57,7 @@ class _ActiveVM:
     allow_spot_fallback: bool
     deprioritized_zones: tuple[str, ...] = ()
     deprioritized_regions: tuple[str, ...] = ()
+    launched_at: float = 0.0
 
 
 @dataclass
@@ -122,6 +125,10 @@ def _launch_batch_vm(
     summary.vms_launched += 1
     if outcome.used_spot_fallback:
         summary.spot_fallbacks += 1
+    ctx.prompter.info(
+        f"Started machine {outcome.vm.name} ({shape.id}, {outcome.provisioning}, "
+        f"{outcome.zone}) with {len(batch.tests)} test(s)."
+    )
     return _ActiveVM(
         vm=outcome.vm,
         shape=shape,
@@ -131,6 +138,7 @@ def _launch_batch_vm(
         allow_spot_fallback=outcome.allow_spot_fallback,
         deprioritized_zones=outcome.deprioritized_zones,
         deprioritized_regions=outcome.deprioritized_regions,
+        launched_at=time.monotonic(),
     )
 
 
@@ -146,18 +154,33 @@ def _handle_finished_vm(
 ) -> None:
     uncompleted_crash: list[PlannedTest] = []
     uncompleted_preempt: list[PlannedTest] = []
+    done = 0
+    failed = 0
 
     for item in active.tests:
         done_uri = f"gs://{bucket}/tests/{item.test_key}/DONE.json"
         fail_uri = f"gs://{bucket}/tests/{item.test_key}/FAILED_PERMANENT.json"
-        if ctx.client.gs_exists(done_uri) or ctx.client.gs_exists(fail_uri):
+        if ctx.client.gs_exists(done_uri):
+            done += 1
+            continue
+        if ctx.client.gs_exists(fail_uri):
+            failed += 1
             continue
         now_attempts = _count_attempts(ctx, bucket, item.test_key)
         if now_attempts > active.prior_attempt_counts.get(item.test_key, 0):
             if now_attempts < MAX_CRASH_ATTEMPTS:
                 uncompleted_crash.append(item)
+            else:
+                failed += 1
             continue
         uncompleted_preempt.append(item)
+
+    minutes = (time.monotonic() - active.launched_at) / 60.0 if active.launched_at else 0.0
+    ctx.prompter.info(
+        f"Machine {active.vm.name} ended after {minutes:.0f} min: {done} finished, "
+        f"{failed} failed, {len(uncompleted_crash)} to retry after an error, "
+        f"{len(uncompleted_preempt)} not run (of {len(active.tests)} test(s))."
+    )
 
     if uncompleted_crash:
         queue.append(
@@ -261,6 +284,7 @@ def _run_vm_loop(
     active: dict[str, _ActiveVM] = {}
     preempt_counts: dict[str, int] = {}
     vm_counter = 0
+    poll_failures = 0
 
     while queue or active:
         while queue and len(active) < max_vms:
@@ -285,11 +309,23 @@ def _run_vm_loop(
         if not wait_for_vms or not active:
             break
 
-        live = {
-            vm.name: vm
-            for vm in ctx.client.list_vms(project_id, name_prefix="ocrbench-")
-            if vm.status not in {"TERMINATED", "STOPPED"}
-        }
+        try:
+            listed = ctx.client.list_vms(project_id, name_prefix="ocrbench-")
+        except CloudToolError as exc:
+            # One failed listing must not end a run whose machines work for hours.
+            poll_failures += 1
+            if poll_failures > MAX_CONSECUTIVE_POLL_FAILURES:
+                raise
+            first_line = (str(exc).strip().splitlines() or [""])[0][:160]
+            ctx.prompter.warn(
+                f"Listing machines failed ({poll_failures}/{MAX_CONSECUTIVE_POLL_FAILURES}); "
+                f"retrying. [{first_line}]"
+            )
+            if poll_s > 0:
+                time.sleep(poll_s)
+            continue
+        poll_failures = 0
+        live = {vm.name: vm for vm in listed if vm.status not in {"TERMINATED", "STOPPED"}}
         finished_names = [name for name in active if name not in live]
         if not finished_names:
             if poll_s > 0:

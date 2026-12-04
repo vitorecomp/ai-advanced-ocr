@@ -13,6 +13,7 @@ from ocrbench.cloud.clients import (
     LockError,
     ProvisioningError,
     VMInstance,
+    quota_error_scope,
 )
 from ocrbench.cloud.tool_client import LocalToolsMixin, SubprocessCommandRunner, require_ok
 
@@ -346,10 +347,19 @@ class SubprocessCloudClient(LocalToolsMixin):
                 "RESOURCE_EXHAUSTED",
                 "DOES NOT EXIST IN ZONE",
                 "UNAVAILABLE",
+                "ANOTHER ZONE",
+                "DIFFERENT ZONE",
+                "TRY AGAIN",
+                "INTERNAL ERROR",
+                "BACKEND ERROR",
+                "RATE LIMIT",
+            )
+            retryable = quota_error_scope(err) is not None or any(
+                tok in err.upper() for tok in markers
             )
             raise ProvisioningError(
                 f"Failed to create VM {name} ({provisioning}): {err}",
-                retryable_fallback=any(tok in err.upper() for tok in markers),
+                retryable_fallback=retryable,
             )
         parsed = json.loads(res.stdout)
         item = parsed[0] if isinstance(parsed, list) and parsed else parsed

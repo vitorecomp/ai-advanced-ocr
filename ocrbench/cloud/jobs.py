@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -14,6 +15,11 @@ from ocrbench.errors import ConfigError
 from ocrbench.identity import normalize_model_settings
 from ocrbench.planner import PlannedTest, RunPlan
 from ocrbench.shapes import ShapeSpec
+
+TEST_TIMEOUT_FACTOR = 2.5
+MIN_TEST_TIMEOUT_SECONDS = 1800
+# Boot, driver install, image pull, weights download and uploads before and after a test.
+VM_LIFETIME_MARGIN_SECONDS = 900
 
 
 @dataclass
@@ -176,6 +182,18 @@ def template_ref(
     )
 
 
+def job_timeout_seconds(estimated_seconds: float, max_run_seconds: int) -> int:
+    """Return the kill deadline of one test inside the machine.
+
+    2.5x the estimate and never under 30 minutes, but always inside the machine's hard
+    lifetime: a test that cannot end before the machine is deleted fails as a timeout
+    (two attempts) instead of looking like a preemption that is retried on new machines.
+    """
+    wanted = max(int(estimated_seconds * TEST_TIMEOUT_FACTOR), MIN_TEST_TIMEOUT_SECONDS)
+    ceiling = max(int(max_run_seconds) - VM_LIFETIME_MARGIN_SECONDS, MIN_TEST_TIMEOUT_SECONDS)
+    return min(wanted, ceiling)
+
+
 def build_job_test_entry(
     item: PlannedTest,
     assets: RepoAssets,
@@ -217,32 +235,42 @@ def build_job_test_entry(
             "weights": [dict(w) for w in model.weights],
         },
         "weights": [dict(w) for w in model.weights],
-        "timeout_seconds": max(int(item.estimated_seconds * 2.5), 1800),
+        "timeout_seconds": job_timeout_seconds(
+            item.estimated_seconds, assets.shapes.shapes[item.shape].max_run_seconds
+        ),
     }
 
 
 def pack_batches(plan: RunPlan, shapes: dict[str, ShapeSpec]) -> list[QueuedBatch]:
-    """Pack pending tests into per-shape VM batches bounded by shape.max_run_seconds."""
+    """Pack pending tests into per-shape VM batches bounded by shape.max_run_seconds.
+
+    Batches of different shapes are interleaved (cpu, l4, large, cpu, ...): their quotas are
+    independent, so CPU and GPU machines start side by side instead of one shape at a time.
+    """
     by_shape: dict[str, list[PlannedTest]] = {}
     for item in plan.pending:
         by_shape.setdefault(item.shape, []).append(item)
 
-    batches: list[QueuedBatch] = []
+    per_shape: list[list[QueuedBatch]] = []
     for shape_id, items in sorted(by_shape.items()):
         shape = shapes[shape_id]
         budget_s = max(shape.max_run_seconds * 0.85, 600.0)
+        shape_batches: list[QueuedBatch] = []
         cur: list[PlannedTest] = []
         cur_s = 0.0
         for item in items:
             if cur and (cur_s + item.estimated_seconds > budget_s):
-                batches.append(QueuedBatch(shape=shape, tests=cur))
+                shape_batches.append(QueuedBatch(shape=shape, tests=cur))
                 cur = []
                 cur_s = 0.0
             cur.append(item)
             cur_s += item.estimated_seconds
         if cur:
-            batches.append(QueuedBatch(shape=shape, tests=cur))
-    return batches
+            shape_batches.append(QueuedBatch(shape=shape, tests=cur))
+        per_shape.append(shape_batches)
+    return [
+        batch for group in itertools.zip_longest(*per_shape) for batch in group if batch is not None
+    ]
 
 
 def sanitize_label(val: str) -> str:

@@ -79,11 +79,15 @@ class _PlanCtx:
     harness_version: str
 
 
+# Assumed pages/second for a (model, machine shape) pair with no measured speed result yet.
+# Deliberately pessimistic (4 s/page): batch packing, per-test timeouts and the spending
+# guard derive from it, and an optimistic guess makes slow models die on the timeout.
+_UNMEASURED_PAGES_PER_SECOND = 0.25
+
+
 def _fallback_pps_for_shape(shape: ShapeSpec) -> float:
-    if shape.gpu is None:
-        return 0.5
-    mem = float(shape.gpu.get("memory_gb", 24))
-    return 4.0 if mem >= 40 else 2.0
+    del shape  # one conservative value for every shape until a speed test has measured it
+    return _UNMEASURED_PAGES_PER_SECOND
 
 
 def _load_measured_speeds(results_root: Path) -> dict[tuple[str, str], tuple[float, float]]:

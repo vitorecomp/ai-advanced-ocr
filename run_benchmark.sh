@@ -15,7 +15,7 @@ TRIAL_RESULT_TIMEOUT="${TRIAL_RESULT_TIMEOUT:-0}"  # 0 = no timeout; wait until 
 TRIAL_POLL_SECONDS="${TRIAL_POLL_SECONDS:-20}"
 
 DO_INFRA=false DO_BENCH=false DO_DESTROY=false DO_TRIAL=false DO_VERIFY=false ANY_PHASE_FLAG=false
-PROJECT="" REGION="" REGIONS="" ZONE="" TAG="main" WAVE="" MAX_SPEND=""
+PROJECT="" REGION="" REGIONS="" ZONE="" TAG="main" WAVE="" MAX_SPEND="" MAX_VMS=""
 MODELS=() DATASETS=() KINDS=()
 FORCE=false AUTO_YES=false DRY_RUN=false NO_LOG=false KEEP_INFRA_ON_ERROR=false VERBOSE=false
 INFRA_ACTIVE=false BENCH_STARTED=false DESTROY_DONE=false LOGGING_ACTIVE=false TRIAL_RC=0
@@ -42,6 +42,7 @@ Benchmark scope (default: every pending test of every enabled model and dataset)
   --kind KIND               Only this test kind: accuracy, speed or probe (repeatable)
   --wave N                  Only this benchmark wave (1 or 2)
   --max-spend-usd USD       Spending limit compared with the estimated cost (default: 1000)
+  --max-vms N               Machines running at the same time, 1 to 8 (default: 4)
 
 Options:
   --project ID              GCP project ID
@@ -80,7 +81,7 @@ parse_args() {
       --destroy) DO_DESTROY=true; ANY_PHASE_FLAG=true ;;
       --verify)  DO_VERIFY=true; ANY_PHASE_FLAG=true ;;
       --trial)   DO_TRIAL=true; ANY_PHASE_FLAG=true ;;
-      --project|--region|--regions|--zone|--tag|--log-file|--config|--model|--dataset|--kind|--wave|--max-spend-usd)
+      --project|--region|--regions|--zone|--tag|--log-file|--config|--model|--dataset|--kind|--wave|--max-spend-usd|--max-vms)
         if [[ "$has_eq" == false ]]; then
           [[ $# -lt 2 ]] && { echo "Error: ${opt} requires a value" >&2; exit 2; }
           val="$2"; shift
@@ -96,6 +97,7 @@ parse_args() {
           --kind)     KINDS+=("$val") ;;
           --wave)     WAVE="$val" ;;
           --max-spend-usd) MAX_SPEND="$val" ;;
+          --max-vms)  MAX_VMS="$val" ;;
           --log-file) [[ "$val" != /* ]] && val="${PWD}/${val}"; LOG_FILE="$val" ;;
           --config)   [[ "$val" != /* ]] && val="${PWD}/${val}"; CONFIG_FILE="$val" ;;
         esac ;;
@@ -188,6 +190,7 @@ bench_stage_flags() {
     for item in "${MODELS[@]+"${MODELS[@]}"}"; do _out+=(--model "$item"); done
     for item in "${KINDS[@]+"${KINDS[@]}"}"; do _out+=(--kind "$item"); done
     [[ -n "$MAX_SPEND" ]] && _out+=(--max-spend-usd "$MAX_SPEND")
+    [[ -n "$MAX_VMS" ]] && _out+=(--max-vms "$MAX_VMS")
   fi
   if [[ "$VERBOSE" == true ]]; then
     case "$stage" in infra|down) _out+=(--verbose) ;; esac

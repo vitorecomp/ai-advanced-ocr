@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import getpass
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -24,6 +25,19 @@ class ProvisioningError(BenchError):
     def __init__(self, message: str, *, retryable_fallback: bool = False) -> None:
         super().__init__(message)
         self.retryable_fallback = retryable_fallback
+
+
+# Compute Engine words a quota refusal as "Quota 'CPUS_PER_VM_FAMILY' exceeded. Limit: 24.0 in
+# region us-central1." or "... Limit: 10.0 globally."; some APIs use the QUOTA_EXCEEDED code.
+_QUOTA_EXCEEDED_RE = re.compile(r"QUOTA_EXCEEDED|\bquota\b[^\n]{0,160}?\bexceeded\b", re.IGNORECASE)
+_GLOBAL_QUOTA_RE = re.compile(r"\bglobally\b|_ALL_REGIONS\b", re.IGNORECASE)
+
+
+def quota_error_scope(message: str) -> str | None:
+    """Return 'regional' or 'global' when message is a quota refusal, else None."""
+    if not _QUOTA_EXCEEDED_RE.search(message):
+        return None
+    return "global" if _GLOBAL_QUOTA_RE.search(message) else "regional"
 
 
 @dataclass(frozen=True)

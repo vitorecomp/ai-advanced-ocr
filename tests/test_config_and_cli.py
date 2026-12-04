@@ -115,6 +115,28 @@ def test_cli_regions_flag_comma_and_repeatable(
     assert recorded[-1][1]["regions"] is None
 
 
+def test_cli_launch_max_vms_flag(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_bench_env(monkeypatch)
+    recorded: list[tuple[str, dict[str, Any]]] = []
+    fake_cloud = ModuleType("ocrbench.cloud")
+
+    def _fake_run_stage(name: str, options: dict[str, Any]) -> int:
+        recorded.append((name, options))
+        return 0
+
+    fake_cloud.run_stage = _fake_run_stage  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "ocrbench.cloud", fake_cloud)
+    monkeypatch.setattr(cli, "_repo_root", lambda: tmp_path)
+
+    assert cli.main(["launch", "--max-vms", "8"]) == 0
+    assert recorded[-1][1]["max_concurrent_vms"] == 8
+    assert cli.main(["launch"]) == 0
+    assert recorded[-1][1]["max_concurrent_vms"] is None
+    # More than 8 machines could need more Cloud Routers than the project quota allows.
+    with pytest.raises(SystemExit):
+        cli.main(["launch", "--max-vms", "9"])
+
+
 def test_cli_regions_validation_errors(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

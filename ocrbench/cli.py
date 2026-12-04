@@ -211,6 +211,14 @@ def _build_parser() -> argparse.ArgumentParser:
                 help="Only this test kind (repeatable)",
             )
             sp.add_argument("--max-spend-usd", type=float, help="Spending limit in USD")
+            sp.add_argument(
+                "--max-vms",
+                dest="max_concurrent_vms",
+                type=int,
+                choices=range(1, 9),
+                metavar="N",
+                help="Machines running at the same time, 1 to 8 (default: 4)",
+            )
         sp.add_argument("--yes", action="store_true", help="Confirm prompts non-interactively")
         sp.add_argument("-v", "--verbose", action="store_true", help="Show full Terraform output")
         sp.add_argument("--local", action="store_true", help="Run locally without cloud")

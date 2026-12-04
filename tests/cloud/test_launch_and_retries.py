@@ -9,14 +9,18 @@ from typing import Any
 
 import pytest
 
-from ocrbench.cloud import LockError, run_stage
+import ocrbench.cloud.launcher as launcher_mod
+from ocrbench.cloud import CloudToolError, LockError, run_stage
+from ocrbench.cloud.jobs import job_timeout_seconds, pack_batches
 from ocrbench.errors import SpendingLimitError
 from ocrbench.fake import run_fake_model
 from ocrbench.identity import build_accuracy_identity, compute_test_key, result_path
 from ocrbench.images import load_images_lock
 from ocrbench.manifests import load_dataset_manifest, load_model_manifest
+from ocrbench.planner import PlannedTest, RunPlan
 from ocrbench.results import load_result
-from tests.cloud.fakes import FakeCloudClient, setup_fake_repo
+from ocrbench.shapes import load_shapes_config
+from tests.cloud.fakes import FakeCloudClient, FakePromptIO, setup_fake_repo
 
 
 def _seed_bucket_done(
@@ -391,3 +395,107 @@ def test_mid_run_kill_and_resume_launches_only_missing_tests(tmp_path: Path) -> 
         ),
     )
     assert fake_res_path.is_file()
+
+
+def test_job_timeout_inside_machine_lifetime_and_batches_interleave_shapes() -> None:
+    assert job_timeout_seconds(140.0, 14400) == 1800  # small test: 30 minute floor
+    assert job_timeout_seconds(2000.0, 14400) == 5000  # 2.5x the estimate
+    assert job_timeout_seconds(6724.0, 14400) == 13500  # 15 minutes inside the 4 h lifetime
+    assert job_timeout_seconds(6724.0, 1200) == 1800  # the floor wins on a tiny lifetime
+
+    shapes = load_shapes_config(
+        Path(__file__).resolve().parents[1] / "fixtures" / "core" / "infra" / "shapes.yaml"
+    ).shapes
+
+    def _planned(shape: str, idx: int) -> PlannedTest:
+        return PlannedTest(
+            test_key=f"{shape}-{idx}",
+            kind="accuracy",
+            model="m",
+            target="d",
+            shape=shape,
+            is_private=False,
+            identity={},
+            result_file="",
+            estimated_seconds=10_000.0,
+            estimated_cost_usd=1.0,
+        )
+
+    plan = RunPlan(
+        total_candidates=5,
+        skipped_done=0,
+        pending=tuple(
+            [_planned("cpu16", i) for i in range(3)] + [_planned("l4", i) for i in range(2)]
+        ),
+        estimated_total_seconds=50_000.0,
+        estimated_total_cost_usd=5.0,
+        spending_limit_usd=1000.0,
+        region="us-central1",
+        price_tier="on_demand",
+    )
+    batches = pack_batches(plan, shapes)
+    # One 10,000 s test fills a 4 h machine; CPU and GPU machines alternate in the queue.
+    assert [b.shape.id for b in batches] == ["cpu16", "l4", "cpu16", "l4", "cpu16"]
+    assert [len(b.tests) for b in batches] == [1, 1, 1, 1, 1]
+
+
+def test_launch_survives_failed_machine_listings_and_reports_progress(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = setup_fake_repo(tmp_path)
+    client = FakeCloudClient()
+    prompter = FakePromptIO()
+    failures_left = {"n": 2}
+    test_counts: list[int] = []
+
+    def _fail_twice_then_complete(fc: FakeCloudClient) -> None:
+        if failures_left["n"] > 0:
+            failures_left["n"] -= 1
+            raise CloudToolError("gcloud compute instances list failed: 503 backend error")
+        for vm_name in list(fc.vms):
+            job_uri = next(
+                c["metadata"]["ocrbench-job-uri"]
+                for c in fc.create_vm_calls
+                if c["name"] == vm_name
+            )
+            job = json.loads(fc.gs_read_bytes(job_uri).decode("utf-8"))
+            test_counts.append(len(job["tests"]))
+            assert all(t["timeout_seconds"] == 1800 for t in job["tests"])
+            for t in job["tests"]:
+                _seed_bucket_done(
+                    fc,
+                    bucket="example-work-bucket",
+                    repo=repo,
+                    model_id=t["model"],
+                    dataset_id="sample",
+                    run_id=job["run_id"],
+                )
+            fc.vms.pop(vm_name, None)
+
+    client.on_list_vms = _fail_twice_then_complete
+    rc = run_stage(
+        "launch",
+        {"repo_root": repo, "client": client, "prompter": prompter, "poll_interval_seconds": 0.0},
+    )
+    assert rc == 0
+    assert len(client.create_vm_calls) == 1
+    assert sum("Listing machines failed" in w for w in prompter.warnings) == 2
+    n = test_counts[0]
+    joined = "\n".join(prompter.messages)
+    assert f"Started machine {client.create_vm_calls[0]['name']} (cpu16, spot, " in joined
+    assert f"with {n} test(s)." in joined
+    assert (
+        f"{n} finished, 0 failed, 0 to retry after an error, 0 not run (of {n} test(s))." in joined
+    )
+
+    # A listing that keeps failing ends the run instead of waiting forever.
+    monkeypatch.setattr(launcher_mod, "MAX_CONSECUTIVE_POLL_FAILURES", 1)
+    repo2 = setup_fake_repo(tmp_path / "always_failing")
+    broken = FakeCloudClient()
+
+    def _always_fail(fc: FakeCloudClient) -> None:
+        raise CloudToolError("gcloud compute instances list failed: reauthentication required")
+
+    broken.on_list_vms = _always_fail
+    with pytest.raises(CloudToolError, match="reauthentication required"):
+        run_stage("launch", {"repo_root": repo2, "client": broken, "poll_interval_seconds": 0.0})

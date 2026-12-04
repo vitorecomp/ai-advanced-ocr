@@ -8,7 +8,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from ocrbench.cloud.clients import ProvisioningError, VMInstance
+from ocrbench.cloud.clients import ProvisioningError, VMInstance, quota_error_scope
 from ocrbench.cloud.context import CloudContext, RepoAssets
 from ocrbench.cloud.jobs import (
     QueuedBatch,
@@ -334,7 +334,9 @@ def _try_phase_candidates(
             if not exc.retryable_fallback:
                 raise
             failed_zones.append(zone)
-            if "QUOTA_EXCEEDED" in str(exc).upper():
+            quota_scope = quota_error_scope(str(exc))
+            if quota_scope is not None:
+                # A quota is per region (or global): no other zone of this region can help.
                 failed_regions.append(region)
                 skip_regions.add(region)
             reason = _short_provisioning_reason(exc)
@@ -344,6 +346,9 @@ def _try_phase_candidates(
                 f"Provisioning {prov}{wait_note} unavailable in {zone} for {machine_name}; "
                 f"failing over.{detail_note}"
             )
+            if quota_scope == "global":
+                # A global quota frees only when another machine ends: stop scanning regions.
+                break
     return None, last_err, attempted
 
 

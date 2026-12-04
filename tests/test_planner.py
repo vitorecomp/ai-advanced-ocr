@@ -96,6 +96,10 @@ def test_plan_skips_finished_and_estimates_remaining(tmp_path: Path) -> None:
     assert plan1.skipped_done == 0
     assert len(plan1.pending) == 2
     assert plan1.estimated_total_cost_usd > 0.0
+    # No speed was measured yet: both estimates assume the pessimistic 4 s/page.
+    by_kind = {item.kind: item for item in plan1.pending}
+    assert by_kind["accuracy"].estimated_seconds == pytest.approx(120.0 + 5 / 0.25)
+    assert by_kind["speed"].estimated_seconds == pytest.approx(120.0 + 30.0 + 840.0 + 3600.0)
 
     # Mark accuracy test done; second plan must keep only the speed test.
     acc_ident = build_accuracy_identity(
