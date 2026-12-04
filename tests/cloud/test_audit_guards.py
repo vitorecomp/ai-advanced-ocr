@@ -15,13 +15,18 @@ from ocrbench.cloud import CloudToolError, run_stage
 from ocrbench.cloud.context import build_context
 from ocrbench.cloud.jobs import lookup_templates, template_ref
 from ocrbench.cloud.payloads import pack_archive
-from ocrbench.errors import ConfigError, ValidationError
+from ocrbench.errors import ConfigError
 from ocrbench.fake import make_synthetic_png, sha256_file
-from ocrbench.identity import build_accuracy_identity, build_probe_identity, compute_test_key
+from ocrbench.identity import (
+    build_accuracy_identity,
+    build_probe_identity,
+    compute_test_key,
+    result_path,
+)
 from ocrbench.images import load_images_lock
 from ocrbench.manifests import canonical_pages_sha256, load_dataset_manifest, load_model_manifest
 from ocrbench.results import load_result, write_result
-from tests.cloud.fakes import FakeCloudClient, setup_fake_repo
+from tests.cloud.fakes import FakeCloudClient, FakePromptIO, setup_fake_repo
 
 
 class _StrictRsyncFakeClient(FakeCloudClient):
@@ -74,10 +79,14 @@ def test_collect_failed_permanent_skips_empty_rsync_while_finished_requires_meta
     model = load_model_manifest(repo / "models" / "fake_ocr" / "model.yaml")
     ds = load_dataset_manifest(repo / "datasets" / "sample" / "dataset.yaml")
     lock = load_images_lock(repo / "images.lock.yaml")
-    key = compute_test_key(
-        build_accuracy_identity(model, ds, image_digest=lock.model_digest(model.id))
-    )
+    ident = build_accuracy_identity(model, ds, image_digest=lock.model_digest(model.id))
+    key = compute_test_key(ident)
+    record = result_path(repo / "results", ident, key)
+    stage_dir = repo / ".bench_work" / "collect" / key
+    test_uri = f"gs://example-work-bucket/tests/{key}"
 
+    # A failed test has no outputs and no logs: nothing is downloaded for the empty prefixes,
+    # the record of each attempt is kept, and the failure is recorded.
     client = _StrictRsyncFakeClient()
     _seed_marker(
         client,
@@ -86,8 +95,17 @@ def test_collect_failed_permanent_skips_empty_rsync_while_finished_requires_meta
         run_id="run_oom",
         status="failed_permanent",
     )
-    assert run_stage("collect", {"repo_root": repo, "client": client}) == 0
+    client.gs_write_bytes(f"{test_uri}/attempts/1.json", b'{"attempt": 1}')
+    prompter = FakePromptIO()
+    assert run_stage("collect", {"repo_root": repo, "client": client, "prompter": prompter}) == 0
+    assert prompter.warnings == []
+    assert load_result(record, expected_key=key)["status"] == "failed_permanent"
+    assert (stage_dir / "attempts" / "1.json").read_bytes() == b'{"attempt": 1}'
+    assert json.loads((stage_dir / "marker.json").read_text())["run_id"] == "run_oom"
+    record.unlink()
 
+    # A finished test without outputs, then one whose outputs lack run_meta.json: neither is
+    # recorded, and neither stops the stage.
     finished_client = _StrictRsyncFakeClient()
     _seed_marker(
         finished_client,
@@ -96,8 +114,23 @@ def test_collect_failed_permanent_skips_empty_rsync_while_finished_requires_meta
         run_id="run_missing_meta",
         status="finished",
     )
-    with pytest.raises(ValidationError, match="missing outputs/run_meta.json"):
-        run_stage("collect", {"repo_root": repo, "client": finished_client})
+    for reason in ("Empty GCS prefix for rsync", "missing outputs/run_meta.json"):
+        if reason.startswith("missing"):
+            finished_client.gs_write_bytes(f"{test_uri}/outputs/pages/page_1.md", b"text\n")
+        prompter = FakePromptIO()
+        options = {"repo_root": repo, "client": finished_client, "prompter": prompter}
+        assert run_stage("collect", options) == 0
+        assert len(prompter.warnings) == 1
+        assert "Could not record the accuracy test of fake_ocr on sample" in prompter.warnings[0]
+        assert reason in prompter.warnings[0]
+        assert str(stage_dir) in prompter.warnings[0]
+        assert any(
+            m.startswith("Collected 0 results")
+            and m.endswith("not recorded=1 (see the warnings above)")
+            for m in prompter.messages
+        )
+        assert not record.exists()
+    assert (stage_dir / "outputs" / "pages" / "page_1.md").read_bytes() == b"text\n"
 
 
 def test_collect_evaluates_probe_checks_against_probe_gt(tmp_path: Path) -> None:

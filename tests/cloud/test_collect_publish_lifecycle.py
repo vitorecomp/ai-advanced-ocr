@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 import yaml
 
-from ocrbench.cloud import run_stage
+from ocrbench.cloud import CloudToolError, run_stage
 from ocrbench.errors import ValidationError
 from ocrbench.fake import run_fake_model
 from ocrbench.identity import (
@@ -123,9 +123,90 @@ def test_collect_rejects_run_meta_mismatch(
         run_id="20261202T060000Z_11112222",
         tamper_meta=tamper,
     )
-    with pytest.raises(ValidationError, match=err_match):
-        run_stage("collect", {"repo_root": repo, "client": client})
+    prompter = FakePromptIO()
+    assert run_stage("collect", {"repo_root": repo, "client": client, "prompter": prompter}) == 0
     assert not result_path(repo / "results", ident, key).exists()
+    assert len(prompter.warnings) == 1
+    assert "Could not record the accuracy test of fake_ocr on sample" in prompter.warnings[0]
+    assert err_match in prompter.warnings[0]
+    assert any(m.endswith("not recorded=1 (see the warnings above)") for m in prompter.messages)
+    # The raw files stay on this computer: the working bucket does not outlive the run.
+    stage_dir = repo / ".bench_work" / "collect" / key
+    assert (stage_dir / "outputs" / "run_meta.json").is_file()
+    assert (stage_dir / "logs" / "container.log").read_bytes() == b"ok\n"
+    assert json.loads((stage_dir / "marker.json").read_text())["test_key"] == key
+
+
+def test_collect_records_the_other_tests_when_one_is_refused(tmp_path: Path) -> None:
+    repo = setup_fake_repo(tmp_path, include_gpu_model=True)
+    bucket = "example-work-bucket"
+
+    class _FlakyDownloadClient(FakeCloudClient):
+        """Fail the first download of each chosen prefix, as a dropped connection would."""
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.fail_once: set[str] = set()
+            self.download_calls: list[str] = []
+
+        def gs_rsync_download(self, gcs_uri: str, local_dir: Path) -> None:
+            self.download_calls.append(gcs_uri)
+            if gcs_uri in self.fail_once:
+                self.fail_once.discard(gcs_uri)
+                raise CloudToolError("Connection reset by peer\nsecond line of the tool output")
+            super().gs_rsync_download(gcs_uri, local_dir)
+
+    client = _FlakyDownloadClient()
+    good_key, good_ident = _upload_test_outputs(
+        client,
+        bucket=bucket,
+        repo=repo,
+        model_id="fake_ocr",
+        ds_dir=repo / "datasets" / "sample",
+        ds_id="sample",
+        run_id="20261202T060000Z_33334444",
+    )
+    bad_key, bad_ident = _upload_test_outputs(
+        client,
+        bucket=bucket,
+        repo=repo,
+        model_id="gpu_ocr",
+        ds_dir=repo / "datasets" / "sample",
+        ds_id="sample",
+        run_id="20261202T060000Z_33334444",
+        tamper_meta={"manifest_sha256": "f" * 64},
+    )
+    good_outputs = f"gs://{bucket}/tests/{good_key}/outputs"
+    client.fail_once.add(good_outputs)
+
+    prompter = FakePromptIO()
+    assert run_stage("collect", {"repo_root": repo, "client": client, "prompter": prompter}) == 0
+
+    good_record = result_path(repo / "results", good_ident, good_key)
+    assert load_result(good_record, expected_key=good_key)["status"] == "finished"
+    assert client.download_calls.count(good_outputs) == 2
+    assert not result_path(repo / "results", bad_ident, bad_key).exists()
+    assert len(prompter.warnings) == 1
+    assert "Could not record the accuracy test of gpu_ocr on sample" in prompter.warnings[0]
+    assert f"({bad_key[:12]})" in prompter.warnings[0]
+    assert "manifest_sha256" in prompter.warnings[0]
+    for key in (good_key, bad_key):
+        stage_dir = repo / ".bench_work" / "collect" / key
+        assert (stage_dir / "outputs" / "run_meta.json").is_file()
+        assert json.loads((stage_dir / "marker.json").read_text())["test_key"] == key
+    assert len(list((repo / "results" / "ledgers").glob("*.json"))) == 1
+    assert prompter.messages[-1] == (
+        "Collected 1 results, skipped 0 existing, ledgers=1, "
+        "not recorded=1 (see the warnings above)"
+    )
+
+    # A second pass leaves the recorded test alone and reports the refused one again.
+    prompter = FakePromptIO()
+    assert run_stage("collect", {"repo_root": repo, "client": client, "prompter": prompter}) == 0
+    assert prompter.messages[-1] == (
+        "Collected 0 results, skipped 1 existing, ledgers=1, "
+        "not recorded=1 (see the warnings above)"
+    )
 
 
 def _write_speed_set_from_sample(repo: Path) -> None:

@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from ocrbench.cloud.clients import CloudToolError
 from ocrbench.cloud.context import (
     CloudContext,
     RepoAssets,
@@ -43,6 +44,7 @@ class CollectSummary:
     skipped_existing: int = 0
     duplicate_warnings: list[str] = field(default_factory=list)
     ledger_files: list[Path] = field(default_factory=list)
+    unrecorded: list[str] = field(default_factory=list)
 
 
 def _discover_bucket_markers(ctx: CloudContext, bucket: str) -> dict[str, str]:
@@ -202,6 +204,102 @@ def _build_candidate_payload(
     )
 
 
+_DOWNLOAD_ATTEMPTS = 2
+
+
+def _first_line(exc: BaseException) -> str:
+    lines = str(exc).strip().splitlines()
+    return (lines[0] if lines else type(exc).__name__)[:240]
+
+
+def _fetch_prefix(ctx: CloudContext, uri: str, dest: Path, *, required: bool) -> None:
+    """Download one bucket prefix into dest, trying twice.
+
+    A required prefix is downloaded without the listing pre-check, because an empty listing
+    cannot be told apart from a listing that failed.
+    """
+    last_exc: CloudToolError | None = None
+    for _ in range(_DOWNLOAD_ATTEMPTS):
+        try:
+            if required or ctx.client.gs_list(uri):
+                ctx.client.gs_rsync_download(uri, dest)
+            return
+        except CloudToolError as exc:
+            last_exc = exc
+    if last_exc is not None:
+        raise last_exc
+
+
+def _harvest_one(
+    ctx: CloudContext,
+    assets: RepoAssets,
+    cand: CandidateTest,
+    *,
+    bucket: str,
+    test_key: str,
+    marker_uri: str,
+    stage_dir: Path,
+    archives_dir: Path,
+    force: bool,
+    summary: CollectSummary,
+    markers_by_run: dict[str, list[dict[str, Any]]],
+) -> None:
+    """Download the raw files of one finished or failed test, then write its result record."""
+    status = "finished" if marker_uri.endswith("/DONE.json") else "failed_permanent"
+    outputs_dir = stage_dir / "outputs"
+    logs_dir = stage_dir / "logs"
+    outputs_dir.mkdir(parents=True, exist_ok=True)
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    test_uri = f"gs://{bucket}/tests/{test_key}"
+    # Raw files first: the working bucket is deleted at teardown, only the local copy stays.
+    _fetch_prefix(ctx, f"{test_uri}/outputs", outputs_dir, required=status == "finished")
+    _fetch_prefix(ctx, f"{test_uri}/logs", logs_dir, required=False)
+    if status != "finished":
+        _fetch_prefix(ctx, f"{test_uri}/attempts", stage_dir / "attempts", required=False)
+    raw_marker = ctx.client.gs_read_bytes(marker_uri)
+    (stage_dir / "marker.json").write_bytes(raw_marker)
+    marker = json.loads(raw_marker.decode("utf-8"))
+    markers_by_run.setdefault(_sanitize_run_id(marker.get("run_id")), []).append(marker)
+
+    dest = result_path(assets.results_dir, cand.identity, test_key, is_private=cand.is_private)
+    run_meta: dict[str, Any] | None = None
+    meta_path = outputs_dir / "run_meta.json"
+    if meta_path.is_file():
+        run_meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    if status == "finished":
+        if run_meta is None:
+            raise ValidationError(f"Finished test {test_key} missing outputs/run_meta.json")
+        verify_run_meta_matches_identity(run_meta, cand.identity)
+
+    skip_write = dest.is_file() and not force
+    payload = _build_candidate_payload(
+        cand,
+        assets,
+        marker,
+        run_meta,
+        outputs_dir,
+        archives_dir,
+        status=status,
+        pack_archives=not skip_write,
+    )
+
+    if skip_write:
+        existing = load_result(dest, expected_key=test_key)
+        cmp_payload = dict(payload)
+        scoring_path = outputs_dir / "scoring.json"
+        if cand.kind == "accuracy" and scoring_path.is_file():
+            cmp_payload["scoring"] = json.loads(scoring_path.read_text(encoding="utf-8"))
+        dup_warn = check_duplicate_result(existing, cmp_payload)
+        if dup_warn:
+            summary.duplicate_warnings.append(f"{test_key[:12]}: {dup_warn}")
+            ctx.prompter.warn(f"{test_key[:12]}: {dup_warn}")
+        summary.skipped_existing += 1
+        return
+
+    write_result(dest, payload)
+    summary.written_files.append(dest)
+
+
 def harvest_bucket_results(
     ctx: CloudContext,
     assets: RepoAssets,
@@ -210,7 +308,11 @@ def harvest_bucket_results(
     region: str,
     force: bool = False,
 ) -> CollectSummary:
-    """Harvest DONE.json and FAILED_PERMANENT.json across all runs into results/."""
+    """Harvest DONE.json and FAILED_PERMANENT.json across all runs into results/.
+
+    A test whose files cannot be downloaded or whose result is refused is reported and
+    skipped; it never stops the harvest of the other tests.
+    """
     summary = CollectSummary()
     markers = _discover_bucket_markers(ctx, bucket)
     if not markers:
@@ -226,61 +328,34 @@ def harvest_bucket_results(
         if cand is None:
             ctx.prompter.warn(f"Skipping unknown test_key {test_key} in bucket.")
             continue
-        marker = json.loads(ctx.client.gs_read_bytes(marker_uri).decode("utf-8"))
-        status = "finished" if marker_uri.endswith("/DONE.json") else "failed_permanent"
-        markers_by_run.setdefault(_sanitize_run_id(marker.get("run_id")), []).append(marker)
-
-        dest = result_path(assets.results_dir, cand.identity, test_key, is_private=cand.is_private)
         stage_dir = collect_work / test_key
-        outputs_dir = stage_dir / "outputs"
-        logs_dir = stage_dir / "logs"
-        outputs_dir.mkdir(parents=True, exist_ok=True)
-        logs_dir.mkdir(parents=True, exist_ok=True)
-        outputs_uri = f"gs://{bucket}/tests/{test_key}/outputs"
-        logs_uri = f"gs://{bucket}/tests/{test_key}/logs"
-        if ctx.client.gs_list(outputs_uri):
-            ctx.client.gs_rsync_download(outputs_uri, outputs_dir)
-        if ctx.client.gs_list(logs_uri):
-            ctx.client.gs_rsync_download(logs_uri, logs_dir)
+        try:
+            _harvest_one(
+                ctx,
+                assets,
+                cand,
+                bucket=bucket,
+                test_key=test_key,
+                marker_uri=marker_uri,
+                stage_dir=stage_dir,
+                archives_dir=archives_dir,
+                force=force,
+                summary=summary,
+                markers_by_run=markers_by_run,
+            )
+        except Exception as exc:
+            summary.unrecorded.append(test_key)
+            target = cand.dataset.id if cand.dataset is not None else cand.shape.id
+            ctx.prompter.warn(
+                f"Could not record the {cand.kind} test of {cand.model.id} on {target} "
+                f"({test_key[:12]}): {_first_line(exc)} "
+                f"Its downloaded files, if any, are kept in {stage_dir}."
+            )
 
-        run_meta: dict[str, Any] | None = None
-        meta_path = outputs_dir / "run_meta.json"
-        if meta_path.is_file():
-            run_meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        if status == "finished":
-            if run_meta is None:
-                raise ValidationError(f"Finished test {test_key} missing outputs/run_meta.json")
-            verify_run_meta_matches_identity(run_meta, cand.identity)
-
-        skip_write = dest.is_file() and not force
-        payload = _build_candidate_payload(
-            cand,
-            assets,
-            marker,
-            run_meta,
-            outputs_dir,
-            archives_dir,
-            status=status,
-            pack_archives=not skip_write,
-        )
-
-        if skip_write:
-            existing = load_result(dest, expected_key=test_key)
-            cmp_payload = dict(payload)
-            scoring_path = outputs_dir / "scoring.json"
-            if cand.kind == "accuracy" and scoring_path.is_file():
-                cmp_payload["scoring"] = json.loads(scoring_path.read_text(encoding="utf-8"))
-            dup_warn = check_duplicate_result(existing, cmp_payload)
-            if dup_warn:
-                summary.duplicate_warnings.append(f"{test_key[:12]}: {dup_warn}")
-                ctx.prompter.warn(f"{test_key[:12]}: {dup_warn}")
-            summary.skipped_existing += 1
-            continue
-
-        write_result(dest, payload)
-        summary.written_files.append(dest)
-
-    summary.ledger_files.extend(_write_run_ledgers(ctx, assets, bucket, region, markers_by_run))
+    try:
+        summary.ledger_files.extend(_write_run_ledgers(ctx, assets, bucket, region, markers_by_run))
+    except Exception as exc:
+        ctx.prompter.warn(f"Could not write the run ledger: {_first_line(exc)}")
     return summary
 
 
@@ -295,9 +370,12 @@ def stage_collect(ctx: CloudContext) -> int:
         region=pricing_region(cfg.region, assets),
         force=bool(ctx.options.get("force", False)),
     )
-    ctx.prompter.info(
+    message = (
         f"Collected {len(summary.written_files)} results, "
         f"skipped {summary.skipped_existing} existing, "
         f"ledgers={len(summary.ledger_files)}"
     )
+    if summary.unrecorded:
+        message += f", not recorded={len(summary.unrecorded)} (see the warnings above)"
+    ctx.prompter.info(message)
     return 0
