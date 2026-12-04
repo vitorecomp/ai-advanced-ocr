@@ -766,3 +766,35 @@ devices:
     assert "additionalGids" not in dev_edits
     assert dev_edits["deviceNodes"] == [{"path": "/dev/nvidia0"}]
     assert dev_edits["hooks"][0]["hookName"] == "createContainer"
+
+
+@pytest.mark.parametrize(
+    ("free_gb", "expect_prune"), [(31, True), (59, True), (60, False), (88, False)]
+)
+def test_runner_sh_frees_image_cache_only_when_disk_is_low(
+    tmp_path: Path, free_gb: int, expect_prune: bool
+) -> None:
+    runner_script = REPO_ROOT / "infra" / "startup" / "runner.sh"
+    script_text = runner_script.read_text(encoding="utf-8")
+    func_start = script_text.index("free_image_cache_if_low() {")
+    func_end = script_text.index("\nrun_single_test()", func_start)
+    # The check runs before every test, after the previous test's weights were removed.
+    assert "\n  free_image_cache_if_low 60\n" in script_text[func_end:]
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    calls = tmp_path / "podman_calls.log"
+    _make_executable(bin_dir / "df", f"#!/usr/bin/env bash\nprintf 'Avail\\n %sG\\n' {free_gb}\n")
+    _make_executable(
+        bin_dir / "podman", f'#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "{calls}"\n'
+    )
+    env = dict(os.environ)
+    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+    harness = f"set -euo pipefail\n{script_text[func_start:func_end]}\nfree_image_cache_if_low 60\n"
+    res = subprocess.run(
+        ["bash", "-c", harness], env=env, capture_output=True, text=True, check=False
+    )
+    assert res.returncode == 0, res.stderr
+    pruned = calls.is_file() and "rmi --all --force" in calls.read_text(encoding="utf-8")
+    assert pruned is expect_prune
+    assert ("removing cached container images" in res.stdout) is expect_prune

@@ -374,6 +374,17 @@ fail_pre_container() {
   record_failed_attempt "$output_uri" "$test_key" "$attempt" "$rc" "$pull_s" "$dl_s" "$w_src" 0 "$timeout_s" "$err_file" || true
 }
 
+# Each model brings its own multi-GB image and weights: when a machine runs tests of several
+# models, drop the cached images before the boot disk fills up (the next pull fetches again).
+free_image_cache_if_low() {
+  local min_free_gb="${1:-60}" avail_gb
+  avail_gb="$(df --output=avail -BG / 2>/dev/null | tail -n 1 | tr -dc '0-9')"
+  if [[ -n "$avail_gb" && "$avail_gb" -lt "$min_free_gb" ]]; then
+    echo "[runner] ${avail_gb} GB free on disk: removing cached container images before the next test."
+    podman rmi --all --force >/dev/null 2>&1 || true
+  fi
+}
+
 run_single_test() {
   local test_json="$1" secret_id="$2"
   local test_key kind image_ref input_uri output_uri timeout_s cname
@@ -402,6 +413,7 @@ run_single_test() {
   echo "[runner] Starting test ${test_key} (kind=${kind}, image=${image_ref})"
   rm -rf "${WORK_ROOT}/input" "${WORK_ROOT}/weights" "${WORK_ROOT}/output" "${WORK_ROOT}/logs"
   mkdir -p "${WORK_ROOT}/input" "${WORK_ROOT}/weights" "${WORK_ROOT}/output" "${WORK_ROOT}/logs"
+  free_image_cache_if_low 60
 
   local t0 t1 dl_s=0 pull_s=0 wall_s=0 w_src="unknown" rc=0
   local pre_log="${WORK_ROOT}/logs/pre_container.log" pull_log="${WORK_ROOT}/logs/pull.log"
