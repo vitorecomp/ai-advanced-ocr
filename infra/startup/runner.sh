@@ -421,7 +421,7 @@ run_single_test() {
   t0="$(date +%s)"
   timeout --signal=TERM --kill-after=30 "$timeout_s" \
     podman run --rm --name "$cname" --network=none \
-    --env HOME=/tmp --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 \
+    --env HOME=/tmp --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 --env VLLM_HOST_IP=127.0.0.1 \
     --volume "${WORK_ROOT}/input:/work/input:ro" --volume "${WORK_ROOT}/weights:/work/weights:ro" --volume "${WORK_ROOT}/output:/work/output:rw" \
     "${gpu_args[@]+"${gpu_args[@]}"}" --entrypoint "" "$image_ref" \
     ocrbench-runner --mode "$kind" --input-dir /work/input --output-dir /work/output \

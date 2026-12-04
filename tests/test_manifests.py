@@ -145,3 +145,20 @@ shapes:
     )
     with pytest.raises(ManifestError, match="non-empty list"):
         load_shapes_config(bad_empty)
+
+
+def test_gpu_model_containerfiles_have_triton_c_compiler() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    models = load_all_models(repo_root / "models", include_disabled=False)
+    for model_id, model in sorted(models.items()):
+        if model.gpu_mem_min_gb <= 0:
+            continue
+        cf = repo_root / "models" / model_id / "Containerfile"
+        assert cf.is_file(), f"Missing Containerfile for GPU model {model_id}"
+        text = cf.read_text(encoding="utf-8")
+        if "FROM vllm/vllm-openai:" in text:
+            continue
+        assert "build-essential" in text and "python3-dev" in text, (
+            f"GPU Containerfile {cf} must install build-essential and python3-dev "
+            "for Triton/Inductor runtime JIT compilation"
+        )

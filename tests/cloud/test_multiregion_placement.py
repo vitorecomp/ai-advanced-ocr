@@ -580,3 +580,15 @@ def test_flex_start_probes_top_3_zones_then_spot_then_remaining_flex_zones(tmp_p
         ("us-east1-b", "flex_start", 90),
         ("us-east1-c", "flex_start", 90),
     ]
+
+    gcloud_err = ProvisioningError(
+        "Failed to create VM vm1 (flex_start): WARNING: You have selected a disk size...\n"
+        "Disk size: '100 GB' is larger than image size: '10 GB'.\n"
+        "ERROR: (gcloud.compute.instances.create) Could not fetch resource:\n"
+        " - The zone 'us-central1-b' does not have enough resources available.",
+        retryable_fallback=True,
+    )
+    assert (
+        placement_mod._short_provisioning_reason(gcloud_err)
+        == "The zone 'us-central1-b' does not have enough resources available."
+    )

@@ -188,8 +188,15 @@ def build_provision_phases(
 def _short_provisioning_reason(exc: Exception) -> str:
     """Return a compact single-line reason from a ProvisioningError for logs."""
     lines = [line.strip().lstrip("- ") for line in str(exc).splitlines() if line.strip()]
+    skip_prefixes = (
+        "Failed to create VM",
+        "ERROR: (gcloud",
+        "WARNING:",
+        "Disk size:",
+        "You might need to resize",
+    )
     for line in lines:
-        if not line.startswith(("Failed to create VM", "ERROR: (gcloud")):
+        if not line.startswith(skip_prefixes):
             return line[:160]
     return lines[0][:160] if lines else ""
 
