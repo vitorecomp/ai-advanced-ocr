@@ -30,7 +30,7 @@ doc_types:
   - old_scans_math
   - table_tests
 hashes:
-  manifest_sha256: 7773cdd41ee88ea7a42d81aef0fb5d8a8de0ceb2d425199dd40dfcc610c27205
+  manifest_sha256: 51a31e8b3a7adab42e4ebcd85602e3cfcff9f10486fd08b3848579bbb0e80f80
   checksums_file: checksums.sha256
 scorer: olmocr_bench
 metrics:

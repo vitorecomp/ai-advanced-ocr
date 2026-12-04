@@ -25,7 +25,7 @@ doc_types:
   - arxiv
   - github
 hashes:
-  manifest_sha256: 97db64d582c80ca759d9fa0d3be5c9a1e067c00fa8dc4b8b033b00f43cc53b51
+  manifest_sha256: d1b1d26cccef422e2acc3e80adf782be2ddc38009e60d45a935b35bb6639ce86
   checksums_file: checksums.sha256
 scorer: readoc
 metrics:
