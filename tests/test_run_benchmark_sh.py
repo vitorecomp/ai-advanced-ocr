@@ -67,10 +67,12 @@ state_bucket: demo-proj-123-ocrbench-tfstate
 private_datasets: {{}}
 YAML
 fi
-if [[ -n "{fail_stage}" && "$stage" == "{fail_stage}" ]]; then
-  echo "simulated failure in $stage" >&2
-  exit 7
-fi
+case ",{fail_stage}," in
+  *,"$stage",*)
+    echo "simulated failure in $stage" >&2
+    exit 7
+    ;;
+esac
 exit 0
 """,
     )
@@ -343,6 +345,33 @@ def test_run_benchmark_auto_collects_and_destroys_on_bench_error(tmp_path: Path)
     assert " launch " in calls
     assert " collect " in calls
     assert " down --destroy-infra " in calls
+
+
+def test_run_benchmark_skips_destroy_when_best_effort_collect_fails(tmp_path: Path) -> None:
+    env, calls_file, cfg_file = _make_fake_env(
+        tmp_path, plan_rc=2, outputs_json="{}", fail_stage="launch,collect"
+    )
+    res = subprocess.run(
+        [
+            str(SCRIPT),
+            "--config",
+            str(cfg_file),
+            "--project",
+            "demo-proj-123",
+            "--yes",
+            "--no-log",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 7
+    calls = calls_file.read_text(encoding="utf-8")
+    assert " launch " in calls
+    assert " collect " in calls
+    assert " down --destroy-infra " not in calls
+    assert "skipping automatic --destroy" in res.stderr
 
 
 def test_run_benchmark_destroys_half_applied_infra(tmp_path: Path) -> None:
@@ -631,6 +660,46 @@ def test_run_benchmark_loads_dotenv_with_cli_and_shell_precedence(tmp_path: Path
     assert dry.returncode == 0, dry.stderr
     assert "--project proj-from-cli --region europe-west4" in dry.stdout
     assert "hf_dotenv_secret_token" not in dry.stdout
+
+
+def test_run_benchmark_starts_stages_without_unreachable_path_directories(
+    tmp_path: Path,
+) -> None:
+    env, calls_file, cfg_file = _make_fake_env(tmp_path, plan_rc=2, outputs_json="{}")
+    seen_paths = tmp_path / "seen_paths.log"
+    fake_bench = Path(env["BENCH_BIN"])
+    fake_bench.write_text(
+        fake_bench.read_text(encoding="utf-8").replace(
+            "printf 'BENCH %s\\n' \"$*\" >>",
+            f'printf \'%s\\n\' "$PATH" >> "{seen_paths}"\nprintf \'BENCH %s\\n\' "$*" >>',
+        ),
+        encoding="utf-8",
+    )
+    # A directory that is gone and a plain file stand in for a mount that stopped answering.
+    gone_dir = tmp_path / "gone-mount" / "bin"
+    plain_file = tmp_path / "not-a-directory"
+    plain_file.write_text("", encoding="utf-8")
+    usable = env["PATH"]
+    env["PATH"] = f"{gone_dir}:{usable}:{plain_file}"
+
+    res = subprocess.run(
+        [str(SCRIPT), "--config", str(cfg_file), "--infra", "--destroy", "--yes", "--no-log"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 0, res.stderr
+    calls = calls_file.read_text(encoding="utf-8")
+    assert " init " in calls and " infra " in calls and " down --destroy-infra " in calls
+    seen = seen_paths.read_text(encoding="utf-8").splitlines()
+    assert len(seen) >= 3
+    expected = ":".join(d for d in usable.split(":") if d == "" or Path(d).is_dir())
+    assert str(tmp_path / "bin") in expected.split(":")
+    for stage_path in seen:
+        assert stage_path == expected
+        assert str(gone_dir) not in stage_path.split(":")
+        assert str(plain_file) not in stage_path.split(":")
 
 
 def test_verify_cleanup_script_passes_fails_and_integrates_with_run_benchmark(

@@ -22,7 +22,7 @@ name_prefix = "ocrbench"
 enabled_shapes = ["cpu16", "l4", "rtxpro6000"]
 
 # Hard Compute Engine runtime limit (seconds) before automatic DELETE.
-max_run_seconds = 14400
+max_run_seconds = 28800
 
 # Optional Cloud Billing budget alert (leave empty if you lack billing permissions).
 billing_account_id = ""

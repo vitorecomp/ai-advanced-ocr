@@ -226,7 +226,20 @@ class SubprocessCloudClient(LocalToolsMixin):
     def gs_list(self, prefix_uri: str) -> list[str]:
         res = self._runner.run(["gcloud", "storage", "ls", f"{prefix_uri.rstrip('/')}/**"])
         if res.returncode != 0:
-            return []
+            detail = (res.stderr or res.stdout or "").strip()
+            low = detail.lower()
+            if any(
+                marker in low
+                for marker in (
+                    "matched no objects",
+                    "no urls matched",
+                    "not found",
+                    "notfound",
+                    "404",
+                )
+            ):
+                return []
+            raise CloudToolError(f"gcloud storage ls failed for {prefix_uri}: {detail}")
         return [
             line.strip()
             for line in res.stdout.splitlines()

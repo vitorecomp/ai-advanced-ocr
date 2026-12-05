@@ -23,10 +23,48 @@ from ocrbench.shapes import ShapeSpec
 
 DEFAULT_MAX_PROVISION_ROUNDS = 0  # 0 = loop until a machine is found across all available regions
 DEFAULT_PROVISION_RETRY_BACKOFF_SECONDS = 30.0
+DEFAULT_PLACEMENT_MEMORY_TTL_SECONDS = 1800.0
 # GCP zonal FLEX_START rejects 0s; 90s is the minimum valid request-valid-for-duration.
 DEFAULT_FLEX_START_PROBE_SECONDS = 90
 # Cap initial 90s Flex-start probes before fast Spot failover; remaining zones run if Spot fails.
 DEFAULT_FLEX_START_PROBE_ZONES = 3
+
+
+class PlacementMemory:
+    """Short-lived memory of recently unavailable zones/regions shared across VMs in one run."""
+
+    def __init__(self, ttl_seconds: float = DEFAULT_PLACEMENT_MEMORY_TTL_SECONDS) -> None:
+        self._ttl = max(0.0, float(ttl_seconds))
+        self._zones: dict[tuple[str, str], float] = {}
+        self._regions: dict[tuple[str, str], float] = {}
+
+    def _prune(self, now: float) -> None:
+        if self._ttl <= 0.0:
+            self._zones.clear()
+            self._regions.clear()
+            return
+        self._zones = {k: exp for k, exp in self._zones.items() if exp > now}
+        self._regions = {k: exp for k, exp in self._regions.items() if exp > now}
+
+    def mark_zone_unavailable(self, shape_id: str, zone: str) -> None:
+        if self._ttl > 0.0 and zone:
+            self._zones[(shape_id, zone)] = time.monotonic() + self._ttl
+
+    def mark_region_unavailable(self, shape_id: str, region: str) -> None:
+        if self._ttl > 0.0 and region:
+            self._regions[(shape_id, region)] = time.monotonic() + self._ttl
+
+    def mark_zone_available(self, shape_id: str, zone: str, region: str = "") -> None:
+        self._zones.pop((shape_id, zone), None)
+        if region:
+            self._regions.pop((shape_id, region), None)
+
+    def deprioritized(self, shape_id: str) -> tuple[list[str], list[str]]:
+        now = time.monotonic()
+        self._prune(now)
+        zones = [z for (sid, z) in self._zones if sid == shape_id]
+        regions = [r for (sid, r) in self._regions if sid == shape_id]
+        return zones, regions
 
 
 @dataclass(frozen=True)
@@ -251,6 +289,7 @@ def _try_phase_candidates(
     max_candidates: int | None = None,
     skip_zones: set[str] | None = None,
     tried_zones_out: set[str] | None = None,
+    placement_memory: PlacementMemory | None = None,
 ) -> tuple[ProvisionOutcome | None, Exception | None, bool]:
     shape = batch.shape
     candidates = ordered_zone_candidates(
@@ -314,6 +353,8 @@ def _try_phase_candidates(
                 metadata_from_file=metadata_from_file,
             )
             ctx.client.ensure_region_nat(project_id, region)
+            if placement_memory is not None:
+                placement_memory.mark_zone_available(shape.id, zone, region)
             outcome = ProvisionOutcome(
                 vm=vm,
                 region=region,
@@ -335,10 +376,14 @@ def _try_phase_candidates(
                 raise
             failed_zones.append(zone)
             quota_scope = quota_error_scope(str(exc))
+            if placement_memory is not None and quota_scope != "global":
+                placement_memory.mark_zone_unavailable(shape.id, zone)
             if quota_scope is not None:
                 # A quota is per region (or global): no other zone of this region can help.
                 failed_regions.append(region)
                 skip_regions.add(region)
+                if placement_memory is not None and quota_scope == "regional":
+                    placement_memory.mark_region_unavailable(shape.id, region)
             reason = _short_provisioning_reason(exc)
             wait_note = f" (wait={wait_s}s)" if wait_s is not None else ""
             detail_note = f" [{reason}]" if reason else ""
@@ -368,12 +413,21 @@ def provision_batch_vm(
     hf_secret: str,
     max_rounds: int = DEFAULT_MAX_PROVISION_ROUNDS,
     backoff_seconds: float = DEFAULT_PROVISION_RETRY_BACKOFF_SECONDS,
+    placement_memory: PlacementMemory | None = None,
 ) -> ProvisionOutcome:
     """Provision a batch VM across all available regions/zones (looping until found if 0)."""
     shape = batch.shape
     test_entries = [build_job_test_entry(item, assets, bucket) for item in batch.tests]
     failed_zones = list(batch.deprioritized_zones)
     failed_regions = list(batch.deprioritized_regions)
+    if placement_memory is not None:
+        mem_zones, mem_regions = placement_memory.deprioritized(shape.id)
+        for z in mem_zones:
+            if z not in failed_zones:
+                failed_zones.append(z)
+        for r in mem_regions:
+            if r not in failed_regions:
+                failed_regions.append(r)
     last_err: Exception | None = None
     rounds = max(0, max_rounds)
 
@@ -422,6 +476,7 @@ def provision_batch_vm(
                 max_candidates=max_candidates,
                 skip_zones=skip_zones,
                 tried_zones_out=tried_out,
+                placement_memory=placement_memory,
             )
             if tried:
                 attempted_any = True

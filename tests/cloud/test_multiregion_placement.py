@@ -664,3 +664,83 @@ def test_regional_quota_skips_the_region_and_global_quota_stops_the_scan(tmp_pat
     # Global quota: no other region can help Flex-start, so the scan stops and Spot goes next.
     calls, _ = _launch("global", ("us-central1-b", "flex_start"), worldwide)
     assert calls == [("us-central1-b", "flex_start"), ("us-east1-b", "spot")]
+
+
+def test_placement_memory_skips_recently_exhausted_zone_on_next_vm(tmp_path: Path) -> None:
+    from ocrbench.cloud.placement import PlacementMemory, ordered_zone_candidates
+    from ocrbench.shapes import load_shapes_config
+
+    shapes = load_shapes_config(Path(__file__).resolve().parents[2] / "infra" / "shapes.yaml")
+    l4 = shapes.shapes["l4"]
+    templates = {
+        "us-central1__l4_flex": {"self_link": "tpl-uc1", "region": "us-central1"},
+        "us-east1__l4_flex": {"self_link": "tpl-ue1", "region": "us-east1"},
+    }
+    mem = PlacementMemory(ttl_seconds=600.0)
+    mem.mark_zone_unavailable("l4", "us-central1-b")
+    fz, fr = mem.deprioritized("l4")
+    cands = ordered_zone_candidates(
+        l4,
+        regions=("us-central1", "us-east1"),
+        preferred_zone="us-central1-b",
+        templates=templates,
+        provisioning="flex_start",
+        deprioritized_zones=fz,
+        deprioritized_regions=fr,
+    )
+    assert cands[0][1] == "us-central1-a"
+    assert cands[-1][1] == "us-central1-b"
+
+    # Once a zone succeeds again, it is cleared from cooldown.
+    mem.mark_zone_available("l4", "us-central1-b", "us-central1")
+    fz2, fr2 = mem.deprioritized("l4")
+    assert fz2 == [] and fr2 == []
+
+
+def test_subprocess_gs_list_distinguishes_empty_prefix_from_auth_error() -> None:
+    from ocrbench.cloud.clients import CloudToolError, CommandResult
+    from ocrbench.cloud.subprocess_client import SubprocessCloudClient
+
+    class _StubRunner:
+        def __init__(self, result: CommandResult) -> None:
+            self._result = result
+
+        def which(self, name: str) -> str | None:
+            return f"/usr/bin/{name}"
+
+        def run(
+            self,
+            cmd: list[str],
+            *,
+            cwd: Path | None = None,
+            stdin_text: str | None = None,
+            env: dict[str, str] | None = None,
+        ) -> CommandResult:
+            del cmd, cwd, stdin_text, env
+            return self._result
+
+    empty_client = SubprocessCloudClient(
+        runner=_StubRunner(
+            CommandResult(
+                returncode=1,
+                stdout="",
+                stderr="ERROR: (gcloud.storage.ls) One or more URLs matched no objects.",
+            )
+        )
+    )
+    assert empty_client.gs_list("gs://demo-bucket/tests") == []
+
+    auth_client = SubprocessCloudClient(
+        runner=_StubRunner(
+            CommandResult(
+                returncode=1,
+                stdout="",
+                stderr=(
+                    "ERROR: Reauthentication failed. "
+                    "cannot prompt during non-interactive execution."
+                ),
+            )
+        )
+    )
+    with pytest.raises(CloudToolError, match="Reauthentication failed"):
+        auth_client.gs_list("gs://demo-bucket/tests")

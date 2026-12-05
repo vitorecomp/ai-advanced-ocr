@@ -15,7 +15,7 @@ shapes:
     provisioning_order:
       - spot
     flex_start_wait_seconds: 0
-    max_run_seconds: 14400
+    max_run_seconds: 28800
     zones_by_region:
       us-central1:
         - us-central1-a
@@ -63,7 +63,7 @@ shapes:
       - flex_start
       - spot
     flex_start_wait_seconds: 600
-    max_run_seconds: 14400
+    max_run_seconds: 28800
     zones_by_region:
       us-central1:
         - us-central1-a
@@ -104,7 +104,7 @@ shapes:
       - flex_start
       - spot
     flex_start_wait_seconds: 600
-    max_run_seconds: 14400
+    max_run_seconds: 28800
     zones_by_region:
       us-central1:
         - us-central1-b
@@ -148,7 +148,7 @@ shapes:
       - flex_start
       - spot
     flex_start_wait_seconds: 600
-    max_run_seconds: 14400
+    max_run_seconds: 28800
     zones_by_region:
       us-central1:
         - us-central1-a

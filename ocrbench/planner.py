@@ -302,7 +302,7 @@ def build_plan(
     selected_models = [
         m
         for _, m in sorted(models.items())
-        if (wave is None or m.wave == wave) and (not model_filter or m.id in model_filter)
+        if (wave is None or m.wave <= wave) and (not model_filter or m.id in model_filter)
     ]
     acc_datasets = _iter_filtered_datasets(
         datasets, is_probe=False, wave=wave, dataset_filter=dataset_filter

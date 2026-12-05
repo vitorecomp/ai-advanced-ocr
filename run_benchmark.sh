@@ -166,9 +166,22 @@ load_dotenv_file() {
   done < "$_dotenv_file"
 }
 
+# PATH without the directories that cannot be read at this moment. A directory on a network
+# mount can stop answering during a long run; `env` then gives up before it reaches bash, and
+# no stage started after that moment (collect, score, report, teardown) would start.
+reachable_path() {
+  local entry kept="" sep=""
+  local -a entries=()
+  IFS=':' read -r -a entries <<< "$PATH"
+  for entry in "${entries[@]+"${entries[@]}"}"; do
+    if [[ -z "$entry" || -d "$entry" ]]; then kept+="${sep}${entry}"; sep=":"; fi
+  done
+  printf '%s' "${kept:-$PATH}"
+}
+
 run_cmd() {
   if [[ "$DRY_RUN" == true ]]; then printf '[dry-run] '; printf '%q ' "$@"; printf '\n'; return 0; fi
-  "$@"
+  PATH="$(reachable_path)" "$@"
 }
 
 # Flags accepted by each ./bench stage (project/region/zone/yes everywhere; scope flags where supported).
@@ -216,7 +229,7 @@ ensure_local_config() {
   fi
   if [[ ! -f "$CONFIG_FILE" || -n "$PROJECT" || -n "$REGION" || -n "$REGIONS" || -n "$ZONE" ]]; then
     echo "==> [infra] Initializing/updating local config (${CONFIG_FILE})"
-    "$BENCH_BIN" --config "$CONFIG_FILE" init "${flags[@]+"${flags[@]}"}"
+    PATH="$(reachable_path)" "$BENCH_BIN" --config "$CONFIG_FILE" init "${flags[@]+"${flags[@]}"}"
   fi
 }
 
@@ -542,7 +555,13 @@ on_exit() {
         echo "[warn] Benchmark exited with code ${rc}; running best-effort collect before destroy..." >&2
         local flags=()
         bench_stage_flags flags collect
-        "$BENCH_BIN" --config "$CONFIG_FILE" collect "${flags[@]+"${flags[@]}"}" || true
+        if ! PATH="$(reachable_path)" "$BENCH_BIN" --config "$CONFIG_FILE" collect \
+          "${flags[@]+"${flags[@]}"}"; then
+          echo "[warn] Best-effort collect failed; skipping automatic --destroy so the working bucket is not deleted before results are collected." >&2
+          echo "[warn] Re-authenticate if needed, then run: ./bench collect --yes && ./run_benchmark.sh --destroy --yes" >&2
+          if [[ "$LOGGING_ACTIVE" == true ]]; then sleep 0.1; sync; fi
+          exit "$rc"
+        fi
       fi
       echo "[warn] Running automatic teardown (--destroy) before exiting..." >&2
       phase_destroy || echo "[warn] Automatic teardown encountered an error." >&2

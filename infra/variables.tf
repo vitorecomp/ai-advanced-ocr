@@ -90,7 +90,7 @@ variable "boot_disk_size_gb" {
 variable "max_run_seconds" {
   description = "Hard Compute Engine max_run_duration in seconds enforced on every machine template before automatic DELETE."
   type        = number
-  default     = 14400
+  default     = 28800
 
   validation {
     condition     = var.max_run_seconds >= 600 && var.max_run_seconds <= 604800

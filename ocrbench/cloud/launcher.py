@@ -27,6 +27,7 @@ from ocrbench.cloud.jobs import (
 from ocrbench.cloud.placement import (
     DEFAULT_MAX_PROVISION_ROUNDS,
     DEFAULT_PROVISION_RETRY_BACKOFF_SECONDS,
+    PlacementMemory,
     configured_regions,
     parse_regions_option,
     pricing_region,
@@ -96,6 +97,7 @@ def _launch_batch_vm(
     max_provision_rounds: int,
     backoff_seconds: float,
     summary: LaunchSummary,
+    placement_memory: PlacementMemory | None = None,
 ) -> _ActiveVM:
     shape = batch.shape
     short_run = run_id.split("_")[-1]
@@ -121,6 +123,7 @@ def _launch_batch_vm(
         hf_secret=hf_secret,
         max_rounds=max_provision_rounds,
         backoff_seconds=backoff_seconds,
+        placement_memory=placement_memory,
     )
     summary.vms_launched += 1
     if outcome.used_spot_fallback:
@@ -283,6 +286,7 @@ def _run_vm_loop(
         )
     active: dict[str, _ActiveVM] = {}
     preempt_counts: dict[str, int] = {}
+    placement_memory = PlacementMemory()
     vm_counter = 0
     poll_failures = 0
 
@@ -303,6 +307,7 @@ def _run_vm_loop(
                 max_provision_rounds=max_provision_rounds,
                 backoff_seconds=backoff_seconds,
                 summary=summary,
+                placement_memory=placement_memory,
             )
             active[avm.vm.name] = avm
 
