@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "test_key": "306d619a135594c6bed200fcca596ca539817c2a24e0deb065bf9a9139ea3cb8",
+  "identity": {
+    "kind": "speed",
+    "model": "dots.mocr",
+    "weights_revisions": [
+      {
+        "id": "dots_mocr",
+        "source": "huggingface",
+        "repo": "rednote-hilab/dots.mocr",
+        "revision": "7c53434cd403d2e7f5f1d745eb2a2467a6473423"
+      }
+    ],
+    "image_digest": "sha256:71ccdf08ba88c02e7499d7319546f78f312f632d0b9019cf670d172ac42a1151",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "max_pages_in_flight": 32,
+      "max_tokens": 24000,
+      "temperature": 0.0,
+      "prompt": "Please output the layout information from the PDF image, including each layout element's bbox, its category, and the corresponding text content within the bbox. 1. Bbox format: [x1, y1, x2, y2] 2. Layout Categories: ['Caption', 'Footnote', 'Formula', 'List-item', 'Page-footer', 'Page-header', 'Picture', 'Section-header', 'Table', 'Text', 'Title']. 3. Format Formula as LaTeX, Table as HTML, others as Markdown; omit text for Picture. 4. All layout elements must be sorted according to human reading order. 5. Final Output: The entire output must be a single JSON object.",
+      "image_settings": {
+        "drop_headers_footers": true
+      },
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1",
+        "--gpu-memory-utilization",
+        "0.9",
+        "--chat-template-content-format",
+        "string",
+        "--trust-remote-code"
+      ]
+    },
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "gpu_type": "nvidia-l4",
+    "gpu_count": 1,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "dots.mocr",
+  "model_version": "1.0",
+  "weights_revisions": [
+    {
+      "id": "dots_mocr",
+      "source": "huggingface",
+      "repo": "rednote-hilab/dots.mocr",
+      "revision": "7c53434cd403d2e7f5f1d745eb2a2467a6473423"
+    }
+  ],
+  "image_digest": "sha256:71ccdf08ba88c02e7499d7319546f78f312f632d0b9019cf670d172ac42a1151",
+  "harness_version": "1",
+  "created_at": "2026-12-04T17:16:29Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 1223.072,
+    "wall_seconds": 5103.0,
+    "peak_gpu_mem_mb": 22124.0,
+    "cpu_util_pct": 16.39,
+    "gpu_util_pct": 97.25
+  },
+  "shape": "l4",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 32,
+  "startup": {
+    "image_pull_seconds": 1013.0,
+    "weight_download_seconds": 71.0,
+    "model_load_seconds": 139.072125,
+    "total_seconds": 1223.072
+  },
+  "sweep": [
+    {
+      "pages_in_flight": 1,
+      "duration_seconds": 130.949593,
+      "pages_processed": 4,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0305,
+      "peak_gpu_mem_mb": 20170.0,
+      "cpu_util_pct": 17.43,
+      "gpu_util_pct": 99.28,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 2,
+      "duration_seconds": 131.649222,
+      "pages_processed": 6,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0456,
+      "peak_gpu_mem_mb": 20170.0,
+      "cpu_util_pct": 17.51,
+      "gpu_util_pct": 99.88,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 4,
+      "duration_seconds": 165.943774,
+      "pages_processed": 12,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0723,
+      "peak_gpu_mem_mb": 20170.0,
+      "cpu_util_pct": 17.43,
+      "gpu_util_pct": 99.69,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 8,
+      "duration_seconds": 133.380191,
+      "pages_processed": 16,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.12,
+      "peak_gpu_mem_mb": 21310.0,
+      "cpu_util_pct": 17.38,
+      "gpu_util_pct": 99.44,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 16,
+      "duration_seconds": 195.427097,
+      "pages_processed": 32,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.1637,
+      "peak_gpu_mem_mb": 22124.0,
+      "cpu_util_pct": 16.91,
+      "gpu_util_pct": 99.59,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 32,
+      "duration_seconds": 280.852385,
+      "pages_processed": 64,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.2279,
+      "peak_gpu_mem_mb": 22124.0,
+      "cpu_util_pct": 16.94,
+      "gpu_util_pct": 99.67,
+      "status": "ok"
+    }
+  ],
+  "passes": [
+    {
+      "pass_index": 1,
+      "pages_in_flight": 32,
+      "pages_processed": 192,
+      "failed_pages": 6,
+      "valid": false,
+      "duration_seconds": 1368.154279,
+      "pages_per_second": 0.1403,
+      "peak_gpu_mem_mb": 22124.0,
+      "cpu_util_pct": 16.51,
+      "gpu_util_pct": 99.82
+    },
+    {
+      "pass_index": 2,
+      "pages_in_flight": 32,
+      "pages_processed": 160,
+      "failed_pages": 2,
+      "valid": false,
+      "duration_seconds": 1263.751192,
+      "pages_per_second": 0.1266,
+      "peak_gpu_mem_mb": 22124.0,
+      "cpu_util_pct": 16.46,
+      "gpu_util_pct": 99.78
+    },
+    {
+      "pass_index": 3,
+      "pages_in_flight": 32,
+      "pages_processed": 160,
+      "failed_pages": 2,
+      "valid": false,
+      "duration_seconds": 1261.995118,
+      "pages_per_second": 0.1268,
+      "peak_gpu_mem_mb": 22124.0,
+      "cpu_util_pct": 16.13,
+      "gpu_util_pct": 99.78
+    }
+  ],
+  "summary": {
+    "valid": false,
+    "invalid_reason": "One or more measured passes exceeded 1% page failure rate",
+    "pages_per_second_median": 0.1268,
+    "pages_per_second_min": 0.1266,
+    "pages_per_second_max": 0.1403,
+    "latency_p1_median_seconds": 22.79561,
+    "latency_p1_p95_seconds": 61.28471,
+    "failed_pages_total": 10,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

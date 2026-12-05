@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "test_key": "218f4726ea565c15149694ed555d1e25aa3ac0829b09505ce9dc9d43e85444ae",
+  "identity": {
+    "kind": "accuracy",
+    "model": "docling",
+    "weights_revisions": [
+      {
+        "id": "docling_layout_heron",
+        "source": "huggingface",
+        "repo": "docling-project/docling-layout-heron",
+        "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
+      },
+      {
+        "id": "docling_models",
+        "source": "huggingface",
+        "repo": "docling-project/docling-models",
+        "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23"
+      }
+    ],
+    "image_digest": "sha256:078faf29424d13fc77bf312dcf42b21c5d8b39b458f1e75c8ffc3c6e69fde5cd",
+    "model_settings": {
+      "engine": "docling-sdk",
+      "precision": "fp32",
+      "accuracy_pages_in_flight": 1,
+      "prompt": null,
+      "image_settings": {
+        "do_ocr": true,
+        "do_table_structure": true,
+        "table_mode": "accurate",
+        "ocr_engine": "rapidocr"
+      },
+      "env": {},
+      "extra_args": []
+    },
+    "dataset": "omnidocbench",
+    "dataset_version": "v1.6_full",
+    "manifest_sha256": "874e8eef3536ae0af441d7bb65f5a6db5bcf8ba83f97fcf0c1e47fde603327f1",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "timeout_exceeded",
+    "message": "Test failed on attempt 2 (exit 137)",
+    "detail": ""
+  },
+  "model": "docling",
+  "model_version": "2.155.0",
+  "weights_revisions": [
+    {
+      "id": "docling_layout_heron",
+      "source": "huggingface",
+      "repo": "docling-project/docling-layout-heron",
+      "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
+    },
+    {
+      "id": "docling_models",
+      "source": "huggingface",
+      "repo": "docling-project/docling-models",
+      "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23"
+    }
+  ],
+  "image_digest": "sha256:078faf29424d13fc77bf312dcf42b21c5d8b39b458f1e75c8ffc3c6e69fde5cd",
+  "harness_version": "1",
+  "created_at": "2026-12-05T01:07:39Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "provisioning": "spot",
+    "region": "us-east4",
+    "zone": "us-east4-a",
+    "cpu_platform": "Intel Emerald Rapids",
+    "gpu_model": null,
+    "driver_version": null,
+    "startup_seconds": 82.0,
+    "wall_seconds": 13530.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 0.0,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "omnidocbench",
+  "dataset_version": "v1.6_full",
+  "pages": {
+    "total": 0,
+    "succeeded": 0,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 0,
+    "median_page_seconds": 0.0,
+    "p95_page_seconds": 0.0
+  },
+  "raw_outputs": {
+    "archive_name": "docling__omnidocbench__218f4726ea56.tar.gz",
+    "archive_sha256": "70596d2d3b539b155bacd29c3637441f1889cf10af12cc4f2960de5bce2e6340",
+    "archive_tag": null,
+    "publishable": false
+  },
+  "scoring": null
+}

@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "test_key": "382cfa1778b9a43c34f8d792a2062fd8d4177dd929fa135895737b160153a534",
+  "identity": {
+    "kind": "accuracy",
+    "model": "docling",
+    "weights_revisions": [
+      {
+        "id": "docling_layout_heron",
+        "source": "huggingface",
+        "repo": "docling-project/docling-layout-heron",
+        "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
+      },
+      {
+        "id": "docling_models",
+        "source": "huggingface",
+        "repo": "docling-project/docling-models",
+        "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23"
+      }
+    ],
+    "image_digest": "sha256:078faf29424d13fc77bf312dcf42b21c5d8b39b458f1e75c8ffc3c6e69fde5cd",
+    "model_settings": {
+      "engine": "docling-sdk",
+      "precision": "fp32",
+      "accuracy_pages_in_flight": 1,
+      "prompt": null,
+      "image_settings": {
+        "do_ocr": true,
+        "do_table_structure": true,
+        "table_mode": "accurate",
+        "ocr_engine": "rapidocr"
+      },
+      "env": {},
+      "extra_args": []
+    },
+    "dataset": "readoc",
+    "dataset_version": "0.1",
+    "manifest_sha256": "d1b1d26cccef422e2acc3e80adf782be2ddc38009e60d45a935b35bb6639ce86",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "docling",
+  "model_version": "2.155.0",
+  "weights_revisions": [
+    {
+      "id": "docling_layout_heron",
+      "source": "huggingface",
+      "repo": "docling-project/docling-layout-heron",
+      "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
+    },
+    {
+      "id": "docling_models",
+      "source": "huggingface",
+      "repo": "docling-project/docling-models",
+      "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23"
+    }
+  ],
+  "image_digest": "sha256:078faf29424d13fc77bf312dcf42b21c5d8b39b458f1e75c8ffc3c6e69fde5cd",
+  "harness_version": "1",
+  "created_at": "2026-12-05T00:22:00Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "provisioning": "spot",
+    "region": "us-west4",
+    "zone": "us-west4-a",
+    "cpu_platform": "Intel Emerald Rapids",
+    "gpu_model": null,
+    "driver_version": null,
+    "startup_seconds": 130.969,
+    "wall_seconds": 9944.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 23.89,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "readoc",
+  "dataset_version": "0.1",
+  "pages": {
+    "total": 1311,
+    "succeeded": 1311,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 1
+  },
+  "timings_summary": {
+    "total_inference_seconds": 9924.066506,
+    "median_page_seconds": 7.306577,
+    "p95_page_seconds": 13.318802
+  },
+  "raw_outputs": {
+    "archive_name": "docling__readoc__382cfa1778b9.tar.gz",
+    "archive_sha256": "af6e34727d5a4301952b85c941d6ba8c65b46f32d7a73c89c9995c07d24baf20",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "readoc",
+    "scorer_version": "0.1",
+    "scorer_commit": "afa047715184ac319046ce0230a6109cd270e6fc",
+    "scorer_image_digest": "sha256:64a4d2afb60a3923f3aa04ce99867c1f2442db125d30541f23e4fed789fdbe06",
+    "scored_at": "2026-12-05T15:03:36Z",
+    "overall": 37.5075,
+    "metrics": {
+      "head_teds": 37.5075,
+      "head_eds": 67.9843,
+      "text_eds": 84.5445,
+      "text_f1": 84.2501,
+      "table_teds": 50.7236,
+      "seg_kt": 0.9892,
+      "word_kt": 0.9813
+    },
+    "by_doc_type": {
+      "arxiv": {
+        "overall": 27.3351,
+        "docs": 55,
+        "head_teds": 27.3351,
+        "head_eds": 61.2066,
+        "text_eds": 80.6033,
+        "text_f1": 81.8585,
+        "table_teds": 50.7236,
+        "seg_kt": 0.9861,
+        "word_kt": 0.9736
+      },
+      "github": {
+        "overall": 44.9672,
+        "docs": 75,
+        "head_teds": 44.9672,
+        "head_eds": 72.9546,
+        "text_eds": 87.4347,
+        "text_f1": 86.004,
+        "table_teds": null,
+        "seg_kt": 0.9915,
+        "word_kt": 0.987
+      }
+    }
+  }
+}

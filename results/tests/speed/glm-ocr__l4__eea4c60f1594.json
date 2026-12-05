@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "test_key": "eea4c60f1594209e844853fe3b1bafe986c7924e4b7c60de1cad22cd8aa265d9",
+  "identity": {
+    "kind": "speed",
+    "model": "glm-ocr",
+    "weights_revisions": [
+      {
+        "id": "glm_ocr",
+        "source": "huggingface",
+        "repo": "zai-org/GLM-OCR",
+        "revision": "2e85a62840ccac27daa451df36c736c4636b8628"
+      },
+      {
+        "id": "pp_doclayout_v3_safetensors",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-DocLayoutV3_safetensors",
+        "revision": "e4f489dc536556fc1be02b973ba06756e0d4a2ac"
+      }
+    ],
+    "image_digest": "sha256:fd654413efd2455504d3e4e889c97ca11d8a43c04ec4c204cfaf7e4a7f908f6c",
+    "model_settings": {
+      "engine": "glmocr-vllm",
+      "precision": "bf16",
+      "max_pages_in_flight": 32,
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--speculative-config",
+        "{\"method\": \"mtp\", \"num_speculative_tokens\": 3}"
+      ]
+    },
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "gpu_type": "nvidia-l4",
+    "gpu_count": 1,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "crashed",
+    "message": "vllm serve exited early with status 1",
+    "detail": ""
+  },
+  "model": "glm-ocr",
+  "model_version": "1.0",
+  "weights_revisions": [
+    {
+      "id": "glm_ocr",
+      "source": "huggingface",
+      "repo": "zai-org/GLM-OCR",
+      "revision": "2e85a62840ccac27daa451df36c736c4636b8628"
+    },
+    {
+      "id": "pp_doclayout_v3_safetensors",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-DocLayoutV3_safetensors",
+      "revision": "e4f489dc536556fc1be02b973ba06756e0d4a2ac"
+    }
+  ],
+  "image_digest": "sha256:fd654413efd2455504d3e4e889c97ca11d8a43c04ec4c204cfaf7e4a7f908f6c",
+  "harness_version": "1",
+  "created_at": "2026-12-04T16:52:15Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-b",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 491.0,
+    "wall_seconds": 60.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 14.11,
+    "gpu_util_pct": 0.0
+  },
+  "shape": "l4",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 1,
+  "startup": {
+    "image_pull_seconds": 474.0,
+    "weight_download_seconds": 17.0,
+    "model_load_seconds": 0.0,
+    "total_seconds": 491.0
+  },
+  "sweep": [],
+  "passes": [],
+  "summary": {
+    "valid": false,
+    "invalid_reason": null,
+    "pages_per_second_median": 0.0,
+    "pages_per_second_min": 0.0,
+    "pages_per_second_max": 0.0,
+    "latency_p1_median_seconds": 0.0,
+    "latency_p1_p95_seconds": 0.0,
+    "failed_pages_total": 0,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

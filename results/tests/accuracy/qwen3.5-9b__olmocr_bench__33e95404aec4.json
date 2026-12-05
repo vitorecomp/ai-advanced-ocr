@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "test_key": "33e95404aec4209ea4eb0a6ef5ff64b21e08f75a1affaa5909b5ea0def3dcf51",
+  "identity": {
+    "kind": "accuracy",
+    "model": "qwen3.5-9b",
+    "weights_revisions": [
+      {
+        "id": "qwen3_5_9b",
+        "source": "huggingface",
+        "repo": "Qwen/Qwen3.5-9B",
+        "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+      }
+    ],
+    "image_digest": "sha256:1abc854c6390e7ce692bfad18a7d469e0025b03de23c32a1995eac7ec8289bf2",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "max_model_len": 16384,
+      "max_tokens": 8192,
+      "temperature": 0.0,
+      "enable_thinking": false,
+      "prompt": "Convert this document page image into clean Markdown. Preserve reading order, headings, lists, LaTeX equations ($...$ and $$...$$), and tables in Markdown or HTML. Return only the document content without extra commentary.",
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1",
+        "--reasoning-parser",
+        "qwen3"
+      ]
+    },
+    "dataset": "olmocr_bench",
+    "dataset_version": "2025.02",
+    "manifest_sha256": "51a31e8b3a7adab42e4ebcd85602e3cfcff9f10486fd08b3848579bbb0e80f80",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "qwen3.5-9b",
+  "model_version": "3.5-9B",
+  "weights_revisions": [
+    {
+      "id": "qwen3_5_9b",
+      "source": "huggingface",
+      "repo": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    }
+  ],
+  "image_digest": "sha256:1abc854c6390e7ce692bfad18a7d469e0025b03de23c32a1995eac7ec8289bf2",
+  "harness_version": "1",
+  "created_at": "2026-12-04T18:48:32Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "rtxpro6000",
+    "machine_type": "g4-standard-48",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-b",
+    "cpu_platform": "AMD Turin",
+    "gpu_model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "driver_version": "620.70.06",
+    "startup_seconds": 957.058,
+    "wall_seconds": 8970.0,
+    "peak_gpu_mem_mb": 88563.0,
+    "cpu_util_pct": 2.49,
+    "gpu_util_pct": 96.95
+  },
+  "dataset": "olmocr_bench",
+  "dataset_version": "2025.02",
+  "pages": {
+    "total": 1403,
+    "succeeded": 1391,
+    "failed": 12,
+    "cutoff": 107,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 22978.221093,
+    "median_page_seconds": 14.263736,
+    "p95_page_seconds": 30.053395
+  },
+  "raw_outputs": {
+    "archive_name": "qwen3.5-9b__olmocr_bench__33e95404aec4.tar.gz",
+    "archive_sha256": "e97a4a7780c3f870ec513f896e067112bd3e406510e4644845fd1745da5f8322",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "olmocr_bench",
+    "scorer_version": "0.4.x",
+    "scorer_commit": "f7cfe4c22098b154c76b6ec950d1c0a464eecf8d",
+    "scorer_image_digest": "sha256:658b0421106a05c716d691f9d8dc2b95f051013ed8bf204f01840e71a8e52400",
+    "scored_at": "2026-12-05T16:23:35Z",
+    "overall": 71.9,
+    "metrics": {
+      "overall_pass_rate": 71.9,
+      "ci95_half_width": 1.0,
+      "by_test_type": {
+        "absent": {
+          "pass_rate": 48.6,
+          "tests": 823
+        },
+        "baseline": {
+          "pass_rate": 98.2,
+          "tests": 1403
+        },
+        "math": {
+          "pass_rate": 85.3,
+          "tests": 3385
+        },
+        "order": {
+          "pass_rate": 69.4,
+          "tests": 1061
+        },
+        "present": {
+          "pass_rate": 52.3,
+          "tests": 721
+        },
+        "table": {
+          "pass_rate": 82.8,
+          "tests": 1020
+        }
+      }
+    },
+    "by_doc_type": {
+      "arxiv_math": {
+        "overall": 85.5,
+        "passed": 2503,
+        "total": 2927
+      },
+      "baseline": {
+        "overall": 98.2,
+        "passed": 1369,
+        "total": 1394
+      },
+      "headers_footers": {
+        "overall": 45.8,
+        "passed": 348,
+        "total": 760
+      },
+      "long_tiny_text": {
+        "overall": 74.2,
+        "passed": 328,
+        "total": 442
+      },
+      "multi_column": {
+        "overall": 82.4,
+        "passed": 728,
+        "total": 884
+      },
+      "old_scans": {
+        "overall": 22.1,
+        "passed": 116,
+        "total": 526
+      },
+      "old_scans_math": {
+        "overall": 84.3,
+        "passed": 386,
+        "total": 458
+      },
+      "table_tests": {
+        "overall": 82.9,
+        "passed": 847,
+        "total": 1022
+      }
+    }
+  }
+}

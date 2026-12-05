@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "test_key": "9b6469644c4de0763e172995fe1cbbbe360325ba0c9c4ba25a4a148cd9287a95",
+  "identity": {
+    "kind": "accuracy",
+    "model": "tesseract",
+    "weights_revisions": [
+      {
+        "id": "tessdata_fast",
+        "source": "github",
+        "repo": "tesseract-ocr/tessdata_fast",
+        "revision": "87416418657359cb625c412a48b6e1d6d41c29bd"
+      }
+    ],
+    "image_digest": "sha256:50561dafbe24af7bbe21bb8f8bdc110708ab192c7f4836cb238296760aaf93be",
+    "model_settings": {
+      "engine": "tesseract-cli",
+      "precision": "none",
+      "accuracy_pages_in_flight": 1,
+      "prompt": null,
+      "image_settings": {},
+      "env": {
+        "OMP_THREAD_LIMIT": "1"
+      },
+      "extra_args": [
+        "--oem",
+        "1",
+        "--psm",
+        "3",
+        "-l",
+        "eng"
+      ]
+    },
+    "dataset": "sample",
+    "dataset_version": "1",
+    "manifest_sha256": "b7ae416d3d449eb117caa51507509a249a4113473f1b68cba6c98665dc47147d",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "tesseract",
+  "model_version": "5.5.5",
+  "weights_revisions": [
+    {
+      "id": "tessdata_fast",
+      "source": "github",
+      "repo": "tesseract-ocr/tessdata_fast",
+      "revision": "87416418657359cb625c412a48b6e1d6d41c29bd"
+    }
+  ],
+  "image_digest": "sha256:50561dafbe24af7bbe21bb8f8bdc110708ab192c7f4836cb238296760aaf93be",
+  "harness_version": "1",
+  "created_at": "2026-12-04T17:05:45Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "provisioning": "spot",
+    "region": "us-east1",
+    "zone": "us-east1-b",
+    "cpu_platform": "Intel Emerald Rapids",
+    "gpu_model": null,
+    "driver_version": null,
+    "startup_seconds": 0.003,
+    "wall_seconds": 3.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 6.27,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "sample",
+  "dataset_version": "1",
+  "pages": {
+    "total": 5,
+    "succeeded": 5,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 1.33893,
+    "median_page_seconds": 0.256466,
+    "p95_page_seconds": 0.335998
+  },
+  "raw_outputs": {
+    "archive_name": "tesseract__sample__9b6469644c4d.tar.gz",
+    "archive_sha256": "e99e32b40ea5b44678598e998eb3f2b2f20a1cfa2e213801ddf1f7b00cb6eeb9",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "sample",
+    "scorer_version": "1.0.0",
+    "scorer_commit": "local",
+    "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "scored_at": "2026-12-05T16:05:23Z",
+    "overall": 90.3674,
+    "metrics": {
+      "edit_similarity": 0.891,
+      "substring_recall": 0.9333,
+      "pages_total": 5,
+      "pages_nonempty": 5
+    },
+    "by_doc_type": {
+      "academic_literature": {
+        "overall": 84.3467,
+        "edit_similarity": 0.7764,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "book": {
+        "overall": 99.0018,
+        "edit_similarity": 0.9857,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "newspaper": {
+        "overall": 97.4278,
+        "edit_similarity": 0.9633,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "note": {
+        "overall": 98.75,
+        "edit_similarity": 0.9821,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "research_report": {
+        "overall": 72.3105,
+        "edit_similarity": 0.7473,
+        "substring_recall": 0.6667,
+        "pages": 1
+      }
+    }
+  }
+}

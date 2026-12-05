@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "test_key": "7ebba666fa388425dd8a61b05e7057d9e5d1b1dc35782a545cdf80d703889e19",
+  "identity": {
+    "kind": "speed",
+    "model": "marker",
+    "weights_revisions": [
+      {
+        "id": "indra_ocr",
+        "source": "huggingface",
+        "repo": "datalab-to/indra-ocr",
+        "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5"
+      },
+      {
+        "id": "surya_ocr_2_5",
+        "source": "huggingface",
+        "repo": "datalab-to/surya-ocr-2.5",
+        "revision": "00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3"
+      }
+    ],
+    "image_digest": "sha256:cdb13d7a89b299fb89c359aafbcaa9d95608bfd30bc787d31e8b6de3d720badc",
+    "model_settings": {
+      "engine": "marker-cli",
+      "precision": "bf16",
+      "max_pages_in_flight": 8,
+      "mode": "balanced",
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": []
+    },
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "gpu_type": "nvidia-l4",
+    "gpu_count": 1,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "model_error",
+    "message": "Adapter load failed",
+    "detail": "HTTPSConnectionPool(host='models.datalab.to', port=443): Max retries exceeded with url: /artifacts/GoNotoCurrent-Regular.ttf (Caused by NameResolutionError(\"HTTPSConnection(host='models.datalab.to', port=443): Failed to resolve 'models.datalab.to' ([Errno -3] Temporary failure in name resolution)\"))"
+  },
+  "model": "marker",
+  "model_version": "2.2.0",
+  "weights_revisions": [
+    {
+      "id": "indra_ocr",
+      "source": "huggingface",
+      "repo": "datalab-to/indra-ocr",
+      "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5"
+    },
+    {
+      "id": "surya_ocr_2_5",
+      "source": "huggingface",
+      "repo": "datalab-to/surya-ocr-2.5",
+      "revision": "00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3"
+    }
+  ],
+  "image_digest": "sha256:cdb13d7a89b299fb89c359aafbcaa9d95608bfd30bc787d31e8b6de3d720badc",
+  "harness_version": "1",
+  "created_at": "2026-12-04T17:30:34Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 194.0,
+    "wall_seconds": 8.0,
+    "peak_gpu_mem_mb": 3.0,
+    "cpu_util_pct": 17.02,
+    "gpu_util_pct": 0.0
+  },
+  "shape": "l4",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 1,
+  "startup": {
+    "image_pull_seconds": 155.0,
+    "weight_download_seconds": 39.0,
+    "model_load_seconds": 0.0,
+    "total_seconds": 194.0
+  },
+  "sweep": [],
+  "passes": [],
+  "summary": {
+    "valid": false,
+    "invalid_reason": null,
+    "pages_per_second_median": 0.0,
+    "pages_per_second_min": 0.0,
+    "pages_per_second_max": 0.0,
+    "latency_p1_median_seconds": 0.0,
+    "latency_p1_p95_seconds": 0.0,
+    "failed_pages_total": 0,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

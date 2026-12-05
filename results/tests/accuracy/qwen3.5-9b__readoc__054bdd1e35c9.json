@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "test_key": "054bdd1e35c9624385c04d4a9aabde5fcb39f11634ba50fc2087482629ebccb5",
+  "identity": {
+    "kind": "accuracy",
+    "model": "qwen3.5-9b",
+    "weights_revisions": [
+      {
+        "id": "qwen3_5_9b",
+        "source": "huggingface",
+        "repo": "Qwen/Qwen3.5-9B",
+        "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+      }
+    ],
+    "image_digest": "sha256:1abc854c6390e7ce692bfad18a7d469e0025b03de23c32a1995eac7ec8289bf2",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "max_model_len": 16384,
+      "max_tokens": 8192,
+      "temperature": 0.0,
+      "enable_thinking": false,
+      "prompt": "Convert this document page image into clean Markdown. Preserve reading order, headings, lists, LaTeX equations ($...$ and $$...$$), and tables in Markdown or HTML. Return only the document content without extra commentary.",
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1",
+        "--reasoning-parser",
+        "qwen3"
+      ]
+    },
+    "dataset": "readoc",
+    "dataset_version": "0.1",
+    "manifest_sha256": "d1b1d26cccef422e2acc3e80adf782be2ddc38009e60d45a935b35bb6639ce86",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "qwen3.5-9b",
+  "model_version": "3.5-9B",
+  "weights_revisions": [
+    {
+      "id": "qwen3_5_9b",
+      "source": "huggingface",
+      "repo": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    }
+  ],
+  "image_digest": "sha256:1abc854c6390e7ce692bfad18a7d469e0025b03de23c32a1995eac7ec8289bf2",
+  "harness_version": "1",
+  "created_at": "2026-12-05T00:36:32Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "rtxpro6000",
+    "machine_type": "g4-standard-48",
+    "provisioning": "spot",
+    "region": "us-east4",
+    "zone": "us-east4-c",
+    "cpu_platform": "AMD Turin",
+    "gpu_model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "driver_version": "620.70.06",
+    "startup_seconds": 531.063,
+    "wall_seconds": 5683.0,
+    "peak_gpu_mem_mb": 88561.0,
+    "cpu_util_pct": 2.49,
+    "gpu_util_pct": 95.71
+  },
+  "dataset": "readoc",
+  "dataset_version": "0.1",
+  "pages": {
+    "total": 1311,
+    "succeeded": 1311,
+    "failed": 0,
+    "cutoff": 11,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 14578.44686,
+    "median_page_seconds": 8.654882,
+    "p95_page_seconds": 22.177621
+  },
+  "raw_outputs": {
+    "archive_name": "qwen3.5-9b__readoc__054bdd1e35c9.tar.gz",
+    "archive_sha256": "8384d8702d23d65ef1a462522c783695bd047a74ffab8f0f7f8fc0a2c63b3947",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "readoc",
+    "scorer_version": "0.1",
+    "scorer_commit": "afa047715184ac319046ce0230a6109cd270e6fc",
+    "scorer_image_digest": "sha256:64a4d2afb60a3923f3aa04ce99867c1f2442db125d30541f23e4fed789fdbe06",
+    "scored_at": "2026-12-05T16:08:13Z",
+    "overall": 41.3244,
+    "metrics": {
+      "head_teds": 41.3244,
+      "head_eds": 66.3201,
+      "text_eds": 87.3378,
+      "text_f1": 91.3301,
+      "table_teds": 50.9851,
+      "seg_kt": 0.988,
+      "word_kt": 0.9878
+    },
+    "by_doc_type": {
+      "arxiv": {
+        "overall": 31.2277,
+        "docs": 55,
+        "head_teds": 31.2277,
+        "head_eds": 56.5309,
+        "text_eds": 85.2979,
+        "text_f1": 90.3118,
+        "table_teds": 50.9851,
+        "seg_kt": 0.9779,
+        "word_kt": 0.9795
+      },
+      "github": {
+        "overall": 48.7286,
+        "docs": 75,
+        "head_teds": 48.7286,
+        "head_eds": 73.4989,
+        "text_eds": 88.8337,
+        "text_f1": 92.0768,
+        "table_teds": null,
+        "seg_kt": 0.9955,
+        "word_kt": 0.9939
+      }
+    }
+  }
+}

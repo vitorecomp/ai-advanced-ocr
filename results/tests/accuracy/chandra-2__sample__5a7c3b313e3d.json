@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "test_key": "5a7c3b313e3d377ed95b8b6f90135f1b0a2620246d6a677c8fd4d4ef83118596",
+  "identity": {
+    "kind": "accuracy",
+    "model": "chandra-2",
+    "weights_revisions": [
+      {
+        "id": "chandra_ocr_2",
+        "source": "huggingface",
+        "repo": "datalab-to/chandra-ocr-2",
+        "revision": "af93b47dba1b47b6640c86ccf487ed2260ab9a09"
+      }
+    ],
+    "image_digest": "sha256:806e8fe8fcd63131ac6e1faeac12135d8fa078b2c8076bd7c93be59c79a509eb",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "prompt_type": "ocr_layout",
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1"
+      ]
+    },
+    "dataset": "sample",
+    "dataset_version": "1",
+    "manifest_sha256": "b7ae416d3d449eb117caa51507509a249a4113473f1b68cba6c98665dc47147d",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "chandra-2",
+  "model_version": "0.3.0",
+  "weights_revisions": [
+    {
+      "id": "chandra_ocr_2",
+      "source": "huggingface",
+      "repo": "datalab-to/chandra-ocr-2",
+      "revision": "af93b47dba1b47b6640c86ccf487ed2260ab9a09"
+    }
+  ],
+  "image_digest": "sha256:806e8fe8fcd63131ac6e1faeac12135d8fa078b2c8076bd7c93be59c79a509eb",
+  "harness_version": "1",
+  "created_at": "2026-12-04T22:12:53Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "spot",
+    "region": "asia-east1",
+    "zone": "asia-east1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 451.09,
+    "wall_seconds": 315.0,
+    "peak_gpu_mem_mb": 20394.0,
+    "cpu_util_pct": 13.96,
+    "gpu_util_pct": 23.34
+  },
+  "dataset": "sample",
+  "dataset_version": "1",
+  "pages": {
+    "total": 5,
+    "succeeded": 5,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 24.489473,
+    "median_page_seconds": 4.276822,
+    "p95_page_seconds": 7.382185
+  },
+  "raw_outputs": {
+    "archive_name": "chandra-2__sample__5a7c3b313e3d.tar.gz",
+    "archive_sha256": "76ea08c7a9efc2e62aef3f7e35b5efb83211b17e6738f36e105f3ad17680476c",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "sample",
+    "scorer_version": "1.0.0",
+    "scorer_commit": "local",
+    "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "scored_at": "2026-12-05T06:47:53Z",
+    "overall": 91.8515,
+    "metrics": {
+      "edit_similarity": 0.8836,
+      "substring_recall": 1.0,
+      "pages_total": 5,
+      "pages_nonempty": 5
+    },
+    "by_doc_type": {
+      "academic_literature": {
+        "overall": 98.2412,
+        "edit_similarity": 0.9749,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "book": {
+        "overall": 99.2593,
+        "edit_similarity": 0.9894,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "newspaper": {
+        "overall": 99.4531,
+        "edit_similarity": 0.9922,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "note": {
+        "overall": 99.7923,
+        "edit_similarity": 0.997,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "research_report": {
+        "overall": 62.5118,
+        "edit_similarity": 0.4645,
+        "substring_recall": 1.0,
+        "pages": 1
+      }
+    }
+  }
+}

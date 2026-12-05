@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "test_key": "ded3d24848e3c1f17420497b141cfaef07d1be507fbf96f13b754ba742d8dd14",
+  "identity": {
+    "kind": "speed",
+    "model": "mineru2.5-pro",
+    "weights_revisions": [
+      {
+        "id": "mineru2_5_pro",
+        "source": "huggingface",
+        "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+        "revision": "08aaea840498d49ce16247b6263196cf02814885"
+      }
+    ],
+    "image_digest": "sha256:50a599e07189ec61fd4b7f54b32025abedabc0640575e7b5bf13627cebc4af87",
+    "model_settings": {
+      "engine": "vllm-engine",
+      "precision": "bf16",
+      "max_pages_in_flight": 32,
+      "image_analysis": false,
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": []
+    },
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "gpu_type": "nvidia-l4",
+    "gpu_count": 1,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "model_error",
+    "message": "Adapter load failed",
+    "detail": "Engine core initialization failed. See root cause above. Failed core proc(s): {}"
+  },
+  "model": "mineru2.5-pro",
+  "model_version": "2605-1.2B",
+  "weights_revisions": [
+    {
+      "id": "mineru2_5_pro",
+      "source": "huggingface",
+      "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+      "revision": "08aaea840498d49ce16247b6263196cf02814885"
+    }
+  ],
+  "image_digest": "sha256:50a599e07189ec61fd4b7f54b32025abedabc0640575e7b5bf13627cebc4af87",
+  "harness_version": "1",
+  "created_at": "2026-12-04T17:47:36Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 331.0,
+    "wall_seconds": 66.0,
+    "peak_gpu_mem_mb": 4740.0,
+    "cpu_util_pct": 15.82,
+    "gpu_util_pct": 5.2
+  },
+  "shape": "l4",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 1,
+  "startup": {
+    "image_pull_seconds": 309.0,
+    "weight_download_seconds": 22.0,
+    "model_load_seconds": 0.0,
+    "total_seconds": 331.0
+  },
+  "sweep": [],
+  "passes": [],
+  "summary": {
+    "valid": false,
+    "invalid_reason": null,
+    "pages_per_second_median": 0.0,
+    "pages_per_second_min": 0.0,
+    "pages_per_second_max": 0.0,
+    "latency_p1_median_seconds": 0.0,
+    "latency_p1_p95_seconds": 0.0,
+    "failed_pages_total": 0,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

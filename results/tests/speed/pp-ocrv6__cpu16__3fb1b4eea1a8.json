@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "test_key": "3fb1b4eea1a809622c13f9d7d21870e9a03795b1f1b209545142e4eb63370afd",
+  "identity": {
+    "kind": "speed",
+    "model": "pp-ocrv6",
+    "weights_revisions": [
+      {
+        "id": "pp_ocrv6_medium_det",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-OCRv6_medium_det",
+        "revision": "8e0f56fb2ef86b461d99cfc7ac5c137738985f61"
+      },
+      {
+        "id": "pp_ocrv6_medium_rec",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-OCRv6_medium_rec",
+        "revision": "e5a92bcbc5cc1b494628e458d267778f0704fd7c"
+      }
+    ],
+    "image_digest": "sha256:e0087e39236b57bf72a3e83f99adbeff4758624b228d7764e76281b92af99dbc",
+    "model_settings": {
+      "engine": "paddleocr-cpu",
+      "precision": "fp32",
+      "max_pages_in_flight": 16,
+      "prompt": null,
+      "image_settings": {
+        "use_doc_orientation_classify": false,
+        "use_doc_unwarping": false,
+        "use_textline_orientation": false
+      },
+      "env": {
+        "PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK": "True"
+      },
+      "extra_args": []
+    },
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "gpu_type": null,
+    "gpu_count": 0,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "pp-ocrv6",
+  "model_version": "3.7.0",
+  "weights_revisions": [
+    {
+      "id": "pp_ocrv6_medium_det",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-OCRv6_medium_det",
+      "revision": "8e0f56fb2ef86b461d99cfc7ac5c137738985f61"
+    },
+    {
+      "id": "pp_ocrv6_medium_rec",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-OCRv6_medium_rec",
+      "revision": "e5a92bcbc5cc1b494628e458d267778f0704fd7c"
+    }
+  ],
+  "image_digest": "sha256:e0087e39236b57bf72a3e83f99adbeff4758624b228d7764e76281b92af99dbc",
+  "harness_version": "1",
+  "created_at": "2026-12-04T14:45:49Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "provisioning": "spot",
+    "region": "us-west4",
+    "zone": "us-west4-a",
+    "cpu_platform": "Intel Emerald Rapids",
+    "gpu_model": null,
+    "driver_version": null,
+    "startup_seconds": 21.026,
+    "wall_seconds": 4164.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 52.31,
+    "gpu_util_pct": 0.0
+  },
+  "shape": "cpu16",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 2,
+  "startup": {
+    "image_pull_seconds": 19.0,
+    "weight_download_seconds": 0.0,
+    "model_load_seconds": 2.02571,
+    "total_seconds": 21.026
+  },
+  "sweep": [
+    {
+      "pages_in_flight": 1,
+      "duration_seconds": 141.869607,
+      "pages_processed": 4,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0282,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 52.79,
+      "gpu_util_pct": 0.0,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 2,
+      "duration_seconds": 191.114993,
+      "pages_processed": 6,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0314,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 52.55,
+      "gpu_util_pct": 0.0,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 4,
+      "duration_seconds": 164.446991,
+      "pages_processed": 4,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0243,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 49.0,
+      "gpu_util_pct": 0.0,
+      "status": "throughput_drop"
+    }
+  ],
+  "passes": [
+    {
+      "pass_index": 1,
+      "pages_in_flight": 2,
+      "pages_processed": 48,
+      "failed_pages": 1,
+      "valid": false,
+      "duration_seconds": 1218.870029,
+      "pages_per_second": 0.0394,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 52.6,
+      "gpu_util_pct": 0.0
+    },
+    {
+      "pass_index": 2,
+      "pages_in_flight": 2,
+      "pages_processed": 40,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 1208.230843,
+      "pages_per_second": 0.0331,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 52.29,
+      "gpu_util_pct": 0.0
+    },
+    {
+      "pass_index": 3,
+      "pages_in_flight": 2,
+      "pages_processed": 40,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 1201.178979,
+      "pages_per_second": 0.0333,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 52.4,
+      "gpu_util_pct": 0.0
+    }
+  ],
+  "summary": {
+    "valid": false,
+    "invalid_reason": "One or more measured passes exceeded 1% page failure rate",
+    "pages_per_second_median": 0.0333,
+    "pages_per_second_min": 0.0331,
+    "pages_per_second_max": 0.0394,
+    "latency_p1_median_seconds": 31.28814,
+    "latency_p1_p95_seconds": 47.92984,
+    "failed_pages_total": 1,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

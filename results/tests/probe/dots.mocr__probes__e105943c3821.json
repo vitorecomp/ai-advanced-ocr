@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "test_key": "e105943c38214cb47bb35d597ef4233a39bab476f018f89e4b00995b1a230d50",
+  "identity": {
+    "kind": "probe",
+    "model": "dots.mocr",
+    "weights_revisions": [
+      {
+        "id": "dots_mocr",
+        "source": "huggingface",
+        "repo": "rednote-hilab/dots.mocr",
+        "revision": "7c53434cd403d2e7f5f1d745eb2a2467a6473423"
+      }
+    ],
+    "image_digest": "sha256:71ccdf08ba88c02e7499d7319546f78f312f632d0b9019cf670d172ac42a1151",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "max_tokens": 24000,
+      "temperature": 0.0,
+      "prompt": "Please output the layout information from the PDF image, including each layout element's bbox, its category, and the corresponding text content within the bbox. 1. Bbox format: [x1, y1, x2, y2] 2. Layout Categories: ['Caption', 'Footnote', 'Formula', 'List-item', 'Page-footer', 'Page-header', 'Picture', 'Section-header', 'Table', 'Text', 'Title']. 3. Format Formula as LaTeX, Table as HTML, others as Markdown; omit text for Picture. 4. All layout elements must be sorted according to human reading order. 5. Final Output: The entire output must be a single JSON object.",
+      "image_settings": {
+        "drop_headers_footers": true
+      },
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1",
+        "--gpu-memory-utilization",
+        "0.9",
+        "--chat-template-content-format",
+        "string",
+        "--trust-remote-code"
+      ]
+    },
+    "probe_set_version": "1",
+    "manifest_sha256": "359384f4ceaf4354055315949b22543d89aa701823328ae9591d36e3b7b35368",
+    "harness_version": "1"
+  },
+  "kind": "probe",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "dots.mocr",
+  "model_version": "1.0",
+  "weights_revisions": [
+    {
+      "id": "dots_mocr",
+      "source": "huggingface",
+      "repo": "rednote-hilab/dots.mocr",
+      "revision": "7c53434cd403d2e7f5f1d745eb2a2467a6473423"
+    }
+  ],
+  "image_digest": "sha256:71ccdf08ba88c02e7499d7319546f78f312f632d0b9019cf670d172ac42a1151",
+  "harness_version": "1",
+  "created_at": "2026-12-04T17:19:44Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 158.061,
+    "wall_seconds": 138.0,
+    "peak_gpu_mem_mb": 18890.0,
+    "cpu_util_pct": 14.13,
+    "gpu_util_pct": 24.92
+  },
+  "probe_set_version": "1",
+  "pages": {
+    "total": 3,
+    "succeeded": 3,
+    "failed": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 19.339112
+  },
+  "checks": {
+    "bounding_boxes": {
+      "declared": "yes",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_bbox.md (3/3 substrings); boxes/probe_bbox.json (valid)",
+      "notes": "All scripted probe checks passed."
+    },
+    "figures_charts": {
+      "declared": "yes",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_chart.md (3/3 substrings)",
+      "notes": "All scripted probe checks passed."
+    },
+    "forms": {
+      "declared": "yes",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_form.md (4/4 substrings)",
+      "notes": "All scripted probe checks passed."
+    }
+  }
+}

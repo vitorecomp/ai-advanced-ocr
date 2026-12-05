@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "test_key": "2788fd446cedf839eff362e37a90b0c24552e0464fd4ad3fabf7ccabe7fd4fe1",
+  "identity": {
+    "kind": "accuracy",
+    "model": "dots.mocr",
+    "weights_revisions": [
+      {
+        "id": "dots_mocr",
+        "source": "huggingface",
+        "repo": "rednote-hilab/dots.mocr",
+        "revision": "7c53434cd403d2e7f5f1d745eb2a2467a6473423"
+      }
+    ],
+    "image_digest": "sha256:71ccdf08ba88c02e7499d7319546f78f312f632d0b9019cf670d172ac42a1151",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "max_tokens": 24000,
+      "temperature": 0.0,
+      "prompt": "Please output the layout information from the PDF image, including each layout element's bbox, its category, and the corresponding text content within the bbox. 1. Bbox format: [x1, y1, x2, y2] 2. Layout Categories: ['Caption', 'Footnote', 'Formula', 'List-item', 'Page-footer', 'Page-header', 'Picture', 'Section-header', 'Table', 'Text', 'Title']. 3. Format Formula as LaTeX, Table as HTML, others as Markdown; omit text for Picture. 4. All layout elements must be sorted according to human reading order. 5. Final Output: The entire output must be a single JSON object.",
+      "image_settings": {
+        "drop_headers_footers": true
+      },
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1",
+        "--gpu-memory-utilization",
+        "0.9",
+        "--chat-template-content-format",
+        "string",
+        "--trust-remote-code"
+      ]
+    },
+    "dataset": "sample",
+    "dataset_version": "1",
+    "manifest_sha256": "b7ae416d3d449eb117caa51507509a249a4113473f1b68cba6c98665dc47147d",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "dots.mocr",
+  "model_version": "1.0",
+  "weights_revisions": [
+    {
+      "id": "dots_mocr",
+      "source": "huggingface",
+      "repo": "rednote-hilab/dots.mocr",
+      "revision": "7c53434cd403d2e7f5f1d745eb2a2467a6473423"
+    }
+  ],
+  "image_digest": "sha256:71ccdf08ba88c02e7499d7319546f78f312f632d0b9019cf670d172ac42a1151",
+  "harness_version": "1",
+  "created_at": "2026-12-05T05:12:18Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "spot",
+    "region": "us-west4",
+    "zone": "us-west4-c",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 172.062,
+    "wall_seconds": 138.0,
+    "peak_gpu_mem_mb": 18890.0,
+    "cpu_util_pct": 14.22,
+    "gpu_util_pct": 29.12
+  },
+  "dataset": "sample",
+  "dataset_version": "1",
+  "pages": {
+    "total": 5,
+    "succeeded": 5,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 39.979139,
+    "median_page_seconds": 8.689202,
+    "p95_page_seconds": 10.188113
+  },
+  "raw_outputs": {
+    "archive_name": "dots.mocr__sample__2788fd446ced.tar.gz",
+    "archive_sha256": "0cbc7a4d8eeebd30aac57eb4e6a5156f1172bcf97f30409dc7f8bb1f6ec8f2f1",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "sample",
+    "scorer_version": "1.0.0",
+    "scorer_commit": "local",
+    "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "scored_at": "2026-12-05T16:02:34Z",
+    "overall": 91.5762,
+    "metrics": {
+      "edit_similarity": 0.8797,
+      "substring_recall": 1.0,
+      "pages_total": 5,
+      "pages_nonempty": 5
+    },
+    "by_doc_type": {
+      "academic_literature": {
+        "overall": 98.0653,
+        "edit_similarity": 0.9724,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "book": {
+        "overall": 99.6257,
+        "edit_similarity": 0.9947,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "newspaper": {
+        "overall": 98.5302,
+        "edit_similarity": 0.979,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "note": {
+        "overall": 99.5833,
+        "edit_similarity": 0.994,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "research_report": {
+        "overall": 62.0764,
+        "edit_similarity": 0.4582,
+        "substring_recall": 1.0,
+        "pages": 1
+      }
+    }
+  }
+}

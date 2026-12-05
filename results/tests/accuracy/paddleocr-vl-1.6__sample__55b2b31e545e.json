@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "test_key": "55b2b31e545e4bd70a08ff4c318f76fceb7f2e49a3c83307a6121e1cdc3d4e17",
+  "identity": {
+    "kind": "accuracy",
+    "model": "paddleocr-vl-1.6",
+    "weights_revisions": [
+      {
+        "id": "paddleocr_vl_1_6",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PaddleOCR-VL-1.6",
+        "revision": "132c45f52c0a26ed5a6b2f6bd8e3985794cc27dd"
+      },
+      {
+        "id": "pp_doclayout_v3",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-DocLayoutV3",
+        "revision": "241f8bdfc77a7c7bee915a5057aaee58c235a8d3"
+      }
+    ],
+    "image_digest": "sha256:a928cc147883875051fe8f4b79bda2660272cdc9f8d461dae3bbc70a01d63015",
+    "model_settings": {
+      "engine": "paddleocr-vllm",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "pipeline_version": "v1.6",
+      "prompt": null,
+      "image_settings": {
+        "max_pixels": 1003520
+      },
+      "env": {
+        "PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK": "True"
+      },
+      "extra_args": []
+    },
+    "dataset": "sample",
+    "dataset_version": "1",
+    "manifest_sha256": "b7ae416d3d449eb117caa51507509a249a4113473f1b68cba6c98665dc47147d",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "paddleocr-vl-1.6",
+  "model_version": "1.6",
+  "weights_revisions": [
+    {
+      "id": "paddleocr_vl_1_6",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PaddleOCR-VL-1.6",
+      "revision": "132c45f52c0a26ed5a6b2f6bd8e3985794cc27dd"
+    },
+    {
+      "id": "pp_doclayout_v3",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-DocLayoutV3",
+      "revision": "241f8bdfc77a7c7bee915a5057aaee58c235a8d3"
+    }
+  ],
+  "image_digest": "sha256:a928cc147883875051fe8f4b79bda2660272cdc9f8d461dae3bbc70a01d63015",
+  "harness_version": "1",
+  "created_at": "2026-12-04T00:54:46Z",
+  "run_id": "20261204T003859Z_90c5cf5d",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 497.604,
+    "wall_seconds": 152.0,
+    "peak_gpu_mem_mb": 9562.0,
+    "cpu_util_pct": 14.74,
+    "gpu_util_pct": 13.49
+  },
+  "dataset": "sample",
+  "dataset_version": "1",
+  "pages": {
+    "total": 5,
+    "succeeded": 5,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 25.602472,
+    "median_page_seconds": 4.989221,
+    "p95_page_seconds": 5.645588
+  },
+  "raw_outputs": {
+    "archive_name": "paddleocr-vl-1.6__sample__55b2b31e545e.tar.gz",
+    "archive_sha256": "729a7a3db91399c075f58f284a201dac7db44b3198d88b1f797e171cdeeaeea0",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "sample",
+    "scorer_version": "1.0.0",
+    "scorer_commit": "local",
+    "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "scored_at": "2026-12-04T00:56:29Z",
+    "overall": 87.01,
+    "metrics": {
+      "edit_similarity": 0.8144,
+      "substring_recall": 1.0,
+      "pages_total": 5,
+      "pages_nonempty": 5
+    },
+    "by_doc_type": {
+      "academic_literature": {
+        "overall": 93.6683,
+        "edit_similarity": 0.9095,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "book": {
+        "overall": 99.627,
+        "edit_similarity": 0.9947,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "newspaper": {
+        "overall": 99.8168,
+        "edit_similarity": 0.9974,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "note": {
+        "overall": 98.9583,
+        "edit_similarity": 0.9851,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "research_report": {
+        "overall": 42.9794,
+        "edit_similarity": 0.1854,
+        "substring_recall": 1.0,
+        "pages": 1
+      }
+    }
+  }
+}

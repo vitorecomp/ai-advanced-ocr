@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "test_key": "20fae6674bb7ab2202f6bf06994005c9a8fcafae1ec11f48060e4d80d4ad805c",
+  "identity": {
+    "kind": "speed",
+    "model": "qwen3.5-9b",
+    "weights_revisions": [
+      {
+        "id": "qwen3_5_9b",
+        "source": "huggingface",
+        "repo": "Qwen/Qwen3.5-9B",
+        "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+      }
+    ],
+    "image_digest": "sha256:1abc854c6390e7ce692bfad18a7d469e0025b03de23c32a1995eac7ec8289bf2",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "max_pages_in_flight": 16,
+      "max_model_len": 16384,
+      "max_tokens": 8192,
+      "temperature": 0.0,
+      "enable_thinking": false,
+      "prompt": "Convert this document page image into clean Markdown. Preserve reading order, headings, lists, LaTeX equations ($...$ and $$...$$), and tables in Markdown or HTML. Return only the document content without extra commentary.",
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1",
+        "--reasoning-parser",
+        "qwen3"
+      ]
+    },
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "gpu_type": "nvidia-l4",
+    "gpu_count": 1,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "timeout_exceeded",
+    "message": "Timed out waiting for vllm serve",
+    "detail": ""
+  },
+  "model": "qwen3.5-9b",
+  "model_version": "3.5-9B",
+  "weights_revisions": [
+    {
+      "id": "qwen3_5_9b",
+      "source": "huggingface",
+      "repo": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    }
+  ],
+  "image_digest": "sha256:1abc854c6390e7ce692bfad18a7d469e0025b03de23c32a1995eac7ec8289bf2",
+  "harness_version": "1",
+  "created_at": "2026-12-04T20:50:31Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 798.0,
+    "wall_seconds": 314.0,
+    "peak_gpu_mem_mb": 20888.0,
+    "cpu_util_pct": 9.96,
+    "gpu_util_pct": 10.45
+  },
+  "shape": "l4",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 1,
+  "startup": {
+    "image_pull_seconds": 425.0,
+    "weight_download_seconds": 373.0,
+    "model_load_seconds": 0.0,
+    "total_seconds": 798.0
+  },
+  "sweep": [],
+  "passes": [],
+  "summary": {
+    "valid": false,
+    "invalid_reason": null,
+    "pages_per_second_median": 0.0,
+    "pages_per_second_min": 0.0,
+    "pages_per_second_max": 0.0,
+    "latency_p1_median_seconds": 0.0,
+    "latency_p1_p95_seconds": 0.0,
+    "failed_pages_total": 0,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "test_key": "cded0273df49b31335f48a9e7fe16ae4d8cbfe3144082b5fa4ae014f033e22c4",
+  "identity": {
+    "kind": "accuracy",
+    "model": "mineru2.5-pro",
+    "weights_revisions": [
+      {
+        "id": "mineru2_5_pro",
+        "source": "huggingface",
+        "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+        "revision": "08aaea840498d49ce16247b6263196cf02814885"
+      }
+    ],
+    "image_digest": "sha256:50a599e07189ec61fd4b7f54b32025abedabc0640575e7b5bf13627cebc4af87",
+    "model_settings": {
+      "engine": "vllm-engine",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 8,
+      "image_analysis": false,
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": []
+    },
+    "dataset": "olmocr_bench",
+    "dataset_version": "2025.02",
+    "manifest_sha256": "51a31e8b3a7adab42e4ebcd85602e3cfcff9f10486fd08b3848579bbb0e80f80",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "model_error",
+    "message": "Adapter load failed",
+    "detail": "Engine core initialization failed. See root cause above. Failed core proc(s): {}"
+  },
+  "model": "mineru2.5-pro",
+  "model_version": "2605-1.2B",
+  "weights_revisions": [
+    {
+      "id": "mineru2_5_pro",
+      "source": "huggingface",
+      "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+      "revision": "08aaea840498d49ce16247b6263196cf02814885"
+    }
+  ],
+  "image_digest": "sha256:50a599e07189ec61fd4b7f54b32025abedabc0640575e7b5bf13627cebc4af87",
+  "harness_version": "1",
+  "created_at": "2026-12-04T17:36:18Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 202.0,
+    "wall_seconds": 71.0,
+    "peak_gpu_mem_mb": 4740.0,
+    "cpu_util_pct": 15.8,
+    "gpu_util_pct": 7.6
+  },
+  "dataset": "olmocr_bench",
+  "dataset_version": "2025.02",
+  "pages": {
+    "total": 0,
+    "succeeded": 0,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 0,
+    "median_page_seconds": 0.0,
+    "p95_page_seconds": 0.0
+  },
+  "raw_outputs": {
+    "archive_name": "mineru2.5-pro__olmocr_bench__cded0273df49.tar.gz",
+    "archive_sha256": "01229c95efd6c4a3614c542cddce2b7c67daed0ac6d9fc736d749f2e9a3f15c7",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": null
+}

@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "test_key": "e738ef38184d44c9fb44073dae770152bb901c7f3d9b86c4c3d829986c5b8c02",
+  "identity": {
+    "kind": "accuracy",
+    "model": "dots.mocr",
+    "weights_revisions": [
+      {
+        "id": "dots_mocr",
+        "source": "huggingface",
+        "repo": "rednote-hilab/dots.mocr",
+        "revision": "7c53434cd403d2e7f5f1d745eb2a2467a6473423"
+      }
+    ],
+    "image_digest": "sha256:71ccdf08ba88c02e7499d7319546f78f312f632d0b9019cf670d172ac42a1151",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "max_tokens": 24000,
+      "temperature": 0.0,
+      "prompt": "Please output the layout information from the PDF image, including each layout element's bbox, its category, and the corresponding text content within the bbox. 1. Bbox format: [x1, y1, x2, y2] 2. Layout Categories: ['Caption', 'Footnote', 'Formula', 'List-item', 'Page-footer', 'Page-header', 'Picture', 'Section-header', 'Table', 'Text', 'Title']. 3. Format Formula as LaTeX, Table as HTML, others as Markdown; omit text for Picture. 4. All layout elements must be sorted according to human reading order. 5. Final Output: The entire output must be a single JSON object.",
+      "image_settings": {
+        "drop_headers_footers": true
+      },
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1",
+        "--gpu-memory-utilization",
+        "0.9",
+        "--chat-template-content-format",
+        "string",
+        "--trust-remote-code"
+      ]
+    },
+    "dataset": "olmocr_bench",
+    "dataset_version": "2025.02",
+    "manifest_sha256": "51a31e8b3a7adab42e4ebcd85602e3cfcff9f10486fd08b3848579bbb0e80f80",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "dots.mocr",
+  "model_version": "1.0",
+  "weights_revisions": [
+    {
+      "id": "dots_mocr",
+      "source": "huggingface",
+      "repo": "rednote-hilab/dots.mocr",
+      "revision": "7c53434cd403d2e7f5f1d745eb2a2467a6473423"
+    }
+  ],
+  "image_digest": "sha256:71ccdf08ba88c02e7499d7319546f78f312f632d0b9019cf670d172ac42a1151",
+  "harness_version": "1",
+  "created_at": "2026-12-05T00:13:38Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "spot",
+    "region": "asia-east1",
+    "zone": "asia-east1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 831.073,
+    "wall_seconds": 9874.0,
+    "peak_gpu_mem_mb": 22590.0,
+    "cpu_util_pct": 16.17,
+    "gpu_util_pct": 97.8
+  },
+  "dataset": "olmocr_bench",
+  "dataset_version": "2025.02",
+  "pages": {
+    "total": 1403,
+    "succeeded": 788,
+    "failed": 615,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 31152.912973,
+    "median_page_seconds": 27.664819,
+    "p95_page_seconds": 52.733199
+  },
+  "raw_outputs": {
+    "archive_name": "dots.mocr__olmocr_bench__e738ef38184d.tar.gz",
+    "archive_sha256": "3f5c4ecbd32026a649abe8a902cea80791c834d9ed80d76f4cc88ef897786691",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "olmocr_bench",
+    "scorer_version": "0.4.x",
+    "scorer_commit": "f7cfe4c22098b154c76b6ec950d1c0a464eecf8d",
+    "scorer_image_digest": "sha256:658b0421106a05c716d691f9d8dc2b95f051013ed8bf204f01840e71a8e52400",
+    "scored_at": "2026-12-05T15:19:36Z",
+    "overall": 30.9,
+    "metrics": {
+      "overall_pass_rate": 30.9,
+      "ci95_half_width": 0.6,
+      "by_test_type": {
+        "absent": {
+          "pass_rate": 91.9,
+          "tests": 823
+        },
+        "baseline": {
+          "pass_rate": 56.0,
+          "tests": 1403
+        },
+        "math": {
+          "pass_rate": 75.2,
+          "tests": 3385
+        },
+        "order": {
+          "pass_rate": 0.0,
+          "tests": 1061
+        },
+        "present": {
+          "pass_rate": 0.0,
+          "tests": 721
+        },
+        "table": {
+          "pass_rate": 0.0,
+          "tests": 1020
+        }
+      }
+    },
+    "by_doc_type": {
+      "arxiv_math": {
+        "overall": 87.0,
+        "passed": 2546,
+        "total": 2927
+      },
+      "baseline": {
+        "overall": 55.9,
+        "passed": 779,
+        "total": 1394
+      },
+      "headers_footers": {
+        "overall": 91.2,
+        "passed": 693,
+        "total": 760
+      },
+      "long_tiny_text": {
+        "overall": 0.0,
+        "passed": 0,
+        "total": 442
+      },
+      "multi_column": {
+        "overall": 0.0,
+        "passed": 0,
+        "total": 884
+      },
+      "old_scans": {
+        "overall": 13.3,
+        "passed": 70,
+        "total": 526
+      },
+      "old_scans_math": {
+        "overall": 0.0,
+        "passed": 0,
+        "total": 458
+      },
+      "table_tests": {
+        "overall": 0.0,
+        "passed": 0,
+        "total": 1022
+      }
+    }
+  }
+}

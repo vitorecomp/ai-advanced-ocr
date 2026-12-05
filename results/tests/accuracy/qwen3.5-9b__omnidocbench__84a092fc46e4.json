@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "test_key": "84a092fc46e49d0a99cf42d464056ca88ecfacfdded50e2015c846f3b5f00462",
+  "identity": {
+    "kind": "accuracy",
+    "model": "qwen3.5-9b",
+    "weights_revisions": [
+      {
+        "id": "qwen3_5_9b",
+        "source": "huggingface",
+        "repo": "Qwen/Qwen3.5-9B",
+        "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+      }
+    ],
+    "image_digest": "sha256:1abc854c6390e7ce692bfad18a7d469e0025b03de23c32a1995eac7ec8289bf2",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "max_model_len": 16384,
+      "max_tokens": 8192,
+      "temperature": 0.0,
+      "enable_thinking": false,
+      "prompt": "Convert this document page image into clean Markdown. Preserve reading order, headings, lists, LaTeX equations ($...$ and $$...$$), and tables in Markdown or HTML. Return only the document content without extra commentary.",
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1",
+        "--reasoning-parser",
+        "qwen3"
+      ]
+    },
+    "dataset": "omnidocbench",
+    "dataset_version": "v1.6_full",
+    "manifest_sha256": "874e8eef3536ae0af441d7bb65f5a6db5bcf8ba83f97fcf0c1e47fde603327f1",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "qwen3.5-9b",
+  "model_version": "3.5-9B",
+  "weights_revisions": [
+    {
+      "id": "qwen3_5_9b",
+      "source": "huggingface",
+      "repo": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    }
+  ],
+  "image_digest": "sha256:1abc854c6390e7ce692bfad18a7d469e0025b03de23c32a1995eac7ec8289bf2",
+  "harness_version": "1",
+  "created_at": "2026-12-04T20:12:57Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "rtxpro6000",
+    "machine_type": "g4-standard-48",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-b",
+    "cpu_platform": "AMD Turin",
+    "gpu_model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "driver_version": "620.70.06",
+    "startup_seconds": 983.052,
+    "wall_seconds": 11583.0,
+    "peak_gpu_mem_mb": 88565.0,
+    "cpu_util_pct": 2.47,
+    "gpu_util_pct": 97.77
+  },
+  "dataset": "omnidocbench",
+  "dataset_version": "v1.6_full",
+  "pages": {
+    "total": 1651,
+    "succeeded": 1646,
+    "failed": 5,
+    "cutoff": 114,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 26260.029435,
+    "median_page_seconds": 9.89028,
+    "p95_page_seconds": 55.705244
+  },
+  "raw_outputs": {
+    "archive_name": "qwen3.5-9b__omnidocbench__84a092fc46e4.tar.gz",
+    "archive_sha256": "ae1c573c858ef7c2df574937a12254a79ccd71a0d636aaa4367a73f5c128948d",
+    "archive_tag": null,
+    "publishable": false
+  },
+  "scoring": {
+    "scorer": "omnidocbench",
+    "scorer_version": "1.6.0",
+    "scorer_commit": "3b9b0bb6c778fff2a28c9123e2616443f1888296",
+    "scorer_image_digest": "sha256:de88f0154e548ffb06ed3ad6bf60d0d93b5cc4e30968fbbed94c6c0ce88cede2",
+    "scored_at": "2026-12-05T16:37:53Z",
+    "overall": 86.7085,
+    "metrics": {
+      "text_edit_dist": 0.10719487195766646,
+      "formula_cdm": 93.67402561630665,
+      "table_teds": 77.17091110837035,
+      "table_teds_s": 80.92792310363797,
+      "reading_order_edit_dist": 0.19888072953181585
+    },
+    "by_doc_type": {
+      "PPT2PDF": {
+        "overall": 91.4994,
+        "text_edit_dist": 0.023358504283107536,
+        "formula_cdm": 98.7618,
+        "table_teds": 78.0724,
+        "reading_order_edit_dist": 0.07230772397054008
+      },
+      "academic_literature": {
+        "overall": 90.3608,
+        "text_edit_dist": 0.03645360186070234,
+        "formula_cdm": 97.8092,
+        "table_teds": 76.9187,
+        "reading_order_edit_dist": 0.2005650531106848
+      },
+      "book": {
+        "overall": 88.7255,
+        "text_edit_dist": 0.06075630826914549,
+        "formula_cdm": 90.6188,
+        "table_teds": 81.6334,
+        "reading_order_edit_dist": 0.16328648131148774
+      },
+      "colorful_textbook": {
+        "overall": 79.4307,
+        "text_edit_dist": 0.17752019758964,
+        "formula_cdm": 83.6763,
+        "table_teds": 72.3678,
+        "reading_order_edit_dist": 0.19350040324268433
+      },
+      "exam_paper": {
+        "overall": 84.9153,
+        "text_edit_dist": 0.14819008214365065,
+        "formula_cdm": 94.4751,
+        "table_teds": 75.09,
+        "reading_order_edit_dist": 0.1748469378675429
+      },
+      "historical_document": {
+        "overall": null,
+        "text_edit_dist": 0.49295187171332955,
+        "formula_cdm": null,
+        "table_teds": null,
+        "reading_order_edit_dist": 0.5315018315018315
+      },
+      "magazine": {
+        "overall": null,
+        "text_edit_dist": 0.27085803675161696,
+        "formula_cdm": null,
+        "table_teds": 67.6227,
+        "reading_order_edit_dist": 0.27340612779152335
+      },
+      "newspaper": {
+        "overall": null,
+        "text_edit_dist": 0.16917598803825423,
+        "formula_cdm": null,
+        "table_teds": 63.4659,
+        "reading_order_edit_dist": 0.3487958555944541
+      },
+      "note": {
+        "overall": 87.5878,
+        "text_edit_dist": 0.09450100987620362,
+        "formula_cdm": 94.4131,
+        "table_teds": 77.8005,
+        "reading_order_edit_dist": 0.1395039916829402
+      },
+      "research_report": {
+        "overall": null,
+        "text_edit_dist": 0.050313894289673505,
+        "formula_cdm": null,
+        "table_teds": 78.8,
+        "reading_order_edit_dist": 0.3392216773477328
+      }
+    }
+  }
+}

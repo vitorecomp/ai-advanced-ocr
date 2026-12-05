@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "test_key": "7e45935894088d251652e6387fdc8480c1b2b8f35f486896f7e5de96fefef30e",
+  "identity": {
+    "kind": "probe",
+    "model": "pp-ocrv6",
+    "weights_revisions": [
+      {
+        "id": "pp_ocrv6_medium_det",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-OCRv6_medium_det",
+        "revision": "8e0f56fb2ef86b461d99cfc7ac5c137738985f61"
+      },
+      {
+        "id": "pp_ocrv6_medium_rec",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-OCRv6_medium_rec",
+        "revision": "e5a92bcbc5cc1b494628e458d267778f0704fd7c"
+      }
+    ],
+    "image_digest": "sha256:e0087e39236b57bf72a3e83f99adbeff4758624b228d7764e76281b92af99dbc",
+    "model_settings": {
+      "engine": "paddleocr-cpu",
+      "precision": "fp32",
+      "accuracy_pages_in_flight": 1,
+      "prompt": null,
+      "image_settings": {
+        "use_doc_orientation_classify": false,
+        "use_doc_unwarping": false,
+        "use_textline_orientation": false
+      },
+      "env": {
+        "PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK": "True"
+      },
+      "extra_args": []
+    },
+    "probe_set_version": "1",
+    "manifest_sha256": "359384f4ceaf4354055315949b22543d89aa701823328ae9591d36e3b7b35368",
+    "harness_version": "1"
+  },
+  "kind": "probe",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "pp-ocrv6",
+  "model_version": "3.7.0",
+  "weights_revisions": [
+    {
+      "id": "pp_ocrv6_medium_det",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-OCRv6_medium_det",
+      "revision": "8e0f56fb2ef86b461d99cfc7ac5c137738985f61"
+    },
+    {
+      "id": "pp_ocrv6_medium_rec",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-OCRv6_medium_rec",
+      "revision": "e5a92bcbc5cc1b494628e458d267778f0704fd7c"
+    }
+  ],
+  "image_digest": "sha256:e0087e39236b57bf72a3e83f99adbeff4758624b228d7764e76281b92af99dbc",
+  "harness_version": "1",
+  "created_at": "2026-12-04T14:46:50Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "provisioning": "spot",
+    "region": "us-west4",
+    "zone": "us-west4-a",
+    "cpu_platform": "Intel Emerald Rapids",
+    "gpu_model": null,
+    "driver_version": null,
+    "startup_seconds": 2.983,
+    "wall_seconds": 51.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 39.0,
+    "gpu_util_pct": 0.0
+  },
+  "probe_set_version": "1",
+  "pages": {
+    "total": 3,
+    "succeeded": 3,
+    "failed": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 36.565922
+  },
+  "checks": {
+    "bounding_boxes": {
+      "declared": "yes",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_bbox.md (3/3 substrings); boxes/probe_bbox.json (valid)",
+      "notes": "All scripted probe checks passed."
+    },
+    "figures_charts": {
+      "declared": "no",
+      "probe_status": "not_applicable",
+      "scripted_passed": true,
+      "evidence": "pages/probe_chart.md (3/3 substrings)",
+      "notes": "Capability declared as 'no'; probe check informational only."
+    },
+    "forms": {
+      "declared": "partial",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_form.md (4/4 substrings)",
+      "notes": "All scripted probe checks passed."
+    }
+  }
+}

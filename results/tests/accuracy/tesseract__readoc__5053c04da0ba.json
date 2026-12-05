@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "test_key": "5053c04da0bab77648aff8ac500745641b28e56d9ced077ed9dc13b2c43b03ae",
+  "identity": {
+    "kind": "accuracy",
+    "model": "tesseract",
+    "weights_revisions": [
+      {
+        "id": "tessdata_fast",
+        "source": "github",
+        "repo": "tesseract-ocr/tessdata_fast",
+        "revision": "87416418657359cb625c412a48b6e1d6d41c29bd"
+      }
+    ],
+    "image_digest": "sha256:50561dafbe24af7bbe21bb8f8bdc110708ab192c7f4836cb238296760aaf93be",
+    "model_settings": {
+      "engine": "tesseract-cli",
+      "precision": "none",
+      "accuracy_pages_in_flight": 1,
+      "prompt": null,
+      "image_settings": {},
+      "env": {
+        "OMP_THREAD_LIMIT": "1"
+      },
+      "extra_args": [
+        "--oem",
+        "1",
+        "--psm",
+        "3",
+        "-l",
+        "eng"
+      ]
+    },
+    "dataset": "readoc",
+    "dataset_version": "0.1",
+    "manifest_sha256": "d1b1d26cccef422e2acc3e80adf782be2ddc38009e60d45a935b35bb6639ce86",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "tesseract",
+  "model_version": "5.5.5",
+  "weights_revisions": [
+    {
+      "id": "tessdata_fast",
+      "source": "github",
+      "repo": "tesseract-ocr/tessdata_fast",
+      "revision": "87416418657359cb625c412a48b6e1d6d41c29bd"
+    }
+  ],
+  "image_digest": "sha256:50561dafbe24af7bbe21bb8f8bdc110708ab192c7f4836cb238296760aaf93be",
+  "harness_version": "1",
+  "created_at": "2026-12-04T17:05:31Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "provisioning": "spot",
+    "region": "us-east1",
+    "zone": "us-east1-b",
+    "cpu_platform": "Intel Emerald Rapids",
+    "gpu_model": null,
+    "driver_version": null,
+    "startup_seconds": 0.003,
+    "wall_seconds": 1273.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 6.27,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "readoc",
+  "dataset_version": "0.1",
+  "pages": {
+    "total": 1311,
+    "succeeded": 1311,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 1269.124308,
+    "median_page_seconds": 0.86204,
+    "p95_page_seconds": 2.033014
+  },
+  "raw_outputs": {
+    "archive_name": "tesseract__readoc__5053c04da0ba.tar.gz",
+    "archive_sha256": "4227b3468bcfdbaaa0bb674e43ba312c0474d47b7eda65a0f49bc5f133534e45",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "readoc",
+    "scorer_version": "0.1",
+    "scorer_commit": "afa047715184ac319046ce0230a6109cd270e6fc",
+    "scorer_image_digest": "sha256:64a4d2afb60a3923f3aa04ce99867c1f2442db125d30541f23e4fed789fdbe06",
+    "scored_at": "2026-12-05T16:06:47Z",
+    "overall": 2.6922,
+    "metrics": {
+      "head_teds": 2.6922,
+      "head_eds": 3.901,
+      "text_eds": 79.8449,
+      "text_f1": 79.039,
+      "table_teds": 0.0,
+      "seg_kt": 0.9778,
+      "word_kt": 0.9839
+    },
+    "by_doc_type": {
+      "arxiv": {
+        "overall": 0.2472,
+        "docs": 55,
+        "head_teds": 0.2472,
+        "head_eds": 1.5576,
+        "text_eds": 76.9208,
+        "text_f1": 75.0405,
+        "table_teds": 0.0,
+        "seg_kt": 0.9715,
+        "word_kt": 0.9752
+      },
+      "github": {
+        "overall": 4.4852,
+        "docs": 75,
+        "head_teds": 4.4852,
+        "head_eds": 5.6194,
+        "text_eds": 81.9893,
+        "text_f1": 81.9712,
+        "table_teds": null,
+        "seg_kt": 0.9825,
+        "word_kt": 0.9902
+      }
+    }
+  }
+}

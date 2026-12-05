@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "test_key": "6a84078ae6c97773de8e221c187ea54b847cb5f011eb469386f841dbb6cd4d82",
+  "identity": {
+    "kind": "probe",
+    "model": "olmocr-2",
+    "weights_revisions": [
+      {
+        "id": "olmocr_2",
+        "source": "huggingface",
+        "repo": "allenai/olmOCR-2-7B-1025-FP8",
+        "revision": "40bd7202494b8264ee17ada08b401b5aab7a9ce1"
+      }
+    ],
+    "image_digest": "sha256:95071786a7958942a4988db543a988a119b6fa98553e8b365440f17440239eef",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "fp8",
+      "accuracy_pages_in_flight": 4,
+      "max_tokens": 8000,
+      "temperature": 0.1,
+      "prompt": null,
+      "image_settings": {
+        "target_longest_image_dim": 1288
+      },
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1",
+        "--max-model-len",
+        "16384"
+      ]
+    },
+    "probe_set_version": "1",
+    "manifest_sha256": "359384f4ceaf4354055315949b22543d89aa701823328ae9591d36e3b7b35368",
+    "harness_version": "1"
+  },
+  "kind": "probe",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "olmocr-2",
+  "model_version": "7B-1025-FP8",
+  "weights_revisions": [
+    {
+      "id": "olmocr_2",
+      "source": "huggingface",
+      "repo": "allenai/olmOCR-2-7B-1025-FP8",
+      "revision": "40bd7202494b8264ee17ada08b401b5aab7a9ce1"
+    }
+  ],
+  "image_digest": "sha256:95071786a7958942a4988db543a988a119b6fa98553e8b365440f17440239eef",
+  "harness_version": "1",
+  "created_at": "2026-12-04T19:29:11Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 198.07,
+    "wall_seconds": 147.0,
+    "peak_gpu_mem_mb": 19582.0,
+    "cpu_util_pct": 15.3,
+    "gpu_util_pct": 19.31
+  },
+  "probe_set_version": "1",
+  "pages": {
+    "total": 3,
+    "succeeded": 3,
+    "failed": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 21.956953
+  },
+  "checks": {
+    "bounding_boxes": {
+      "declared": "no",
+      "probe_status": "not_applicable",
+      "scripted_passed": true,
+      "evidence": "pages/probe_bbox.md (3/3 substrings)",
+      "notes": "Capability declared as 'no'; probe check informational only."
+    },
+    "figures_charts": {
+      "declared": "no",
+      "probe_status": "not_applicable",
+      "scripted_passed": true,
+      "evidence": "pages/probe_chart.md (3/3 substrings)",
+      "notes": "Capability declared as 'no'; probe check informational only."
+    },
+    "forms": {
+      "declared": "partial",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_form.md (4/4 substrings)",
+      "notes": "All scripted probe checks passed."
+    }
+  }
+}

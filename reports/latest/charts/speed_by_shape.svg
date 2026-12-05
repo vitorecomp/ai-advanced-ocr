@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 502" width="760" height="502" role="img">
+  <title>Throughput by Model and Machine Shape</title>
+  <desc>Median pages per second across measured machine shapes.</desc>
+  <rect width="760" height="502" fill="#ffffff" rx="8"/>
+  <text x="24" y="30" font-family="sans-serif" font-size="16" font-weight="700" fill="#0f172a">Throughput by Model and Machine Shape (pages/s)</text>
+  <text x="210" y="70" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Chandra 2 (chandra-ocr-2) [rtxpro6000]</text>
+  <rect x="220" y="57" width="15.0" height="20" rx="3" fill="#2563eb"/>
+  <text x="243.0" y="71" font-family="sans-serif" font-size="11" fill="#0f172a">0.07 p/s</text>
+  <text x="210" y="104" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Docling 2.155.0 [cpu16]</text>
+  <rect x="220" y="91" width="56.1" height="20" rx="3" fill="#059669"/>
+  <text x="284.1" y="105" font-family="sans-serif" font-size="11" fill="#0f172a">0.26 p/s</text>
+  <text x="210" y="138" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Docling 2.155.0 [l4]</text>
+  <rect x="220" y="125" width="30.8" height="20" rx="3" fill="#059669"/>
+  <text x="258.8" y="139" font-family="sans-serif" font-size="11" fill="#0f172a">0.15 p/s (CPU-bound)</text>
+  <text x="210" y="172" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Docling 2.155.0 [rtxpro6000]</text>
+  <rect x="220" y="159" width="129.5" height="20" rx="3" fill="#059669"/>
+  <text x="357.5" y="173" font-family="sans-serif" font-size="11" fill="#0f172a">0.61 p/s</text>
+  <text x="210" y="206" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">dots.mocr (3B) [rtxpro6000]</text>
+  <rect x="220" y="193" width="88.6" height="20" rx="3" fill="#2563eb"/>
+  <text x="316.6" y="207" font-family="sans-serif" font-size="11" fill="#0f172a">0.42 p/s</text>
+  <text x="210" y="240" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">olmOCR 2 (7B-1025-FP8) [rtxpro6000]</text>
+  <rect x="220" y="227" width="77.2" height="20" rx="3" fill="#2563eb"/>
+  <text x="305.2" y="241" font-family="sans-serif" font-size="11" fill="#0f172a">0.36 p/s</text>
+  <text x="210" y="274" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">OvisOCR3 (0.8B) [l4]</text>
+  <rect x="220" y="261" width="56.0" height="20" rx="3" fill="#2563eb"/>
+  <text x="284.0" y="275" font-family="sans-serif" font-size="11" fill="#0f172a">0.26 p/s</text>
+  <text x="210" y="308" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">OvisOCR3 (0.8B) [rtxpro6000]</text>
+  <rect x="220" y="295" width="215.2" height="20" rx="3" fill="#2563eb"/>
+  <text x="443.2" y="309" font-family="sans-serif" font-size="11" fill="#0f172a">1.01 p/s</text>
+  <text x="210" y="342" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">PaddleOCR-VL-1.6 (0.9B) [l4]</text>
+  <rect x="220" y="329" width="38.0" height="20" rx="3" fill="#2563eb"/>
+  <text x="266.0" y="343" font-family="sans-serif" font-size="11" fill="#0f172a">0.18 p/s</text>
+  <text x="210" y="376" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">PaddleOCR-VL-1.6 (0.9B) [rtxpro6000]</text>
+  <rect x="220" y="363" width="95.8" height="20" rx="3" fill="#2563eb"/>
+  <text x="323.8" y="377" font-family="sans-serif" font-size="11" fill="#0f172a">0.45 p/s</text>
+  <text x="210" y="410" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Qwen3.5-9B [rtxpro6000]</text>
+  <rect x="220" y="397" width="52.2" height="20" rx="3" fill="#7c3aed"/>
+  <text x="280.2" y="411" font-family="sans-serif" font-size="11" fill="#0f172a">0.25 p/s</text>
+  <text x="210" y="444" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Tesseract OCR 5.5.5 [cpu16]</text>
+  <rect x="220" y="431" width="373.9" height="20" rx="3" fill="#d97706"/>
+  <text x="601.9" y="445" font-family="sans-serif" font-size="11" fill="#0f172a">1.76 p/s</text>
+</svg>

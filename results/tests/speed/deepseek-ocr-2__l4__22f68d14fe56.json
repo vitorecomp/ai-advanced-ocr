@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "test_key": "22f68d14fe56f0c348e290e317888b1ca8dc41a4924083b04df9fcd663e0854f",
+  "identity": {
+    "kind": "speed",
+    "model": "deepseek-ocr-2",
+    "weights_revisions": [
+      {
+        "id": "deepseek_ocr_2",
+        "source": "huggingface",
+        "repo": "deepseek-ai/DeepSeek-OCR-2",
+        "revision": "aaa02f3811945a91062062994c5c4a3f4c0af2b0"
+      }
+    ],
+    "image_digest": "sha256:c21f5d57d4c9f876f680d253889935773bc2fc2a94893d0a55082a6b8fad7997",
+    "model_settings": {
+      "engine": "transformers",
+      "precision": "bf16",
+      "max_pages_in_flight": 8,
+      "prompt": "<image>\n<|grounding|>Convert the document to markdown. ",
+      "image_settings": {
+        "base_size": 1024,
+        "image_size": 768,
+        "crop_mode": true
+      },
+      "env": {},
+      "extra_args": []
+    },
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "gpu_type": "nvidia-l4",
+    "gpu_count": 1,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "model_error",
+    "message": "Adapter load failed",
+    "detail": "This modeling file requires the following packages that were not found in your environment: torchvision. Run `pip install torchvision`"
+  },
+  "model": "deepseek-ocr-2",
+  "model_version": "2.0",
+  "weights_revisions": [
+    {
+      "id": "deepseek_ocr_2",
+      "source": "huggingface",
+      "repo": "deepseek-ai/DeepSeek-OCR-2",
+      "revision": "aaa02f3811945a91062062994c5c4a3f4c0af2b0"
+    }
+  ],
+  "image_digest": "sha256:c21f5d57d4c9f876f680d253889935773bc2fc2a94893d0a55082a6b8fad7997",
+  "harness_version": "1",
+  "created_at": "2026-12-04T13:17:02Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 245.0,
+    "wall_seconds": 10.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 16.66,
+    "gpu_util_pct": 0.0
+  },
+  "shape": "l4",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 1,
+  "startup": {
+    "image_pull_seconds": 196.0,
+    "weight_download_seconds": 49.0,
+    "model_load_seconds": 0.0,
+    "total_seconds": 245.0
+  },
+  "sweep": [],
+  "passes": [],
+  "summary": {
+    "valid": false,
+    "invalid_reason": null,
+    "pages_per_second_median": 0.0,
+    "pages_per_second_min": 0.0,
+    "pages_per_second_max": 0.0,
+    "latency_p1_median_seconds": 0.0,
+    "latency_p1_p95_seconds": 0.0,
+    "failed_pages_total": 0,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

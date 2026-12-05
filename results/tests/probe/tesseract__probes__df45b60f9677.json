@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "test_key": "df45b60f967793ec08f35eb4bff5925f15dfdfc778c9fd8f3b98bb5afe7b0317",
+  "identity": {
+    "kind": "probe",
+    "model": "tesseract",
+    "weights_revisions": [
+      {
+        "id": "tessdata_fast",
+        "source": "github",
+        "repo": "tesseract-ocr/tessdata_fast",
+        "revision": "87416418657359cb625c412a48b6e1d6d41c29bd"
+      }
+    ],
+    "image_digest": "sha256:50561dafbe24af7bbe21bb8f8bdc110708ab192c7f4836cb238296760aaf93be",
+    "model_settings": {
+      "engine": "tesseract-cli",
+      "precision": "none",
+      "accuracy_pages_in_flight": 1,
+      "prompt": null,
+      "image_settings": {},
+      "env": {
+        "OMP_THREAD_LIMIT": "1"
+      },
+      "extra_args": [
+        "--oem",
+        "1",
+        "--psm",
+        "3",
+        "-l",
+        "eng"
+      ]
+    },
+    "probe_set_version": "1",
+    "manifest_sha256": "359384f4ceaf4354055315949b22543d89aa701823328ae9591d36e3b7b35368",
+    "harness_version": "1"
+  },
+  "kind": "probe",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "tesseract",
+  "model_version": "5.5.5",
+  "weights_revisions": [
+    {
+      "id": "tessdata_fast",
+      "source": "github",
+      "repo": "tesseract-ocr/tessdata_fast",
+      "revision": "87416418657359cb625c412a48b6e1d6d41c29bd"
+    }
+  ],
+  "image_digest": "sha256:50561dafbe24af7bbe21bb8f8bdc110708ab192c7f4836cb238296760aaf93be",
+  "harness_version": "1",
+  "created_at": "2026-12-04T16:50:56Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "provisioning": "spot",
+    "region": "us-east4",
+    "zone": "us-east4-a",
+    "cpu_platform": "Intel Emerald Rapids",
+    "gpu_model": null,
+    "driver_version": null,
+    "startup_seconds": 0.003,
+    "wall_seconds": 2.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 6.26,
+    "gpu_util_pct": 0.0
+  },
+  "probe_set_version": "1",
+  "pages": {
+    "total": 3,
+    "succeeded": 3,
+    "failed": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 0.681926
+  },
+  "checks": {
+    "bounding_boxes": {
+      "declared": "yes",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_bbox.md (3/3 substrings); boxes/probe_bbox.json (valid)",
+      "notes": "All scripted probe checks passed."
+    },
+    "figures_charts": {
+      "declared": "no",
+      "probe_status": "not_applicable",
+      "scripted_passed": true,
+      "evidence": "pages/probe_chart.md (3/3 substrings)",
+      "notes": "Capability declared as 'no'; probe check informational only."
+    },
+    "forms": {
+      "declared": "partial",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_form.md (4/4 substrings)",
+      "notes": "All scripted probe checks passed."
+    }
+  }
+}

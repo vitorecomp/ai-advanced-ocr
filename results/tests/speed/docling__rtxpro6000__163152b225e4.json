@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "test_key": "163152b225e486557ae741fb0cdc5531fb35087c1f7c2648e971aaa7f23a4b12",
+  "identity": {
+    "kind": "speed",
+    "model": "docling",
+    "weights_revisions": [
+      {
+        "id": "docling_layout_heron",
+        "source": "huggingface",
+        "repo": "docling-project/docling-layout-heron",
+        "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
+      },
+      {
+        "id": "docling_models",
+        "source": "huggingface",
+        "repo": "docling-project/docling-models",
+        "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23"
+      }
+    ],
+    "image_digest": "sha256:078faf29424d13fc77bf312dcf42b21c5d8b39b458f1e75c8ffc3c6e69fde5cd",
+    "model_settings": {
+      "engine": "docling-sdk",
+      "precision": "fp32",
+      "max_pages_in_flight": 8,
+      "prompt": null,
+      "image_settings": {
+        "do_ocr": true,
+        "do_table_structure": true,
+        "table_mode": "accurate",
+        "ocr_engine": "rapidocr"
+      },
+      "env": {},
+      "extra_args": []
+    },
+    "shape": "rtxpro6000",
+    "machine_type": "g4-standard-48",
+    "gpu_type": "nvidia-rtx-pro-6000",
+    "gpu_count": 1,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "docling",
+  "model_version": "2.155.0",
+  "weights_revisions": [
+    {
+      "id": "docling_layout_heron",
+      "source": "huggingface",
+      "repo": "docling-project/docling-layout-heron",
+      "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
+    },
+    {
+      "id": "docling_models",
+      "source": "huggingface",
+      "repo": "docling-project/docling-models",
+      "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23"
+    }
+  ],
+  "image_digest": "sha256:078faf29424d13fc77bf312dcf42b21c5d8b39b458f1e75c8ffc3c6e69fde5cd",
+  "harness_version": "1",
+  "created_at": "2026-12-04T12:41:23Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "rtxpro6000",
+    "machine_type": "g4-standard-48",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-b",
+    "cpu_platform": "AMD Turin",
+    "gpu_model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "driver_version": "620.70.06",
+    "startup_seconds": 117.99,
+    "wall_seconds": 2986.0,
+    "peak_gpu_mem_mb": 3733.0,
+    "cpu_util_pct": 14.92,
+    "gpu_util_pct": 3.5
+  },
+  "shape": "rtxpro6000",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 8,
+  "startup": {
+    "image_pull_seconds": 116.0,
+    "weight_download_seconds": 0.0,
+    "model_load_seconds": 1.990238,
+    "total_seconds": 117.99
+  },
+  "sweep": [
+    {
+      "pages_in_flight": 1,
+      "duration_seconds": 120.93217,
+      "pages_processed": 47,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.3886,
+      "peak_gpu_mem_mb": 1811.0,
+      "cpu_util_pct": 7.65,
+      "gpu_util_pct": 2.76,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 2,
+      "duration_seconds": 121.948676,
+      "pages_processed": 68,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.5576,
+      "peak_gpu_mem_mb": 2357.0,
+      "cpu_util_pct": 9.91,
+      "gpu_util_pct": 4.92,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 4,
+      "duration_seconds": 127.871809,
+      "pages_processed": 88,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.6882,
+      "peak_gpu_mem_mb": 2705.0,
+      "cpu_util_pct": 13.45,
+      "gpu_util_pct": 4.3,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 8,
+      "duration_seconds": 129.58173,
+      "pages_processed": 120,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.9261,
+      "peak_gpu_mem_mb": 3417.0,
+      "cpu_util_pct": 18.51,
+      "gpu_util_pct": 6.47,
+      "status": "ok"
+    }
+  ],
+  "passes": [
+    {
+      "pass_index": 1,
+      "pages_in_flight": 8,
+      "pages_processed": 500,
+      "failed_pages": 1,
+      "valid": true,
+      "duration_seconds": 819.175601,
+      "pages_per_second": 0.6104,
+      "peak_gpu_mem_mb": 3637.0,
+      "cpu_util_pct": 15.57,
+      "gpu_util_pct": 3.24
+    },
+    {
+      "pass_index": 2,
+      "pages_in_flight": 8,
+      "pages_processed": 500,
+      "failed_pages": 1,
+      "valid": true,
+      "duration_seconds": 817.63708,
+      "pages_per_second": 0.6115,
+      "peak_gpu_mem_mb": 3695.0,
+      "cpu_util_pct": 15.53,
+      "gpu_util_pct": 3.59
+    },
+    {
+      "pass_index": 3,
+      "pages_in_flight": 8,
+      "pages_processed": 500,
+      "failed_pages": 1,
+      "valid": true,
+      "duration_seconds": 830.285222,
+      "pages_per_second": 0.6022,
+      "peak_gpu_mem_mb": 3733.0,
+      "cpu_util_pct": 15.34,
+      "gpu_util_pct": 3.3
+    }
+  ],
+  "summary": {
+    "valid": true,
+    "invalid_reason": null,
+    "pages_per_second_median": 0.6104,
+    "pages_per_second_min": 0.6022,
+    "pages_per_second_max": 0.6115,
+    "latency_p1_median_seconds": 2.236618,
+    "latency_p1_p95_seconds": 5.286428,
+    "failed_pages_total": 3,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

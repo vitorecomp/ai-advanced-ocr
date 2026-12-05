@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "test_key": "703499d87d8c4e6d31425bdd649811e4805c9f2f5f9e67fcc36cdc83abfe6c77",
+  "identity": {
+    "kind": "speed",
+    "model": "chandra-2",
+    "weights_revisions": [
+      {
+        "id": "chandra_ocr_2",
+        "source": "huggingface",
+        "repo": "datalab-to/chandra-ocr-2",
+        "revision": "af93b47dba1b47b6640c86ccf487ed2260ab9a09"
+      }
+    ],
+    "image_digest": "sha256:806e8fe8fcd63131ac6e1faeac12135d8fa078b2c8076bd7c93be59c79a509eb",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "max_pages_in_flight": 16,
+      "prompt_type": "ocr_layout",
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1"
+      ]
+    },
+    "shape": "rtxpro6000",
+    "machine_type": "g4-standard-48",
+    "gpu_type": "nvidia-rtx-pro-6000",
+    "gpu_count": 1,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "chandra-2",
+  "model_version": "0.3.0",
+  "weights_revisions": [
+    {
+      "id": "chandra_ocr_2",
+      "source": "huggingface",
+      "repo": "datalab-to/chandra-ocr-2",
+      "revision": "af93b47dba1b47b6640c86ccf487ed2260ab9a09"
+    }
+  ],
+  "image_digest": "sha256:806e8fe8fcd63131ac6e1faeac12135d8fa078b2c8076bd7c93be59c79a509eb",
+  "harness_version": "1",
+  "created_at": "2026-12-04T13:07:39Z",
+  "run_id": "20261204T113931Z_4f28bacd",
+  "execution": {
+    "shape": "rtxpro6000",
+    "machine_type": "g4-standard-48",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-b",
+    "cpu_platform": "AMD Turin",
+    "gpu_model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "driver_version": "620.70.06",
+    "startup_seconds": 592.396,
+    "wall_seconds": 4445.0,
+    "peak_gpu_mem_mb": 88607.0,
+    "cpu_util_pct": 2.58,
+    "gpu_util_pct": 93.16
+  },
+  "shape": "rtxpro6000",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 1,
+  "startup": {
+    "image_pull_seconds": 321.0,
+    "weight_download_seconds": 86.0,
+    "model_load_seconds": 185.395767,
+    "total_seconds": 592.396
+  },
+  "sweep": [
+    {
+      "pages_in_flight": 1,
+      "duration_seconds": 121.911729,
+      "pages_processed": 8,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0656,
+      "peak_gpu_mem_mb": 88605.0,
+      "cpu_util_pct": 2.58,
+      "gpu_util_pct": 97.94,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 2,
+      "duration_seconds": 314.43784,
+      "pages_processed": 14,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0445,
+      "peak_gpu_mem_mb": 88607.0,
+      "cpu_util_pct": 2.61,
+      "gpu_util_pct": 98.71,
+      "status": "throughput_drop"
+    }
+  ],
+  "passes": [
+    {
+      "pass_index": 1,
+      "pages_in_flight": 1,
+      "pages_processed": 83,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 1208.336319,
+      "pages_per_second": 0.0687,
+      "peak_gpu_mem_mb": 88607.0,
+      "cpu_util_pct": 2.58,
+      "gpu_util_pct": 96.97
+    },
+    {
+      "pass_index": 2,
+      "pages_in_flight": 1,
+      "pages_processed": 91,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 1290.357436,
+      "pages_per_second": 0.0705,
+      "peak_gpu_mem_mb": 88607.0,
+      "cpu_util_pct": 2.58,
+      "gpu_util_pct": 97.38
+    },
+    {
+      "pass_index": 3,
+      "pages_in_flight": 1,
+      "pages_processed": 91,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 1289.142817,
+      "pages_per_second": 0.0706,
+      "peak_gpu_mem_mb": 88607.0,
+      "cpu_util_pct": 2.58,
+      "gpu_util_pct": 97.47
+    }
+  ],
+  "summary": {
+    "valid": true,
+    "invalid_reason": null,
+    "pages_per_second_median": 0.0705,
+    "pages_per_second_min": 0.0687,
+    "pages_per_second_max": 0.0706,
+    "latency_p1_median_seconds": 11.273631,
+    "latency_p1_p95_seconds": 31.07056,
+    "failed_pages_total": 0,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}
