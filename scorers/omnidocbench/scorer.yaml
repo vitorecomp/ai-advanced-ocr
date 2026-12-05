@@ -19,6 +19,8 @@ command:
   - "{manifest}"
   - --output-json
   - "{output_json}"
+  - --workers
+  - "{workers}"
 metrics_schema:
   overall_key: overall
   higher_is_better: true

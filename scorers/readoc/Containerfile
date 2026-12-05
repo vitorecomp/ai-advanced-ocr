@@ -18,7 +18,7 @@ RUN git clone https://github.com/icip-cas/READoc.git /opt/readoc \
     && rm -f /tmp/reqs.txt \
     && mkdir -p "${NLTK_DATA}" \
     && python -c "import nltk; nltk.download('wordnet', download_dir='/opt/nltk_data', quiet=True); nltk.download('omw-1.4', download_dir='/opt/nltk_data', quiet=True)" \
-    && chmod -R a+rwX "${NLTK_DATA}"
+    && chmod -R a+rX,go-w "${NLTK_DATA}"
 
 COPY score_entrypoint.py /opt/readoc/score_entrypoint.py
 RUN chmod -R a+rX /opt/readoc

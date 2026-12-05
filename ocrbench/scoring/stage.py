@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import tarfile
 import tempfile
+import threading
 from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -171,6 +175,79 @@ def _load_datasets_with_private(
     return datasets
 
 
+_MAX_AUTO_JOBS = 24
+_MAX_AUTO_WORKERS_PER_JOB = 32
+_SCORER_PRIORITY: dict[str, int] = {
+    "omnidocbench": 0,
+    "mdpbench": 0,
+    "olmocr_bench": 1,
+    "readoc": 2,
+    "bressay": 3,
+    "portuguese": 3,
+    "sample": 4,
+}
+
+
+@dataclass(frozen=True)
+class _ScoreJob:
+    res_path: Path
+    res_data: dict[str, Any]
+    ds_id: str
+    dataset: DatasetManifest
+    scorer: ScorerManifest
+    digest: str
+
+
+def _scorer_supports_workers(scorer: ScorerManifest) -> bool:
+    return any("{workers}" in tok for tok in scorer.command)
+
+
+def _resolve_concurrency(
+    jobs_list: Sequence[_ScoreJob],
+    *,
+    requested_jobs: int | None,
+    requested_workers: int | None,
+    cpu_count: int | None = None,
+) -> tuple[int, int]:
+    """Compute (parallel_jobs, per_scorer_workers) to saturate host CPUs safely."""
+    if requested_jobs is not None and requested_jobs < 1:
+        raise BenchError(f"--jobs must be >= 1, got {requested_jobs}")
+    if requested_workers is not None and requested_workers < 1:
+        raise BenchError(f"--workers must be >= 1, got {requested_workers}")
+
+    n_tasks = len(jobs_list)
+    if n_tasks == 0:
+        return (1, requested_workers or 1)
+
+    cpus = max(1, cpu_count if cpu_count is not None else (os.cpu_count() or 1))
+    if requested_jobs is None:
+        parallel_jobs = min(n_tasks, max(1, min(cpus, _MAX_AUTO_JOBS)))
+    else:
+        parallel_jobs = min(n_tasks, requested_jobs)
+
+    if requested_workers is not None:
+        return (parallel_jobs, requested_workers)
+
+    n_multi = sum(1 for item in jobs_list if _scorer_supports_workers(item.scorer))
+    if n_multi == 0:
+        return (parallel_jobs, 1)
+
+    concurrent_multi = min(parallel_jobs, n_multi)
+    other_concurrent = max(0, parallel_jobs - concurrent_multi)
+    reserved = min(other_concurrent, cpus // 4)
+    budget = max(1, cpus - reserved)
+    workers = max(1, min(_MAX_AUTO_WORKERS_PER_JOB, budget // concurrent_multi))
+    return (parallel_jobs, workers)
+
+
+def _parse_optional_int(value: Any, name: str) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise BenchError(f"--{name} must be an integer, got {value!r}")
+    return value
+
+
 def score_stage(
     options: Mapping[str, Any],
     *,
@@ -189,6 +266,8 @@ def score_stage(
     container_runtime = (
         str(options["container_runtime"]) if options.get("container_runtime") else None
     )
+    requested_jobs = _parse_optional_int(options.get("jobs"), "jobs")
+    requested_workers = _parse_optional_int(options.get("workers"), "workers")
 
     lock_path = Path(options.get("images_lock") or (repo_root / "images.lock.yaml"))
     images_lock: ImagesLock | None = load_images_lock(lock_path) if lock_path.is_file() else None
@@ -197,52 +276,105 @@ def score_stage(
     )
 
     scorer_cache: dict[str, ScorerManifest] = {}
+    pending_jobs: list[_ScoreJob] = []
+    for res_path in _iter_accuracy_result_files(results_dir):
+        res_data = json.loads(res_path.read_text(encoding="utf-8"))
+        ds_id = str(res_data.get("dataset", ""))
+        if ds_id not in datasets:
+            continue
+        dataset = datasets[ds_id]
+        if not dataset.scorer:
+            continue
+        if dataset.scorer not in scorer_cache:
+            scorer_cache[dataset.scorer] = load_scorer_manifest(
+                scorers_dir / dataset.scorer / "scorer.yaml"
+            )
+        scorer = scorer_cache[dataset.scorer]
+        digest = resolve_scorer_digest(scorer, repo_root=repo_root, images_lock=images_lock)
+        if not needs_rescore(res_data, scorer, scorer_image_digest=digest, force=force):
+            continue
+        pending_jobs.append(
+            _ScoreJob(
+                res_path=res_path,
+                res_data=res_data,
+                ds_id=ds_id,
+                dataset=dataset,
+                scorer=scorer,
+                digest=digest,
+            )
+        )
+
+    if not pending_jobs:
+        print("All finished accuracy results are already scored.", flush=True)
+        return 0
+
+    # Longest-processing-time-first ordering minimizes wall-clock tail latency.
+    pending_jobs.sort(
+        key=lambda item: (_SCORER_PRIORITY.get(item.scorer.id, 3), item.res_path.name)
+    )
+    parallel_jobs, per_scorer_workers = _resolve_concurrency(
+        pending_jobs,
+        requested_jobs=requested_jobs,
+        requested_workers=requested_workers,
+    )
+    print(
+        f"Scoring {len(pending_jobs)} accuracy result(s) with jobs={parallel_jobs}, "
+        f"per-scorer workers={per_scorer_workers} (host CPUs={os.cpu_count() or 1})...",
+        flush=True,
+    )
+
+    print_lock = threading.Lock()
     scored_count = 0
 
     with tempfile.TemporaryDirectory(prefix="bench_score_stage_") as tmpdir:
         tmp_root = Path(tmpdir)
-        for res_path in _iter_accuracy_result_files(results_dir):
-            res_data = json.loads(res_path.read_text(encoding="utf-8"))
-            ds_id = str(res_data.get("dataset", ""))
-            if ds_id not in datasets:
-                continue
-            dataset = datasets[ds_id]
-            if not dataset.scorer:
-                continue
-            if dataset.scorer not in scorer_cache:
-                scorer_cache[dataset.scorer] = load_scorer_manifest(
-                    scorers_dir / dataset.scorer / "scorer.yaml"
-                )
-            scorer = scorer_cache[dataset.scorer]
-            digest = resolve_scorer_digest(scorer, repo_root=repo_root, images_lock=images_lock)
-            if not needs_rescore(res_data, scorer, scorer_image_digest=digest, force=force):
-                continue
 
+        def _run_one(job: _ScoreJob) -> None:
+            nonlocal scored_count
             preds_dir = _resolve_predictions_dir(
-                res_data,
+                job.res_data,
                 work_dir=work_dir,
                 tmp_extract_dir=tmp_root,
                 release_downloader=release_downloader,
             )
-            gt_dir = _resolve_ground_truth_dir(dataset, work_dir=work_dir)
+            gt_dir = _resolve_ground_truth_dir(job.dataset, work_dir=work_dir)
+            workers_arg = per_scorer_workers if _scorer_supports_workers(job.scorer) else None
             scoring_payload = score_outputs(
                 predictions_dir=preds_dir,
                 ground_truth_dir=gt_dir,
-                dataset=dataset,
-                scorer=scorer,
-                local=local or (scorer.id == "sample"),
-                scorer_image_digest=digest,
+                dataset=job.dataset,
+                scorer=job.scorer,
+                local=local or (job.scorer.id == "sample"),
+                scorer_image_digest=job.digest,
                 images_lock=images_lock,
                 container_runtime=container_runtime,
                 command_runner=command_runner,
+                workers=workers_arg,
             )
-            res_data["scoring"] = scoring_payload
-            write_result(res_path, res_data)
-            scored_count += 1
-            print(
-                f"Scored {res_data.get('model')} on {ds_id}: overall={scoring_payload['overall']}"
-            )
+            job.res_data["scoring"] = scoring_payload
+            write_result(job.res_path, job.res_data)
+            with print_lock:
+                scored_count += 1
+                print(
+                    f"[{scored_count}/{len(pending_jobs)}] Scored {job.res_data.get('model')} "
+                    f"on {job.ds_id}: overall={scoring_payload['overall']}",
+                    flush=True,
+                )
 
-    if scored_count == 0:
-        print("All finished accuracy results are already scored.")
+        if parallel_jobs == 1:
+            for job in pending_jobs:
+                _run_one(job)
+        else:
+            first_error: BaseException | None = None
+            with ThreadPoolExecutor(max_workers=parallel_jobs) as executor:
+                futures = [executor.submit(_run_one, job) for job in pending_jobs]
+                for fut in as_completed(futures):
+                    try:
+                        fut.result()
+                    except BaseException as exc:
+                        if first_error is None:
+                            first_error = exc
+            if first_error is not None:
+                raise first_error
+
     return 0

@@ -278,3 +278,29 @@ def test_cli_loads_dotenv_and_respects_flag_and_shell_precedence(
     monkeypatch.setenv("GCP_PROJECT", "proj-from-shell")
     assert cli.main(["init"]) == 0
     assert seen[-1][0]["project"] == "proj-from-shell"
+
+
+def test_cli_score_parallel_flags(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_bench_env(monkeypatch)
+    recorded: list[dict[str, Any]] = []
+    fake_scoring = ModuleType("ocrbench.scoring")
+
+    def _fake_score_stage(options: dict[str, Any]) -> int:
+        recorded.append(options)
+        return 0
+
+    fake_scoring.score_stage = _fake_score_stage  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "ocrbench.scoring", fake_scoring)
+    monkeypatch.setattr(cli, "_repo_root", lambda: tmp_path)
+
+    assert cli.main(["score", "--jobs", "8", "--workers", "16"]) == 0
+    assert recorded[-1]["jobs"] == 8
+    assert recorded[-1]["workers"] == 16
+
+    assert cli.main(["score", "-j", "4"]) == 0
+    assert recorded[-1]["jobs"] == 4
+    assert recorded[-1]["workers"] is None
+
+    assert cli.main(["score"]) == 0
+    assert recorded[-1]["jobs"] is None
+    assert recorded[-1]["workers"] is None

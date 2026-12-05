@@ -100,12 +100,14 @@ def _format_command(
     ground_truth_dir: Path,
     manifest_path: Path | None,
     output_json: Path,
+    workers: int | None = None,
 ) -> list[str]:
     mapping = {
         "predictions_dir": str(predictions_dir),
         "ground_truth_dir": str(ground_truth_dir),
         "manifest": str(manifest_path) if manifest_path is not None else "",
         "output_json": str(output_json),
+        "workers": str(workers) if workers is not None else "",
     }
     formatted: list[str] = []
     skip_next = False
@@ -115,6 +117,10 @@ def _format_command(
             continue
         if token == "--manifest" and idx + 1 < len(template) and "{manifest}" in template[idx + 1]:
             if manifest_path is None:
+                skip_next = True
+                continue
+        if token == "--workers" and idx + 1 < len(template) and "{workers}" in template[idx + 1]:
+            if workers is None:
                 skip_next = True
                 continue
         formatted.append(token.format(**mapping))
@@ -155,8 +161,11 @@ def score_outputs(
     images_lock: ImagesLock | None = None,
     container_runtime: str | None = None,
     command_runner: CommandRunner | None = None,
+    workers: int | None = None,
 ) -> dict[str, Any]:
     """Score page predictions using the local sample scorer or pinned scorer container."""
+    if workers is not None and workers < 1:
+        raise ValidationError(f"Scorer workers must be >= 1, got {workers}")
     repo_root = _find_repo_root(dataset, scorer)
     lock = images_lock
     if lock is None and repo_root is not None:
@@ -192,6 +201,7 @@ def score_outputs(
                 ground_truth_dir=ground_truth_dir,
                 manifest_path=manifest_path,
                 output_json=output_json,
+                workers=workers,
             )
             if cmd and cmd[0] in ("python", "python3"):
                 cmd[0] = sys.executable
@@ -205,12 +215,27 @@ def score_outputs(
                 ground_truth_dir=Path("/work/ground_truth"),
                 manifest_path=Path("/work/manifest.json") if manifest_path else None,
                 output_json=Path("/work/output/score.json"),
+                workers=workers,
             )
             container_cmd = [
                 runtime,
                 "run",
                 "--rm",
                 "--network=none",
+                "--pids-limit",
+                "8192",
+                # Prevent nested OpenMP/BLAS/ImageMagick thread storms (e.g. ImageMagick
+                # defaulting to 127 OpenMP threads per CDM worker process on large hosts).
+                "-e",
+                "MAGICK_THREAD_LIMIT=1",
+                "-e",
+                "OMP_NUM_THREADS=1",
+                "-e",
+                "OPENBLAS_NUM_THREADS=1",
+                "-e",
+                "MKL_NUM_THREADS=1",
+                "-e",
+                "NUMEXPR_NUM_THREADS=1",
                 "-v",
                 f"{staged_preds.resolve()}:/work/predictions:ro",
                 "-v",
@@ -223,6 +248,28 @@ def score_outputs(
             if os.name == "posix" and runtime == "podman":
                 container_cmd.append("--userns=keep-id")
             container_cmd.extend(["--entrypoint", "", image_ref])
+            # Runtime compatibility guards for older pinned scorer images:
+            # 1) NLTK 3.10+ refuses group/world-writable NLTK_DATA dirs (`chmod a+rwX`).
+            # 2) OmniDocBench quick_match/TEDS deadlock when forked multiprocessing.Process
+            #    runs inside ThreadPoolExecutor(workers>1); clamp those two to 1 while keeping
+            #    cdm_workers=workers for full multi-process CDM scaling.
+            runtime_guard = (
+                "if [ -d /opt/nltk_data ] && "
+                '[ -n "$(find /opt/nltk_data -maxdepth 0 -perm /022 2>/dev/null)" ]; then '
+                "cp -a /opt/nltk_data /tmp/nltk_data && "
+                "chmod -R go-w /tmp/nltk_data && "
+                "export NLTK_DATA=/tmp/nltk_data; "
+                "fi; "
+                'if [ "${2:-}" = "/opt/omnidocbench/score_entrypoint.py" ] && '
+                "grep -q '\"match_workers\": workers' "
+                "/opt/omnidocbench/score_entrypoint.py 2>/dev/null; then "
+                'sed \'s/"match_workers": workers/"match_workers": 1/g; '
+                's/"teds_workers": workers/"teds_workers": 1/g\' '
+                "/opt/omnidocbench/score_entrypoint.py > /tmp/omnidoc_score_entrypoint.py && "
+                'py="$1"; shift 2; exec "$py" /tmp/omnidoc_score_entrypoint.py "$@"; '
+                'fi; exec "$@"'
+            )
+            container_cmd.extend(["sh", "-c", runtime_guard, "--"])
             container_cmd.extend(inner_cmd)
             runner(container_cmd, None)
 

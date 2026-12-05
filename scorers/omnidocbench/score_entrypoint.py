@@ -81,7 +81,11 @@ def build_eval_config(
             "metrics": {
                 "text_block": {"metric": ["Edit_dist"]},
                 "display_formula": formula_cfg,
-                "table": {"metric": ["TEDS", "Edit_dist"], "teds_workers": workers},
+                # Keep TEDS and quick_match single-threaded: upstream OmniDocBench spawns
+                # forked multiprocessing.Process workers inside ThreadPoolExecutor when >1,
+                # causing GIL contention and POSIX fork-in-threads futex deadlocks.
+                # CDM uses ProcessPoolExecutor cleanly and scales with cdm_workers.
+                "table": {"metric": ["TEDS", "Edit_dist"], "teds_workers": 1},
                 "reading_order": {"metric": ["Edit_dist"]},
             },
             "dataset": {
@@ -89,7 +93,7 @@ def build_eval_config(
                 "ground_truth": {"data_path": str(gt_json_path)},
                 "prediction": {"data_path": str(staged_pred_dir)},
                 "match_method": "quick_match",
-                "match_workers": workers,
+                "match_workers": 1,
                 "quick_match_truncated_timeout_sec": 300,
                 "match_timeout_sec": 420,
                 "timeout_fallback_max_chunk_span": 10,

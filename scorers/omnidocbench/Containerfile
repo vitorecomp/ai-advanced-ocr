@@ -88,7 +88,8 @@ RUN pip install --no-cache-dir "datasets>=2.14,<4.0" "huggingface-hub>=0.24,<1.0
 RUN mkdir -p "${HF_HOME}" "${NLTK_DATA}" \
     && python -c "import evaluate; evaluate.load('bleu'); evaluate.load('meteor')" \
     && python -c "import nltk; nltk.download('wordnet', download_dir='/opt/nltk_data', quiet=True); nltk.download('omw-1.4', download_dir='/opt/nltk_data', quiet=True)" \
-    && chmod -R a+rwX "${HF_HOME}" "${NLTK_DATA}" \
+    && chmod -R a+rwX "${HF_HOME}" \
+    && chmod -R a+rX,go-w "${NLTK_DATA}" \
     && chmod -R a+rX /opt/omnidocbench
 
 COPY score_entrypoint.py /opt/omnidocbench/score_entrypoint.py

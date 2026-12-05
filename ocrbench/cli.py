@@ -202,6 +202,22 @@ def _build_parser() -> argparse.ArgumentParser:
         if cloud_stage in ("prepare", "launch"):
             sp.add_argument("--wave", type=int, choices=(1, 2), help="Only this benchmark wave")
             sp.add_argument("--dataset", action="append", help="Only this dataset ID (repeatable)")
+        if cloud_stage == "score":
+            sp.add_argument(
+                "-j",
+                "--jobs",
+                type=int,
+                default=None,
+                metavar="N",
+                help="Accuracy tests to score concurrently (default: auto from host CPUs)",
+            )
+            sp.add_argument(
+                "--workers",
+                type=int,
+                default=None,
+                metavar="N",
+                help="Per-scorer internal workers where supported (default: auto)",
+            )
         if cloud_stage == "launch":
             sp.add_argument("--model", action="append", help="Only this model ID (repeatable)")
             sp.add_argument(
