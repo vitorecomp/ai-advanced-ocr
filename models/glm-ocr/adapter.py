@@ -13,6 +13,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from ocrbench.runner.contract import (
     AdapterBase,
     ModelRuntimeConfig,
@@ -117,6 +119,12 @@ class GLMOCRAdapter(AdapterBase):
         extra = [str(x) for x in (self.config.effective_settings.get("extra_args") or ())]
         if not extra:
             extra = ["--speculative-config", '{"method": "mtp", "num_speculative_tokens": 3}']
+        # Reserve VRAM for the co-located PP-DocLayoutV3 layout model (needs ~2.5 GiB on L4).
+        if not any(
+            arg == "--gpu-memory-utilization" or arg.startswith("--gpu-memory-utilization=")
+            for arg in extra
+        ):
+            extra = [*extra, "--gpu-memory-utilization", "0.65"]
         cmd = [
             vllm_bin,
             "serve",
@@ -132,30 +140,50 @@ class GLMOCRAdapter(AdapterBase):
         self._server_proc = subprocess.Popen(cmd)
         self._wait_for_server(port)
 
-        self._tmp_cfg_dir = tempfile.TemporaryDirectory(prefix="glmocr_cfg_")
-        cfg_path = Path(self._tmp_cfg_dir.name) / "config.yaml"
-        cfg_path.write_text(
-            "\n".join(
-                [
-                    "pipeline:",
-                    "  maas:",
-                    "    enabled: false",
-                    "  ocr_api:",
-                    "    api_host: 127.0.0.1",
-                    f"    api_port: {port}",
-                    "  layout:",
-                    f"    model_dir: {layout_dir}",
-                    "",
-                ]
-            ),
-            encoding="utf-8",
-        )
         try:
             import glmocr
         except Exception as exc:
             raise PermanentFailureError(
                 "model_error", "Failed to import glmocr SDK", str(exc)
             ) from exc
+
+        cfg_data: dict[str, Any] = {}
+        glmocr_file = getattr(glmocr, "__file__", None)
+        if glmocr_file:
+            default_cfg = Path(str(glmocr_file)).resolve().parent / "config.yaml"
+            if default_cfg.is_file():
+                loaded = yaml.safe_load(default_cfg.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    cfg_data = loaded
+
+        pipeline_cfg = cfg_data.setdefault("pipeline", {})
+        if not isinstance(pipeline_cfg, dict):
+            pipeline_cfg = {}
+            cfg_data["pipeline"] = pipeline_cfg
+
+        maas_cfg = pipeline_cfg.setdefault("maas", {})
+        if not isinstance(maas_cfg, dict):
+            maas_cfg = {}
+            pipeline_cfg["maas"] = maas_cfg
+        maas_cfg["enabled"] = False
+
+        ocr_api_cfg = pipeline_cfg.setdefault("ocr_api", {})
+        if not isinstance(ocr_api_cfg, dict):
+            ocr_api_cfg = {}
+            pipeline_cfg["ocr_api"] = ocr_api_cfg
+        ocr_api_cfg["api_host"] = "127.0.0.1"
+        ocr_api_cfg["api_port"] = port
+        ocr_api_cfg["model"] = "glm-ocr"
+
+        layout_cfg = pipeline_cfg.setdefault("layout", {})
+        if not isinstance(layout_cfg, dict):
+            layout_cfg = {}
+            pipeline_cfg["layout"] = layout_cfg
+        layout_cfg["model_dir"] = str(layout_dir)
+
+        self._tmp_cfg_dir = tempfile.TemporaryDirectory(prefix="glmocr_cfg_")
+        cfg_path = Path(self._tmp_cfg_dir.name) / "config.yaml"
+        cfg_path.write_text(yaml.safe_dump(cfg_data, sort_keys=False), encoding="utf-8")
         self._parser = glmocr.GlmOcr(config_path=str(cfg_path))
 
     def infer_page(self, page: PageInput) -> PageResult:

@@ -295,20 +295,55 @@ class BatchBAdapterTests(unittest.TestCase):
                 return None
 
         fake_proc = MagicMock(poll=MagicMock(return_value=None))
+        captured_cmd: list[str] = []
+
+        def _fake_popen(cmd: list[str], *args: Any, **kwargs: Any) -> Any:
+            captured_cmd.extend(cmd)
+            return fake_proc
+
         with tempfile.TemporaryDirectory() as tmp:
             wdir = Path(tmp)
             (wdir / "glm_ocr").mkdir()
             (wdir / "glm_ocr" / "config.json").write_text("{}")
             (wdir / "pp_doclayout_v3_safetensors").mkdir()
             (wdir / "pp_doclayout_v3_safetensors" / "model.safetensors").write_text("1")
+            fake_pkg_dir = wdir / "fake_glmocr"
+            fake_pkg_dir.mkdir()
+            (fake_pkg_dir / "__init__.py").write_text("", encoding="utf-8")
+            (fake_pkg_dir / "config.yaml").write_text(
+                yaml.safe_dump(
+                    {
+                        "pipeline": {
+                            "maas": {"enabled": True},
+                            "ocr_api": {"api_host": "localhost", "api_port": 8080},
+                            "layout": {"label_task_mapping": {"table": ["table"]}},
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            fake_glmocr = types.SimpleNamespace(
+                GlmOcr=FakeGlmOcr, __file__=str(fake_pkg_dir / "__init__.py")
+            )
             with (
-                patch.dict(sys.modules, {"glmocr": types.SimpleNamespace(GlmOcr=FakeGlmOcr)}),
+                patch.dict(sys.modules, {"glmocr": fake_glmocr}),
                 patch("shutil.which", return_value="/usr/local/bin/vllm"),
-                patch("subprocess.Popen", return_value=fake_proc),
+                patch("subprocess.Popen", side_effect=_fake_popen),
                 patch.object(mod.GLMOCRAdapter, "_wait_for_server"),
             ):
                 adapter = mod.GLMOCRAdapter(cfg, weights_dir=wdir)
                 adapter.load()
+                self.assertIn("--gpu-memory-utilization", captured_cmd)
+                self.assertEqual(
+                    captured_cmd[captured_cmd.index("--gpu-memory-utilization") + 1],
+                    "0.65",
+                )
+                self.assertEqual(captured_cfg["pipeline"]["maas"]["enabled"], False)
+                self.assertEqual(captured_cfg["pipeline"]["ocr_api"]["model"], "glm-ocr")
+                self.assertEqual(
+                    captured_cfg["pipeline"]["layout"]["label_task_mapping"],
+                    {"table": ["table"]},
+                )
                 self.assertEqual(
                     captured_cfg["pipeline"]["layout"]["model_dir"],
                     str(wdir / "pp_doclayout_v3_safetensors"),
