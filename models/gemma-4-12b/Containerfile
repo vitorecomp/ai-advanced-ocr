@@ -1,4 +1,4 @@
-FROM vllm/vllm-openai:v0.19.0
+FROM vllm/vllm-openai:v0.34.0
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \

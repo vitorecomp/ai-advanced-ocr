@@ -1,12 +1,21 @@
-FROM vllm/vllm-openai:v0.19.0
+FROM vllm/vllm-openai:nightly-f8d35134050854e7f3fabae9d16a070d98132e05
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \
     HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1
 
-RUN python3 -m pip install --no-cache-dir --break-system-packages \
-    "docling-core==2.109.0"
+# granite_docling landed in transformers 5.23.0; keep vLLM/torch pinned to the base image.
+RUN python3 -c "\
+import importlib.metadata as m; \
+installed = {(d.metadata.get('Name') or '').lower() for d in m.distributions()}; \
+lines = [f'{p}=={m.version(p)}' for p in ('vllm', 'torch', 'torchvision') if p in installed]; \
+open('/tmp/vllm-constraints.txt', 'w').write('\n'.join(lines) + '\n')" \
+    && python3 -m pip install --no-cache-dir --break-system-packages \
+       -c /tmp/vllm-constraints.txt \
+       "transformers==5.23.0" \
+       "docling-core==2.109.0" \
+    && rm -f /tmp/vllm-constraints.txt
 
 WORKDIR /app
 ENV HOME=/tmp

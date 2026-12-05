@@ -84,6 +84,13 @@ weights:
     gated: false
     size_gb: 0.01
     baked_in: false
+  - id: pp_textline_ori
+    source: huggingface
+    repo: PaddlePaddle/PP-LCNet_x1_0_textline_ori
+    revision: cd237a44b0e359d4fe38310a416203cf7403faa5
+    gated: false
+    size_gb: 0.01
+    baked_in: false
   - id: pp_formulanet_plus_l
     source: huggingface
     repo: PaddlePaddle/PP-FormulaNet_plus-L

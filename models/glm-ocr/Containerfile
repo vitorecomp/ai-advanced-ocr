@@ -1,14 +1,21 @@
-FROM vllm/vllm-openai:v0.19.0
+FROM vllm/vllm-openai:v0.34.0
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \
     HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1
 
-RUN python3 -m pip install --no-cache-dir --break-system-packages \
-    "glmocr[selfhosted]==0.1.5" \
-    "transformers>=5.3.0" \
-    huggingface-hub
+# Lock vLLM's installed core stack so installing glmocr cannot push transformers past vLLM's bound.
+RUN python3 -c "\
+import importlib.metadata as m; \
+installed = {(d.metadata.get('Name') or '').lower() for d in m.distributions()}; \
+lines = [f'{p}=={m.version(p)}' for p in ('vllm', 'transformers', 'torch', 'torchvision') if p in installed]; \
+open('/tmp/vllm-constraints.txt', 'w').write('\n'.join(lines) + '\n')" \
+    && python3 -m pip install --no-cache-dir --break-system-packages \
+       -c /tmp/vllm-constraints.txt \
+       "glmocr[selfhosted]==0.1.5" \
+       huggingface-hub \
+    && rm -f /tmp/vllm-constraints.txt
 
 ARG DOCLAYOUT_REV=e4f489dc536556fc1be02b973ba06756e0d4a2ac
 RUN HF_HUB_OFFLINE=0 python3 -c "\

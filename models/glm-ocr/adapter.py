@@ -82,7 +82,7 @@ class GLMOCRAdapter(AdapterBase):
             return baked_path
         return None
 
-    def _wait_for_server(self, port: int, timeout_s: float = 300.0) -> None:
+    def _wait_for_server(self, port: int, timeout_s: float = 900.0) -> None:
         url = f"http://127.0.0.1:{port}/v1/models"
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:

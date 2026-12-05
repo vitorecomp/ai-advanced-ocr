@@ -162,3 +162,30 @@ def test_gpu_model_containerfiles_have_triton_c_compiler() -> None:
             f"GPU Containerfile {cf} must install build-essential and python3-dev "
             "for Triton/Inductor runtime JIT compilation"
         )
+
+
+def test_scorer_containerfiles_keep_nltk_data_non_world_writable() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    for cf in sorted((repo_root / "scorers").glob("*/Containerfile")):
+        text = cf.read_text(encoding="utf-8")
+        if "NLTK_DATA" not in text:
+            continue
+        assert 'chmod -R a+rwX "${NLTK_DATA}"' not in text
+        assert 'chmod -R a+rwX "${HF_HOME}" "${NLTK_DATA}"' not in text
+        assert 'chmod -R a+rX,go-w "${NLTK_DATA}"' in text
+
+
+def test_offline_and_cuda_model_containerfile_guards() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    mineru_cf = (repo_root / "models" / "mineru2.5-pro" / "Containerfile").read_text(
+        encoding="utf-8"
+    )
+    assert "-devel-" in mineru_cf, "mineru2.5-pro needs nvcc from a CUDA devel base image"
+
+    deepseek_cf = (repo_root / "models" / "deepseek-ocr-2" / "Containerfile").read_text(
+        encoding="utf-8"
+    )
+    assert "torchvision" in deepseek_cf and "matplotlib" in deepseek_cf
+
+    marker_cf = (repo_root / "models" / "marker" / "Containerfile").read_text(encoding="utf-8")
+    assert "GoNotoCurrent-Regular.ttf" in marker_cf and "FONT_PATH=" in marker_cf

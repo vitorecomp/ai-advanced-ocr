@@ -28,6 +28,7 @@ _SUBMODEL_PARAM_MAP: tuple[tuple[str, str], ...] = (
     ("wired_table_cell_det", "wired_table_cells_detection_model_dir"),
     ("wireless_table_cell_det", "wireless_table_cells_detection_model_dir"),
     ("table_doc_ori", "table_orientation_classify_model_dir"),
+    ("pp_textline_ori", "textline_orientation_model_dir"),
     ("pp_formulanet_plus_l", "formula_recognition_model_dir"),
 )
 
