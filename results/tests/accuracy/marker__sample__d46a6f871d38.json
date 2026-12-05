@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "test_key": "d46a6f871d382f44046989c8121fbf13d375bcb09a7fce3049f6e141c3b2b654",
+  "identity": {
+    "kind": "accuracy",
+    "model": "marker",
+    "weights_revisions": [
+      {
+        "id": "indra_ocr",
+        "source": "huggingface",
+        "repo": "datalab-to/indra-ocr",
+        "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5"
+      },
+      {
+        "id": "surya_ocr_2_5",
+        "source": "huggingface",
+        "repo": "datalab-to/surya-ocr-2.5",
+        "revision": "00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3"
+      }
+    ],
+    "image_digest": "sha256:d04fc7fe8cc9fa44e446604f413da9739e6dfa437b0078a40ce58beec01ac769",
+    "model_settings": {
+      "engine": "marker-cli",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 1,
+      "mode": "balanced",
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": []
+    },
+    "dataset": "sample",
+    "dataset_version": "1",
+    "manifest_sha256": "b7ae416d3d449eb117caa51507509a249a4113473f1b68cba6c98665dc47147d",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "marker",
+  "model_version": "2.2.0",
+  "weights_revisions": [
+    {
+      "id": "indra_ocr",
+      "source": "huggingface",
+      "repo": "datalab-to/indra-ocr",
+      "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5"
+    },
+    {
+      "id": "surya_ocr_2_5",
+      "source": "huggingface",
+      "repo": "datalab-to/surya-ocr-2.5",
+      "revision": "00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3"
+    }
+  ],
+  "image_digest": "sha256:d04fc7fe8cc9fa44e446604f413da9739e6dfa437b0078a40ce58beec01ac769",
+  "harness_version": "1",
+  "created_at": "2026-12-05T18:55:45Z",
+  "run_id": "20261205T181104Z_4e3393f0",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-b",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 176.587,
+    "wall_seconds": 11.0,
+    "peak_gpu_mem_mb": 3.0,
+    "cpu_util_pct": 40.17,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "sample",
+  "dataset_version": "1",
+  "pages": {
+    "total": 5,
+    "succeeded": 5,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 1.775527,
+    "median_page_seconds": 0.333524,
+    "p95_page_seconds": 0.560658
+  },
+  "raw_outputs": {
+    "archive_name": "marker__sample__d46a6f871d38.tar.gz",
+    "archive_sha256": "8fa0f6be0a56fdf37cec7063d13dfcb5545b271fe74695260a6a77209cd119ca",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "sample",
+    "scorer_version": "1.0.0",
+    "scorer_commit": "local",
+    "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "scored_at": "2026-12-05T19:10:11Z",
+    "overall": 82.3884,
+    "metrics": {
+      "edit_similarity": 0.777,
+      "substring_recall": 0.9333,
+      "pages_total": 5,
+      "pages_nonempty": 5
+    },
+    "by_doc_type": {
+      "academic_literature": {
+        "overall": 76.1055,
+        "edit_similarity": 0.8015,
+        "substring_recall": 0.6667,
+        "pages": 1
+      },
+      "book": {
+        "overall": 99.5018,
+        "edit_similarity": 0.9929,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "newspaper": {
+        "overall": 51.2062,
+        "edit_similarity": 0.3029,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "note": {
+        "overall": 98.9583,
+        "edit_similarity": 0.9851,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "research_report": {
+        "overall": 86.1702,
+        "edit_similarity": 0.8024,
+        "substring_recall": 1.0,
+        "pages": 1
+      }
+    }
+  }
+}

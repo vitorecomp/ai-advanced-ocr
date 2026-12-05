@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-05T17:25:07Z",
+  "generated_at": "2026-12-05T19:21:58Z",
   "results_date": "2026-12-05",
   "price_date": "2026-12-02",
   "price_region": "us-central1",
@@ -155,8 +155,8 @@
         {
           "dataset": "sample",
           "dataset_version": "1",
-          "archive_name": "chandra-2__sample__5a7c3b313e3d.tar.gz",
-          "archive_sha256": "76ea08c7a9efc2e62aef3f7e35b5efb83211b17e6738f36e105f3ad17680476c",
+          "archive_name": "chandra-2__sample__598808fe2a89.tar.gz",
+          "archive_sha256": "a155ff708584e804f942f5ef47f9b5c3343ac080ce1da21bc66db7901891a8b8",
           "archive_tag": null,
           "publishable": true,
           "url": null,
@@ -262,7 +262,17 @@
           "https://github.com/opendatalab/OmniDocBench"
         ]
       },
-      "headline": null,
+      "headline": {
+        "shape": null,
+        "machine_type": null,
+        "pages_per_second": null,
+        "startup_seconds": null,
+        "cpu_bound": false,
+        "accuracy_score": 90.961,
+        "accuracy_dataset": "sample",
+        "hourly_usd": null,
+        "cost_per_1k_pages_usd": null
+      },
       "raw_outputs": [
         {
           "dataset": "olmocr_bench",
@@ -311,8 +321,8 @@
         {
           "dataset": "sample",
           "dataset_version": "1",
-          "archive_name": "deepseek-ocr-2__sample__e5b18645fdab.tar.gz",
-          "archive_sha256": "6f24672e5164610dbae1dc0debcd38eb97f5e6e2da0d39f79e363a66e9cb2cab",
+          "archive_name": "deepseek-ocr-2__sample__bd08a09dd708.tar.gz",
+          "archive_sha256": "40c9c30323ee5d9a2196b91aaa418200fdc2d6abaf36f8a3b5b38fd865089e2a",
           "archive_tag": null,
           "publishable": true,
           "url": null,
@@ -358,13 +368,6 @@
         {
           "kind": "speed",
           "target": "rtxpro6000",
-          "category": "model_error",
-          "message": "Adapter load failed",
-          "detail": "This modeling file requires the following packages that were not found in your environment: torchvision. Run `pip install torchvision`"
-        },
-        {
-          "kind": "accuracy",
-          "target": "sample",
           "category": "model_error",
           "message": "Adapter load failed",
           "detail": "This modeling file requires the following packages that were not found in your environment: torchvision. Run `pip install torchvision`"
@@ -772,7 +775,17 @@
           "https://ai.google.dev/gemma/docs/gemma_4_license"
         ]
       },
-      "headline": null,
+      "headline": {
+        "shape": null,
+        "machine_type": null,
+        "pages_per_second": null,
+        "startup_seconds": null,
+        "cpu_bound": false,
+        "accuracy_score": 96.6415,
+        "accuracy_dataset": "sample",
+        "hourly_usd": null,
+        "cost_per_1k_pages_usd": null
+      },
       "raw_outputs": [
         {
           "dataset": "olmocr_bench",
@@ -821,8 +834,8 @@
         {
           "dataset": "sample",
           "dataset_version": "1",
-          "archive_name": "gemma-4-12b__sample__93e3ceeace8d.tar.gz",
-          "archive_sha256": "9deb8515939e652829e2b8f15ed66d0684e3a17eed18e3329d5bd8e009c607e9",
+          "archive_name": "gemma-4-12b__sample__e365c99d5277.tar.gz",
+          "archive_sha256": "0a6cdc8c3e70bcdcd88c36aca5978897628861de92492b2fd062faf71a0e2f4e",
           "archive_tag": null,
           "publishable": true,
           "url": null,
@@ -861,13 +874,6 @@
         {
           "kind": "speed",
           "target": "rtxpro6000",
-          "category": "crashed",
-          "message": "vllm serve exited early with status 1",
-          "detail": ""
-        },
-        {
-          "kind": "accuracy",
-          "target": "sample",
           "category": "crashed",
           "message": "vllm serve exited early with status 1",
           "detail": ""
@@ -1139,7 +1145,17 @@
           "https://huggingface.co/ibm-granite/granite-docling-v2-2b"
         ]
       },
-      "headline": null,
+      "headline": {
+        "shape": null,
+        "machine_type": null,
+        "pages_per_second": null,
+        "startup_seconds": null,
+        "cpu_bound": false,
+        "accuracy_score": 96.8739,
+        "accuracy_dataset": "sample",
+        "hourly_usd": null,
+        "cost_per_1k_pages_usd": null
+      },
       "raw_outputs": [
         {
           "dataset": "olmocr_bench",
@@ -1188,8 +1204,8 @@
         {
           "dataset": "sample",
           "dataset_version": "1",
-          "archive_name": "granite-docling-v2-2b__sample__c6ca055f2d6e.tar.gz",
-          "archive_sha256": "fe8fbe9cb03572e4ec5826fd01ff0ca063deb93b92721877c40e950a1660293f",
+          "archive_name": "granite-docling-v2-2b__sample__034dcce17cf0.tar.gz",
+          "archive_sha256": "389fec0213abb403907181d31718bc44dc4c238271a3ce8260c2eb84c51b6f03",
           "archive_tag": null,
           "publishable": true,
           "url": null,
@@ -1235,13 +1251,6 @@
         {
           "kind": "speed",
           "target": "rtxpro6000",
-          "category": "crashed",
-          "message": "vllm serve exited early with status 1",
-          "detail": ""
-        },
-        {
-          "kind": "accuracy",
-          "target": "sample",
           "category": "crashed",
           "message": "vllm serve exited early with status 1",
           "detail": ""
@@ -1327,7 +1336,17 @@
           "https://huggingface.co/datalab-to/indra-ocr"
         ]
       },
-      "headline": null,
+      "headline": {
+        "shape": null,
+        "machine_type": null,
+        "pages_per_second": null,
+        "startup_seconds": null,
+        "cpu_bound": false,
+        "accuracy_score": 82.3884,
+        "accuracy_dataset": "sample",
+        "hourly_usd": null,
+        "cost_per_1k_pages_usd": null
+      },
       "raw_outputs": [
         {
           "dataset": "olmocr_bench",
@@ -1376,8 +1395,8 @@
         {
           "dataset": "sample",
           "dataset_version": "1",
-          "archive_name": "marker__sample__56987a1df33b.tar.gz",
-          "archive_sha256": "93348075a150a70e7625c54950cb7e65c49201d2fe401d725e44c86512fd4309",
+          "archive_name": "marker__sample__d46a6f871d38.tar.gz",
+          "archive_sha256": "8fa0f6be0a56fdf37cec7063d13dfcb5545b271fe74695260a6a77209cd119ca",
           "archive_tag": null,
           "publishable": true,
           "url": null,
@@ -1430,13 +1449,6 @@
         {
           "kind": "speed",
           "target": "rtxpro6000",
-          "category": "model_error",
-          "message": "Adapter load failed",
-          "detail": "HTTPSConnectionPool(host='models.datalab.to', port=443): Max retries exceeded with url: /artifacts/GoNotoCurrent-Regular.ttf (Caused by NameResolutionError(\"HTTPSConnection(host='models.datalab.to', port=443): Failed to resolve 'models.datalab.to' ([Errno -3] Temporary failure in name resolution)\"))"
-        },
-        {
-          "kind": "accuracy",
-          "target": "sample",
           "category": "model_error",
           "message": "Adapter load failed",
           "detail": "HTTPSConnectionPool(host='models.datalab.to', port=443): Max retries exceeded with url: /artifacts/GoNotoCurrent-Regular.ttf (Caused by NameResolutionError(\"HTTPSConnection(host='models.datalab.to', port=443): Failed to resolve 'models.datalab.to' ([Errno -3] Temporary failure in name resolution)\"))"
@@ -1510,7 +1522,17 @@
           "https://github.com/opendatalab/OmniDocBench"
         ]
       },
-      "headline": null,
+      "headline": {
+        "shape": null,
+        "machine_type": null,
+        "pages_per_second": null,
+        "startup_seconds": null,
+        "cpu_bound": false,
+        "accuracy_score": 88.0496,
+        "accuracy_dataset": "sample",
+        "hourly_usd": null,
+        "cost_per_1k_pages_usd": null
+      },
       "raw_outputs": [
         {
           "dataset": "olmocr_bench",
@@ -1559,8 +1581,8 @@
         {
           "dataset": "sample",
           "dataset_version": "1",
-          "archive_name": "mineru2.5-pro__sample__e426d7599133.tar.gz",
-          "archive_sha256": "5a0d283f741ee286ffbff9e25b34036cc4c8c0a7a05bcb5d0c3a6b3d1da96a76",
+          "archive_name": "mineru2.5-pro__sample__11b2ce73bb31.tar.gz",
+          "archive_sha256": "4e94cdf3ae5939ffeae174473bf61bba9c0f0532139eb497b4b70c5cf4d92ba0",
           "archive_tag": null,
           "publishable": true,
           "url": null,
@@ -1606,13 +1628,6 @@
         {
           "kind": "speed",
           "target": "rtxpro6000",
-          "category": "model_error",
-          "message": "Adapter load failed",
-          "detail": "Engine core initialization failed. See root cause above. Failed core proc(s): {}"
-        },
-        {
-          "kind": "accuracy",
-          "target": "sample",
           "category": "model_error",
           "message": "Adapter load failed",
           "detail": "Engine core initialization failed. See root cause above. Failed core proc(s): {}"
@@ -2395,7 +2410,17 @@
           "https://github.com/opendatalab/OmniDocBench/tree/v1_5"
         ]
       },
-      "headline": null,
+      "headline": {
+        "shape": null,
+        "machine_type": null,
+        "pages_per_second": null,
+        "startup_seconds": null,
+        "cpu_bound": false,
+        "accuracy_score": 89.9577,
+        "accuracy_dataset": "sample",
+        "hourly_usd": null,
+        "cost_per_1k_pages_usd": null
+      },
       "raw_outputs": [
         {
           "dataset": "olmocr_bench",
@@ -2444,8 +2469,8 @@
         {
           "dataset": "sample",
           "dataset_version": "1",
-          "archive_name": "pp-structurev3__sample__f7c58dbc01a4.tar.gz",
-          "archive_sha256": "4f1b82ddf4a3b503eda8fbd4eca4efe6542139ed284b83cd9c0fd9e87e367309",
+          "archive_name": "pp-structurev3__sample__02dda96b881a.tar.gz",
+          "archive_sha256": "ce82443c87a786cefc7e85065181687b3b6f5ad2c9e7e467afc5334abf6449ea",
           "archive_tag": null,
           "publishable": true,
           "url": null,
@@ -2484,13 +2509,6 @@
         {
           "kind": "accuracy",
           "target": "readoc",
-          "category": "model_error",
-          "message": "Warmup failed",
-          "detail": "Encounter exception when download model from bos. No model source is available! Please check network or use local model files!"
-        },
-        {
-          "kind": "accuracy",
-          "target": "sample",
           "category": "model_error",
           "message": "Warmup failed",
           "detail": "Encounter exception when download model from bos. No model source is available! Please check network or use local model files!"
@@ -9692,6 +9710,134 @@
           }
         },
         {
+          "model": "granite-docling-v2-2b",
+          "model_name": "Granite Docling V2 2B",
+          "status": "finished",
+          "failure_reason": null,
+          "overall": 96.8739,
+          "metrics": {
+            "edit_similarity": 0.9553,
+            "substring_recall": 1.0,
+            "pages_total": 5,
+            "pages_nonempty": 5
+          },
+          "by_doc_type": {
+            "academic_literature": {
+              "overall": 94.3719,
+              "edit_similarity": 0.9196,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "book": {
+              "overall": 99.8754,
+              "edit_similarity": 0.9982,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "newspaper": {
+              "overall": 99.4531,
+              "edit_similarity": 0.9922,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "note": {
+              "overall": 98.9583,
+              "edit_similarity": 0.9851,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "research_report": {
+              "overall": 91.7105,
+              "edit_similarity": 0.8816,
+              "substring_recall": 1.0,
+              "pages": 1
+            }
+          },
+          "pages": {
+            "total": 5,
+            "succeeded": 5,
+            "failed": 0,
+            "cutoff": 0,
+            "looped": 0
+          },
+          "timings_summary": {
+            "total_inference_seconds": 8.939208,
+            "median_page_seconds": 1.82221,
+            "p95_page_seconds": 2.126432
+          },
+          "scorer": {
+            "scorer": "sample",
+            "scorer_version": "1.0.0",
+            "scorer_commit": "local",
+            "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "scored_at": "2026-12-05T19:10:11Z"
+          }
+        },
+        {
+          "model": "gemma-4-12b",
+          "model_name": "Gemma 4 12B Unified (it)",
+          "status": "finished",
+          "failure_reason": null,
+          "overall": 96.6415,
+          "metrics": {
+            "edit_similarity": 0.9806,
+            "substring_recall": 0.9333,
+            "pages_total": 5,
+            "pages_nonempty": 5
+          },
+          "by_doc_type": {
+            "academic_literature": {
+              "overall": 98.0653,
+              "edit_similarity": 0.9724,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "book": {
+              "overall": 99.0018,
+              "edit_similarity": 0.9857,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "newspaper": {
+              "overall": 98.1723,
+              "edit_similarity": 0.9739,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "note": {
+              "overall": 88.9645,
+              "edit_similarity": 0.9852,
+              "substring_recall": 0.6667,
+              "pages": 1
+            },
+            "research_report": {
+              "overall": 99.0036,
+              "edit_similarity": 0.9858,
+              "substring_recall": 1.0,
+              "pages": 1
+            }
+          },
+          "pages": {
+            "total": 5,
+            "succeeded": 5,
+            "failed": 0,
+            "cutoff": 0,
+            "looped": 0
+          },
+          "timings_summary": {
+            "total_inference_seconds": 11.128074,
+            "median_page_seconds": 2.380177,
+            "p95_page_seconds": 2.889132
+          },
+          "scorer": {
+            "scorer": "sample",
+            "scorer_version": "1.0.0",
+            "scorer_commit": "local",
+            "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "scored_at": "2026-12-05T19:10:11Z"
+          }
+        },
+        {
           "model": "ovisocr3",
           "model_name": "OvisOCR3 (0.8B)",
           "status": "finished",
@@ -9807,16 +9953,16 @@
             "looped": 0
           },
           "timings_summary": {
-            "total_inference_seconds": 24.489473,
-            "median_page_seconds": 4.276822,
-            "p95_page_seconds": 7.382185
+            "total_inference_seconds": 24.572302,
+            "median_page_seconds": 4.291681,
+            "p95_page_seconds": 7.405578
           },
           "scorer": {
             "scorer": "sample",
             "scorer_version": "1.0.0",
             "scorer_commit": "local",
             "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-            "scored_at": "2026-12-05T06:47:53Z"
+            "scored_at": "2026-12-05T19:10:11Z"
           }
         },
         {
@@ -9884,6 +10030,70 @@
           }
         },
         {
+          "model": "deepseek-ocr-2",
+          "model_name": "DeepSeek-OCR 2 (3B)",
+          "status": "finished",
+          "failure_reason": null,
+          "overall": 90.961,
+          "metrics": {
+            "edit_similarity": 0.8709,
+            "substring_recall": 1.0,
+            "pages_total": 5,
+            "pages_nonempty": 5
+          },
+          "by_doc_type": {
+            "academic_literature": {
+              "overall": 93.4925,
+              "edit_similarity": 0.907,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "book": {
+              "overall": 99.5018,
+              "edit_similarity": 0.9929,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "newspaper": {
+              "overall": 99.8168,
+              "edit_similarity": 0.9974,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "note": {
+              "overall": 98.9583,
+              "edit_similarity": 0.9851,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "research_report": {
+              "overall": 63.0357,
+              "edit_similarity": 0.4719,
+              "substring_recall": 1.0,
+              "pages": 1
+            }
+          },
+          "pages": {
+            "total": 5,
+            "succeeded": 5,
+            "failed": 0,
+            "cutoff": 0,
+            "looped": 0
+          },
+          "timings_summary": {
+            "total_inference_seconds": 46.702682,
+            "median_page_seconds": 8.137508,
+            "p95_page_seconds": 11.521019
+          },
+          "scorer": {
+            "scorer": "sample",
+            "scorer_version": "1.0.0",
+            "scorer_commit": "local",
+            "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "scored_at": "2026-12-05T19:10:11Z"
+          }
+        },
+        {
           "model": "tesseract",
           "model_name": "Tesseract OCR 5.5.5",
           "status": "finished",
@@ -9945,6 +10155,134 @@
             "scorer_commit": "local",
             "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
             "scored_at": "2026-12-05T16:05:23Z"
+          }
+        },
+        {
+          "model": "pp-structurev3",
+          "model_name": "PP-StructureV3 (PaddleOCR 3.7.0)",
+          "status": "finished",
+          "failure_reason": null,
+          "overall": 89.9577,
+          "metrics": {
+            "edit_similarity": 0.8565,
+            "substring_recall": 1.0,
+            "pages_total": 5,
+            "pages_nonempty": 5
+          },
+          "by_doc_type": {
+            "academic_literature": {
+              "overall": 95.9548,
+              "edit_similarity": 0.9422,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "book": {
+              "overall": 99.3783,
+              "edit_similarity": 0.9911,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "newspaper": {
+              "overall": 99.8168,
+              "edit_similarity": 0.9974,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "note": {
+              "overall": 98.9583,
+              "edit_similarity": 0.9851,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "research_report": {
+              "overall": 55.6805,
+              "edit_similarity": 0.3669,
+              "substring_recall": 1.0,
+              "pages": 1
+            }
+          },
+          "pages": {
+            "total": 5,
+            "succeeded": 5,
+            "failed": 0,
+            "cutoff": 0,
+            "looped": 0
+          },
+          "timings_summary": {
+            "total_inference_seconds": 93.141979,
+            "median_page_seconds": 17.559519,
+            "p95_page_seconds": 29.07381
+          },
+          "scorer": {
+            "scorer": "sample",
+            "scorer_version": "1.0.0",
+            "scorer_commit": "local",
+            "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "scored_at": "2026-12-05T19:10:11Z"
+          }
+        },
+        {
+          "model": "mineru2.5-pro",
+          "model_name": "MinerU2.5-Pro (2605-1.2B)",
+          "status": "finished",
+          "failure_reason": null,
+          "overall": 88.0496,
+          "metrics": {
+            "edit_similarity": 0.8579,
+            "substring_recall": 0.9333,
+            "pages_total": 5,
+            "pages_nonempty": 5
+          },
+          "by_doc_type": {
+            "academic_literature": {
+              "overall": 80.8411,
+              "edit_similarity": 0.8692,
+              "substring_recall": 0.6667,
+              "pages": 1
+            },
+            "book": {
+              "overall": 99.3761,
+              "edit_similarity": 0.9911,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "newspaper": {
+              "overall": 98.5302,
+              "edit_similarity": 0.979,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "note": {
+              "overall": 98.75,
+              "edit_similarity": 0.9821,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "research_report": {
+              "overall": 62.7506,
+              "edit_similarity": 0.4679,
+              "substring_recall": 1.0,
+              "pages": 1
+            }
+          },
+          "pages": {
+            "total": 5,
+            "succeeded": 5,
+            "failed": 0,
+            "cutoff": 0,
+            "looped": 0
+          },
+          "timings_summary": {
+            "total_inference_seconds": 3.27991,
+            "median_page_seconds": 0.655982,
+            "p95_page_seconds": 0.655982
+          },
+          "scorer": {
+            "scorer": "sample",
+            "scorer_version": "1.0.0",
+            "scorer_commit": "local",
+            "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "scored_at": "2026-12-05T19:10:11Z"
           }
         },
         {
@@ -10140,56 +10478,68 @@
           }
         },
         {
-          "model": "deepseek-ocr-2",
-          "model_name": "DeepSeek-OCR 2 (3B)",
-          "status": "failed_permanent",
-          "failure_reason": {
-            "category": "model_error",
-            "message": "Adapter load failed",
-            "detail": "This modeling file requires the following packages that were not found in your environment: torchvision. Run `pip install torchvision`"
+          "model": "marker",
+          "model_name": "Marker 2.2.0 (Surya 2.5 + Indra)",
+          "status": "finished",
+          "failure_reason": null,
+          "overall": 82.3884,
+          "metrics": {
+            "edit_similarity": 0.777,
+            "substring_recall": 0.9333,
+            "pages_total": 5,
+            "pages_nonempty": 5
           },
-          "overall": null,
-          "metrics": {},
-          "by_doc_type": {},
+          "by_doc_type": {
+            "academic_literature": {
+              "overall": 76.1055,
+              "edit_similarity": 0.8015,
+              "substring_recall": 0.6667,
+              "pages": 1
+            },
+            "book": {
+              "overall": 99.5018,
+              "edit_similarity": 0.9929,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "newspaper": {
+              "overall": 51.2062,
+              "edit_similarity": 0.3029,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "note": {
+              "overall": 98.9583,
+              "edit_similarity": 0.9851,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "research_report": {
+              "overall": 86.1702,
+              "edit_similarity": 0.8024,
+              "substring_recall": 1.0,
+              "pages": 1
+            }
+          },
           "pages": {
-            "total": 0,
-            "succeeded": 0,
+            "total": 5,
+            "succeeded": 5,
             "failed": 0,
             "cutoff": 0,
             "looped": 0
           },
           "timings_summary": {
-            "total_inference_seconds": 0,
-            "median_page_seconds": 0.0,
-            "p95_page_seconds": 0.0
+            "total_inference_seconds": 1.775527,
+            "median_page_seconds": 0.333524,
+            "p95_page_seconds": 0.560658
           },
-          "scorer": null
-        },
-        {
-          "model": "gemma-4-12b",
-          "model_name": "Gemma 4 12B Unified (it)",
-          "status": "failed_permanent",
-          "failure_reason": {
-            "category": "crashed",
-            "message": "vllm serve exited early with status 1",
-            "detail": ""
-          },
-          "overall": null,
-          "metrics": {},
-          "by_doc_type": {},
-          "pages": {
-            "total": 0,
-            "succeeded": 0,
-            "failed": 0,
-            "cutoff": 0,
-            "looped": 0
-          },
-          "timings_summary": {
-            "total_inference_seconds": 0,
-            "median_page_seconds": 0.0,
-            "p95_page_seconds": 0.0
-          },
-          "scorer": null
+          "scorer": {
+            "scorer": "sample",
+            "scorer_version": "1.0.0",
+            "scorer_commit": "local",
+            "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "scored_at": "2026-12-05T19:10:11Z"
+          }
         },
         {
           "model": "glm-ocr",
@@ -10199,110 +10549,6 @@
             "category": "crashed",
             "message": "vllm serve exited early with status 1",
             "detail": ""
-          },
-          "overall": null,
-          "metrics": {},
-          "by_doc_type": {},
-          "pages": {
-            "total": 0,
-            "succeeded": 0,
-            "failed": 0,
-            "cutoff": 0,
-            "looped": 0
-          },
-          "timings_summary": {
-            "total_inference_seconds": 0,
-            "median_page_seconds": 0.0,
-            "p95_page_seconds": 0.0
-          },
-          "scorer": null
-        },
-        {
-          "model": "granite-docling-v2-2b",
-          "model_name": "Granite Docling V2 2B",
-          "status": "failed_permanent",
-          "failure_reason": {
-            "category": "crashed",
-            "message": "vllm serve exited early with status 1",
-            "detail": ""
-          },
-          "overall": null,
-          "metrics": {},
-          "by_doc_type": {},
-          "pages": {
-            "total": 0,
-            "succeeded": 0,
-            "failed": 0,
-            "cutoff": 0,
-            "looped": 0
-          },
-          "timings_summary": {
-            "total_inference_seconds": 0,
-            "median_page_seconds": 0.0,
-            "p95_page_seconds": 0.0
-          },
-          "scorer": null
-        },
-        {
-          "model": "marker",
-          "model_name": "Marker 2.2.0 (Surya 2.5 + Indra)",
-          "status": "failed_permanent",
-          "failure_reason": {
-            "category": "model_error",
-            "message": "Adapter load failed",
-            "detail": "HTTPSConnectionPool(host='models.datalab.to', port=443): Max retries exceeded with url: /artifacts/GoNotoCurrent-Regular.ttf (Caused by NameResolutionError(\"HTTPSConnection(host='models.datalab.to', port=443): Failed to resolve 'models.datalab.to' ([Errno -3] Temporary failure in name resolution)\"))"
-          },
-          "overall": null,
-          "metrics": {},
-          "by_doc_type": {},
-          "pages": {
-            "total": 0,
-            "succeeded": 0,
-            "failed": 0,
-            "cutoff": 0,
-            "looped": 0
-          },
-          "timings_summary": {
-            "total_inference_seconds": 0,
-            "median_page_seconds": 0.0,
-            "p95_page_seconds": 0.0
-          },
-          "scorer": null
-        },
-        {
-          "model": "mineru2.5-pro",
-          "model_name": "MinerU2.5-Pro (2605-1.2B)",
-          "status": "failed_permanent",
-          "failure_reason": {
-            "category": "model_error",
-            "message": "Adapter load failed",
-            "detail": "Engine core initialization failed. See root cause above. Failed core proc(s): {}"
-          },
-          "overall": null,
-          "metrics": {},
-          "by_doc_type": {},
-          "pages": {
-            "total": 0,
-            "succeeded": 0,
-            "failed": 0,
-            "cutoff": 0,
-            "looped": 0
-          },
-          "timings_summary": {
-            "total_inference_seconds": 0,
-            "median_page_seconds": 0.0,
-            "p95_page_seconds": 0.0
-          },
-          "scorer": null
-        },
-        {
-          "model": "pp-structurev3",
-          "model_name": "PP-StructureV3 (PaddleOCR 3.7.0)",
-          "status": "failed_permanent",
-          "failure_reason": {
-            "category": "model_error",
-            "message": "Warmup failed",
-            "detail": "Encounter exception when download model from bos. No model source is available! Please check network or use local model files!"
           },
           "overall": null,
           "metrics": {},
@@ -10584,9 +10830,9 @@
             "evidence_urls": []
           },
           "robustness": {
-            "value": null,
+            "value": "100.0% clean",
             "provenance": "measured",
-            "notes": "Not measured",
+            "notes": "0/5 failed/cutoff/looped",
             "evidence_urls": []
           },
           "bounding_boxes": {
@@ -10938,9 +11184,9 @@
             "evidence_urls": []
           },
           "robustness": {
-            "value": null,
+            "value": "100.0% clean",
             "provenance": "measured",
-            "notes": "Not measured",
+            "notes": "0/5 failed/cutoff/looped",
             "evidence_urls": []
           },
           "bounding_boxes": {
@@ -11175,9 +11421,9 @@
             "evidence_urls": []
           },
           "robustness": {
-            "value": null,
+            "value": "100.0% clean",
             "provenance": "measured",
-            "notes": "Not measured",
+            "notes": "0/5 failed/cutoff/looped",
             "evidence_urls": []
           },
           "bounding_boxes": {
@@ -11289,9 +11535,9 @@
             "evidence_urls": []
           },
           "robustness": {
-            "value": null,
+            "value": "100.0% clean",
             "provenance": "measured",
-            "notes": "Not measured",
+            "notes": "0/5 failed/cutoff/looped",
             "evidence_urls": []
           },
           "bounding_boxes": {
@@ -11409,9 +11655,9 @@
             "evidence_urls": []
           },
           "robustness": {
-            "value": null,
+            "value": "100.0% clean",
             "provenance": "measured",
-            "notes": "Not measured",
+            "notes": "0/5 failed/cutoff/looped",
             "evidence_urls": []
           },
           "bounding_boxes": {
@@ -12000,9 +12246,9 @@
             "evidence_urls": []
           },
           "robustness": {
-            "value": null,
+            "value": "100.0% clean",
             "provenance": "measured",
-            "notes": "Not measured",
+            "notes": "0/5 failed/cutoff/looped",
             "evidence_urls": []
           },
           "bounding_boxes": {
@@ -12449,19 +12695,15 @@
       "kind": "ocr_vlm",
       "test_kind": "accuracy",
       "target": "sample",
-      "status": "failed_permanent",
-      "pages_total": 0,
-      "pages_succeeded": 0,
+      "status": "finished",
+      "pages_total": 5,
+      "pages_succeeded": 5,
       "pages_failed": 0,
       "pages_cutoff": 0,
       "pages_looped": 0,
       "failed_rate": 0.0,
       "cpu_bound": false,
-      "failure_reason": {
-        "category": "model_error",
-        "message": "Adapter load failed",
-        "detail": "This modeling file requires the following packages that were not found in your environment: torchvision. Run `pip install torchvision`"
-      }
+      "failure_reason": null
     },
     {
       "model": "docling",
@@ -12661,19 +12903,15 @@
       "kind": "general_vlm",
       "test_kind": "accuracy",
       "target": "sample",
-      "status": "failed_permanent",
-      "pages_total": 0,
-      "pages_succeeded": 0,
+      "status": "finished",
+      "pages_total": 5,
+      "pages_succeeded": 5,
       "pages_failed": 0,
       "pages_cutoff": 0,
       "pages_looped": 0,
       "failed_rate": 0.0,
       "cpu_bound": false,
-      "failure_reason": {
-        "category": "crashed",
-        "message": "vllm serve exited early with status 1",
-        "detail": ""
-      }
+      "failure_reason": null
     },
     {
       "model": "glm-ocr",
@@ -12821,19 +13059,15 @@
       "kind": "ocr_vlm",
       "test_kind": "accuracy",
       "target": "sample",
-      "status": "failed_permanent",
-      "pages_total": 0,
-      "pages_succeeded": 0,
+      "status": "finished",
+      "pages_total": 5,
+      "pages_succeeded": 5,
       "pages_failed": 0,
       "pages_cutoff": 0,
       "pages_looped": 0,
       "failed_rate": 0.0,
       "cpu_bound": false,
-      "failure_reason": {
-        "category": "crashed",
-        "message": "vllm serve exited early with status 1",
-        "detail": ""
-      }
+      "failure_reason": null
     },
     {
       "model": "marker",
@@ -12901,19 +13135,15 @@
       "kind": "pipeline",
       "test_kind": "accuracy",
       "target": "sample",
-      "status": "failed_permanent",
-      "pages_total": 0,
-      "pages_succeeded": 0,
+      "status": "finished",
+      "pages_total": 5,
+      "pages_succeeded": 5,
       "pages_failed": 0,
       "pages_cutoff": 0,
       "pages_looped": 0,
       "failed_rate": 0.0,
       "cpu_bound": false,
-      "failure_reason": {
-        "category": "model_error",
-        "message": "Adapter load failed",
-        "detail": "HTTPSConnectionPool(host='models.datalab.to', port=443): Max retries exceeded with url: /artifacts/GoNotoCurrent-Regular.ttf (Caused by NameResolutionError(\"HTTPSConnection(host='models.datalab.to', port=443): Failed to resolve 'models.datalab.to' ([Errno -3] Temporary failure in name resolution)\"))"
-      }
+      "failure_reason": null
     },
     {
       "model": "mineru2.5-pro",
@@ -12981,19 +13211,15 @@
       "kind": "ocr_vlm",
       "test_kind": "accuracy",
       "target": "sample",
-      "status": "failed_permanent",
-      "pages_total": 0,
-      "pages_succeeded": 0,
+      "status": "finished",
+      "pages_total": 5,
+      "pages_succeeded": 5,
       "pages_failed": 0,
       "pages_cutoff": 0,
       "pages_looped": 0,
       "failed_rate": 0.0,
       "cpu_bound": false,
-      "failure_reason": {
-        "category": "model_error",
-        "message": "Adapter load failed",
-        "detail": "Engine core initialization failed. See root cause above. Failed core proc(s): {}"
-      }
+      "failure_reason": null
     },
     {
       "model": "olmocr-2",
@@ -13285,19 +13511,15 @@
       "kind": "pipeline",
       "test_kind": "accuracy",
       "target": "sample",
-      "status": "failed_permanent",
-      "pages_total": 0,
-      "pages_succeeded": 0,
+      "status": "finished",
+      "pages_total": 5,
+      "pages_succeeded": 5,
       "pages_failed": 0,
       "pages_cutoff": 0,
       "pages_looped": 0,
       "failed_rate": 0.0,
       "cpu_bound": false,
-      "failure_reason": {
-        "category": "model_error",
-        "message": "Warmup failed",
-        "detail": "Encounter exception when download model from bos. No model source is available! Please check network or use local model files!"
-      }
+      "failure_reason": null
     },
     {
       "model": "qwen3.5-9b",

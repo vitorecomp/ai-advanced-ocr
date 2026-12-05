@@ -14,19 +14,19 @@ Every page is rendered to an image so all models perform visual OCR under one st
 | Model | Kind | License | Commercial Use | Headline Accuracy | Cheapest Shape | Pages/s | Cost / 1k Pages (On-Demand) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Chandra 2 (chandra-ocr-2) | ocr_vlm | Apache-2.0 | restricted | 91.85 (sample) | rtxpro6000 | 0.07 | $17.7734 |
-| DeepSeek-OCR 2 (3B) | ocr_vlm | Apache-2.0 | yes | — | — | — | — |
+| DeepSeek-OCR 2 (3B) | ocr_vlm | Apache-2.0 | yes | 90.96 (sample) | — | — | — |
 | Docling 2.155.0 | pipeline | MIT | yes | 55.00 (olmocr_bench) | cpu16 | 0.26 | $0.8425 |
 | dots.mocr (3B) | ocr_vlm | MIT | yes | 42.27 (omnidocbench) | rtxpro6000 | 0.42 | $3.0005 |
-| Gemma 4 12B Unified (it) | general_vlm | Apache-2.0 | yes | — | — | — | — |
+| Gemma 4 12B Unified (it) | general_vlm | Apache-2.0 | yes | 96.64 (sample) | — | — | — |
 | GLM-OCR (0.9B) | ocr_vlm | MIT | yes | — | — | — | — |
-| Granite Docling V2 2B | ocr_vlm | Apache-2.0 | yes | — | — | — | — |
-| Marker 2.2.0 (Surya 2.5 + Indra) | pipeline | Apache-2.0 | restricted | — | — | — | — |
-| MinerU2.5-Pro (2605-1.2B) | ocr_vlm | Apache-2.0 | yes | — | — | — | — |
+| Granite Docling V2 2B | ocr_vlm | Apache-2.0 | yes | 96.87 (sample) | — | — | — |
+| Marker 2.2.0 (Surya 2.5 + Indra) | pipeline | Apache-2.0 | restricted | 82.39 (sample) | — | — | — |
+| MinerU2.5-Pro (2605-1.2B) | ocr_vlm | Apache-2.0 | yes | 88.05 (sample) | — | — | — |
 | olmOCR 2 (7B-1025-FP8) | ocr_vlm | Apache-2.0 | yes | — | rtxpro6000 | 0.36 | $3.4433 |
 | OvisOCR3 (0.8B) | ocr_vlm | Apache-2.0 | yes | 95.82 (omnidocbench) | l4 | 0.26 | $0.9133 |
 | PaddleOCR-VL-1.6 (0.9B) | ocr_vlm | Apache-2.0 | yes | 96.15 (omnidocbench) | l4 | 0.18 | $1.3467 |
 | PP-OCRv6 (medium, PaddleOCR 3.7.0) | cpu_classic | Apache-2.0 | yes | 85.14 (sample) | — | — | — |
-| PP-StructureV3 (PaddleOCR 3.7.0) | pipeline | Apache-2.0 | yes | — | — | — | — |
+| PP-StructureV3 (PaddleOCR 3.7.0) | pipeline | Apache-2.0 | yes | 89.96 (sample) | — | — | — |
 | Qwen3.5-9B | general_vlm | Apache-2.0 | yes | 86.71 (omnidocbench) | rtxpro6000 | 0.25 | $5.0957 |
 | Tesseract OCR 5.5.5 | cpu_classic | Apache-2.0 | yes | 21.35 (omnidocbench) | cpu16 | 1.76 | $0.1264 |
 

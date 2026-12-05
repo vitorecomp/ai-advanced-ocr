@@ -9,19 +9,19 @@
 | Model | Kind | License | Commercial Use | Headline Accuracy | Cheapest Shape | Pages/s | Cost / 1k Pages (On-Demand) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Chandra 2 (chandra-ocr-2) | ocr_vlm | Apache-2.0 | restricted | 91.85 (sample) | rtxpro6000 | 0.07 | $17.7734 |
-| DeepSeek-OCR 2 (3B) | ocr_vlm | Apache-2.0 | yes | — | — | — | — |
+| DeepSeek-OCR 2 (3B) | ocr_vlm | Apache-2.0 | yes | 90.96 (sample) | — | — | — |
 | Docling 2.155.0 | pipeline | MIT | yes | 55.00 (olmocr_bench) | cpu16 | 0.26 | $0.8425 |
 | dots.mocr (3B) | ocr_vlm | MIT | yes | 42.27 (omnidocbench) | rtxpro6000 | 0.42 | $3.0005 |
-| Gemma 4 12B Unified (it) | general_vlm | Apache-2.0 | yes | — | — | — | — |
+| Gemma 4 12B Unified (it) | general_vlm | Apache-2.0 | yes | 96.64 (sample) | — | — | — |
 | GLM-OCR (0.9B) | ocr_vlm | MIT | yes | — | — | — | — |
-| Granite Docling V2 2B | ocr_vlm | Apache-2.0 | yes | — | — | — | — |
-| Marker 2.2.0 (Surya 2.5 + Indra) | pipeline | Apache-2.0 | restricted | — | — | — | — |
-| MinerU2.5-Pro (2605-1.2B) | ocr_vlm | Apache-2.0 | yes | — | — | — | — |
+| Granite Docling V2 2B | ocr_vlm | Apache-2.0 | yes | 96.87 (sample) | — | — | — |
+| Marker 2.2.0 (Surya 2.5 + Indra) | pipeline | Apache-2.0 | restricted | 82.39 (sample) | — | — | — |
+| MinerU2.5-Pro (2605-1.2B) | ocr_vlm | Apache-2.0 | yes | 88.05 (sample) | — | — | — |
 | olmOCR 2 (7B-1025-FP8) | ocr_vlm | Apache-2.0 | yes | — | rtxpro6000 | 0.36 | $3.4433 |
 | OvisOCR3 (0.8B) | ocr_vlm | Apache-2.0 | yes | 95.82 (omnidocbench) | l4 | 0.26 | $0.9133 |
 | PaddleOCR-VL-1.6 (0.9B) | ocr_vlm | Apache-2.0 | yes | 96.15 (omnidocbench) | l4 | 0.18 | $1.3467 |
 | PP-OCRv6 (medium, PaddleOCR 3.7.0) | cpu_classic | Apache-2.0 | yes | 85.14 (sample) | — | — | — |
-| PP-StructureV3 (PaddleOCR 3.7.0) | pipeline | Apache-2.0 | yes | — | — | — | — |
+| PP-StructureV3 (PaddleOCR 3.7.0) | pipeline | Apache-2.0 | yes | 89.96 (sample) | — | — | — |
 | Qwen3.5-9B | general_vlm | Apache-2.0 | yes | 86.71 (omnidocbench) | rtxpro6000 | 0.25 | $5.0957 |
 | Tesseract OCR 5.5.5 | cpu_classic | Apache-2.0 | yes | 21.35 (omnidocbench) | cpu16 | 1.76 | $0.1264 |
 
@@ -308,20 +308,20 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | Model | Status | Overall | Metrics | Pages (OK/Total) |
 | --- | --- | --- | --- | --- |
 | Qwen3.5-9B | finished | 99.35 | edit_similarity=0.99, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
+| Granite Docling V2 2B | finished | 96.87 | edit_similarity=0.96, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
+| Gemma 4 12B Unified (it) | finished | 96.64 | edit_similarity=0.98, pages_nonempty=5, pages_total=5, substring_recall=0.93 | 5/5 |
 | OvisOCR3 (0.8B) | finished | 92.23 | edit_similarity=0.89, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
 | Chandra 2 (chandra-ocr-2) | finished | 91.85 | edit_similarity=0.88, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
 | dots.mocr (3B) | finished | 91.58 | edit_similarity=0.88, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
+| DeepSeek-OCR 2 (3B) | finished | 90.96 | edit_similarity=0.87, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
 | Tesseract OCR 5.5.5 | finished | 90.37 | edit_similarity=0.89, pages_nonempty=5, pages_total=5, substring_recall=0.93 | 5/5 |
+| PP-StructureV3 (PaddleOCR 3.7.0) | finished | 89.96 | edit_similarity=0.86, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
+| MinerU2.5-Pro (2605-1.2B) | finished | 88.05 | edit_similarity=0.86, pages_nonempty=5, pages_total=5, substring_recall=0.93 | 5/5 |
 | PaddleOCR-VL-1.6 (0.9B) | finished | 87.01 | edit_similarity=0.81, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
 | PP-OCRv6 (medium, PaddleOCR 3.7.0) | finished | 85.14 | edit_similarity=0.79, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
 | Docling 2.155.0 | finished | 82.97 | edit_similarity=0.79, pages_nonempty=5, pages_total=5, substring_recall=0.93 | 5/5 |
-| DeepSeek-OCR 2 (3B) | failed_permanent | — | — | 0/0 |
-| Gemma 4 12B Unified (it) | failed_permanent | — | — | 0/0 |
+| Marker 2.2.0 (Surya 2.5 + Indra) | finished | 82.39 | edit_similarity=0.78, pages_nonempty=5, pages_total=5, substring_recall=0.93 | 5/5 |
 | GLM-OCR (0.9B) | failed_permanent | — | — | 0/0 |
-| Granite Docling V2 2B | failed_permanent | — | — | 0/0 |
-| Marker 2.2.0 (Surya 2.5 + Indra) | failed_permanent | — | — | 0/0 |
-| MinerU2.5-Pro (2605-1.2B) | failed_permanent | — | — | 0/0 |
-| PP-StructureV3 (PaddleOCR 3.7.0) | failed_permanent | — | — | 0/0 |
 
 #### Breakdown by Document Type
 
@@ -332,6 +332,16 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | Qwen3.5-9B | newspaper | edit_similarity=1.0, overall=100.0, pages=1, substring_recall=1.0 |
 | Qwen3.5-9B | note | edit_similarity=1.0, overall=100.0, pages=1, substring_recall=1.0 |
 | Qwen3.5-9B | research_report | edit_similarity=0.9711, overall=97.9783, pages=1, substring_recall=1.0 |
+| Granite Docling V2 2B | academic_literature | edit_similarity=0.9196, overall=94.3719, pages=1, substring_recall=1.0 |
+| Granite Docling V2 2B | book | edit_similarity=0.9982, overall=99.8754, pages=1, substring_recall=1.0 |
+| Granite Docling V2 2B | newspaper | edit_similarity=0.9922, overall=99.4531, pages=1, substring_recall=1.0 |
+| Granite Docling V2 2B | note | edit_similarity=0.9851, overall=98.9583, pages=1, substring_recall=1.0 |
+| Granite Docling V2 2B | research_report | edit_similarity=0.8816, overall=91.7105, pages=1, substring_recall=1.0 |
+| Gemma 4 12B Unified (it) | academic_literature | edit_similarity=0.9724, overall=98.0653, pages=1, substring_recall=1.0 |
+| Gemma 4 12B Unified (it) | book | edit_similarity=0.9857, overall=99.0018, pages=1, substring_recall=1.0 |
+| Gemma 4 12B Unified (it) | newspaper | edit_similarity=0.9739, overall=98.1723, pages=1, substring_recall=1.0 |
+| Gemma 4 12B Unified (it) | note | edit_similarity=0.9852, overall=88.9645, pages=1, substring_recall=0.6667 |
+| Gemma 4 12B Unified (it) | research_report | edit_similarity=0.9858, overall=99.0036, pages=1, substring_recall=1.0 |
 | OvisOCR3 (0.8B) | academic_literature | edit_similarity=0.985, overall=98.95, pages=1, substring_recall=1.0 |
 | OvisOCR3 (0.8B) | book | edit_similarity=0.9947, overall=99.6257, pages=1, substring_recall=1.0 |
 | OvisOCR3 (0.8B) | newspaper | edit_similarity=1.0, overall=100.0, pages=1, substring_recall=1.0 |
@@ -347,11 +357,26 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | dots.mocr (3B) | newspaper | edit_similarity=0.979, overall=98.5302, pages=1, substring_recall=1.0 |
 | dots.mocr (3B) | note | edit_similarity=0.994, overall=99.5833, pages=1, substring_recall=1.0 |
 | dots.mocr (3B) | research_report | edit_similarity=0.4582, overall=62.0764, pages=1, substring_recall=1.0 |
+| DeepSeek-OCR 2 (3B) | academic_literature | edit_similarity=0.907, overall=93.4925, pages=1, substring_recall=1.0 |
+| DeepSeek-OCR 2 (3B) | book | edit_similarity=0.9929, overall=99.5018, pages=1, substring_recall=1.0 |
+| DeepSeek-OCR 2 (3B) | newspaper | edit_similarity=0.9974, overall=99.8168, pages=1, substring_recall=1.0 |
+| DeepSeek-OCR 2 (3B) | note | edit_similarity=0.9851, overall=98.9583, pages=1, substring_recall=1.0 |
+| DeepSeek-OCR 2 (3B) | research_report | edit_similarity=0.4719, overall=63.0357, pages=1, substring_recall=1.0 |
 | Tesseract OCR 5.5.5 | academic_literature | edit_similarity=0.7764, overall=84.3467, pages=1, substring_recall=1.0 |
 | Tesseract OCR 5.5.5 | book | edit_similarity=0.9857, overall=99.0018, pages=1, substring_recall=1.0 |
 | Tesseract OCR 5.5.5 | newspaper | edit_similarity=0.9633, overall=97.4278, pages=1, substring_recall=1.0 |
 | Tesseract OCR 5.5.5 | note | edit_similarity=0.9821, overall=98.75, pages=1, substring_recall=1.0 |
 | Tesseract OCR 5.5.5 | research_report | edit_similarity=0.7473, overall=72.3105, pages=1, substring_recall=0.6667 |
+| PP-StructureV3 (PaddleOCR 3.7.0) | academic_literature | edit_similarity=0.9422, overall=95.9548, pages=1, substring_recall=1.0 |
+| PP-StructureV3 (PaddleOCR 3.7.0) | book | edit_similarity=0.9911, overall=99.3783, pages=1, substring_recall=1.0 |
+| PP-StructureV3 (PaddleOCR 3.7.0) | newspaper | edit_similarity=0.9974, overall=99.8168, pages=1, substring_recall=1.0 |
+| PP-StructureV3 (PaddleOCR 3.7.0) | note | edit_similarity=0.9851, overall=98.9583, pages=1, substring_recall=1.0 |
+| PP-StructureV3 (PaddleOCR 3.7.0) | research_report | edit_similarity=0.3669, overall=55.6805, pages=1, substring_recall=1.0 |
+| MinerU2.5-Pro (2605-1.2B) | academic_literature | edit_similarity=0.8692, overall=80.8411, pages=1, substring_recall=0.6667 |
+| MinerU2.5-Pro (2605-1.2B) | book | edit_similarity=0.9911, overall=99.3761, pages=1, substring_recall=1.0 |
+| MinerU2.5-Pro (2605-1.2B) | newspaper | edit_similarity=0.979, overall=98.5302, pages=1, substring_recall=1.0 |
+| MinerU2.5-Pro (2605-1.2B) | note | edit_similarity=0.9821, overall=98.75, pages=1, substring_recall=1.0 |
+| MinerU2.5-Pro (2605-1.2B) | research_report | edit_similarity=0.4679, overall=62.7506, pages=1, substring_recall=1.0 |
 | PaddleOCR-VL-1.6 (0.9B) | academic_literature | edit_similarity=0.9095, overall=93.6683, pages=1, substring_recall=1.0 |
 | PaddleOCR-VL-1.6 (0.9B) | book | edit_similarity=0.9947, overall=99.627, pages=1, substring_recall=1.0 |
 | PaddleOCR-VL-1.6 (0.9B) | newspaper | edit_similarity=0.9974, overall=99.8168, pages=1, substring_recall=1.0 |
@@ -367,6 +392,11 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | Docling 2.155.0 | newspaper | edit_similarity=0.4508, overall=61.5544, pages=1, substring_recall=1.0 |
 | Docling 2.155.0 | note | edit_similarity=0.9851, overall=98.9583, pages=1, substring_recall=1.0 |
 | Docling 2.155.0 | research_report | edit_similarity=0.8816, overall=91.7105, pages=1, substring_recall=1.0 |
+| Marker 2.2.0 (Surya 2.5 + Indra) | academic_literature | edit_similarity=0.8015, overall=76.1055, pages=1, substring_recall=0.6667 |
+| Marker 2.2.0 (Surya 2.5 + Indra) | book | edit_similarity=0.9929, overall=99.5018, pages=1, substring_recall=1.0 |
+| Marker 2.2.0 (Surya 2.5 + Indra) | newspaper | edit_similarity=0.3029, overall=51.2062, pages=1, substring_recall=1.0 |
+| Marker 2.2.0 (Surya 2.5 + Indra) | note | edit_similarity=0.9851, overall=98.9583, pages=1, substring_recall=1.0 |
+| Marker 2.2.0 (Surya 2.5 + Indra) | research_report | edit_similarity=0.8024, overall=86.1702, pages=1, substring_recall=1.0 |
 
 ## 5. Feature Table
 
@@ -381,7 +411,7 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | Header & Footer Removal | — [measured] | — [measured] | 91.6 [measured] | 91.2 [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | 20.9 [measured] | 95.9 [measured] | — [measured] | — [measured] | 45.8 [measured] | 38.9 [measured] |
 | Handwriting | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] |
 | Languages | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] |
-| Robustness | 100.0% clean [measured] | — [measured] | 99.9% clean [measured] | 74.0% clean [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | 96.3% clean [measured] | 99.6% clean [measured] | 99.9% clean [measured] | 99.3% clean [measured] | — [measured] | 93.8% clean [measured] | 100.0% clean [measured] |
+| Robustness | 100.0% clean [measured] | 100.0% clean [measured] | 99.9% clean [measured] | 74.0% clean [measured] | 100.0% clean [measured] | — [measured] | 100.0% clean [measured] | 100.0% clean [measured] | 100.0% clean [measured] | 96.3% clean [measured] | 99.6% clean [measured] | 99.9% clean [measured] | 99.3% clean [measured] | 100.0% clean [measured] | 93.8% clean [measured] | 100.0% clean [measured] |
 | Layout Detection | — [measured] | — [measured] | — [measured] | 42.27 [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | 95.82 [measured] | 96.15 [measured] | — [measured] | — [measured] | 86.71 [measured] | 21.35 [measured] |
 | Bounding Boxes | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] |
 | Figures & Charts | yes [declared] | yes [declared] | partial [declared] | yes [declared] | partial [declared] | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | partial [declared] | no [declared] |
@@ -403,7 +433,7 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | DeepSeek-OCR 2 (3B) | accuracy | olmocr_bench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
 | DeepSeek-OCR 2 (3B) | accuracy | omnidocbench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
 | DeepSeek-OCR 2 (3B) | accuracy | readoc | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
-| DeepSeek-OCR 2 (3B) | accuracy | sample | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
+| DeepSeek-OCR 2 (3B) | accuracy | sample | finished | 5 | 5 | 0 | 0 | 0 | 0.00% | no | — |
 | Docling 2.155.0 | accuracy | olmocr_bench | finished | 1403 | 1400 | 3 | 0 | 0 | 0.21% | no | — |
 | Docling 2.155.0 | accuracy | omnidocbench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | timeout_exceeded: Test failed on attempt 2 (exit 137) |
 | Docling 2.155.0 | accuracy | readoc | finished | 1311 | 1311 | 0 | 0 | 1 | 0.00% | no | — |
@@ -415,7 +445,7 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | Gemma 4 12B Unified (it) | accuracy | olmocr_bench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
 | Gemma 4 12B Unified (it) | accuracy | omnidocbench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
 | Gemma 4 12B Unified (it) | accuracy | readoc | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
-| Gemma 4 12B Unified (it) | accuracy | sample | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
+| Gemma 4 12B Unified (it) | accuracy | sample | finished | 5 | 5 | 0 | 0 | 0 | 0.00% | no | — |
 | GLM-OCR (0.9B) | accuracy | olmocr_bench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
 | GLM-OCR (0.9B) | accuracy | omnidocbench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
 | GLM-OCR (0.9B) | accuracy | readoc | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
@@ -423,15 +453,15 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | Granite Docling V2 2B | accuracy | olmocr_bench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
 | Granite Docling V2 2B | accuracy | omnidocbench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
 | Granite Docling V2 2B | accuracy | readoc | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
-| Granite Docling V2 2B | accuracy | sample | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
+| Granite Docling V2 2B | accuracy | sample | finished | 5 | 5 | 0 | 0 | 0 | 0.00% | no | — |
 | Marker 2.2.0 (Surya 2.5 + Indra) | accuracy | olmocr_bench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
 | Marker 2.2.0 (Surya 2.5 + Indra) | accuracy | omnidocbench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
 | Marker 2.2.0 (Surya 2.5 + Indra) | accuracy | readoc | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
-| Marker 2.2.0 (Surya 2.5 + Indra) | accuracy | sample | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
+| Marker 2.2.0 (Surya 2.5 + Indra) | accuracy | sample | finished | 5 | 5 | 0 | 0 | 0 | 0.00% | no | — |
 | MinerU2.5-Pro (2605-1.2B) | accuracy | olmocr_bench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
 | MinerU2.5-Pro (2605-1.2B) | accuracy | omnidocbench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
 | MinerU2.5-Pro (2605-1.2B) | accuracy | readoc | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
-| MinerU2.5-Pro (2605-1.2B) | accuracy | sample | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Adapter load failed |
+| MinerU2.5-Pro (2605-1.2B) | accuracy | sample | finished | 5 | 5 | 0 | 0 | 0 | 0.00% | no | — |
 | olmOCR 2 (7B-1025-FP8) | accuracy | omnidocbench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | timeout_exceeded: Test failed on attempt 2 (exit 137) |
 | OvisOCR3 (0.8B) | accuracy | olmocr_bench | finished | 1403 | 1403 | 0 | 8 | 0 | 0.00% | no | — |
 | OvisOCR3 (0.8B) | accuracy | omnidocbench | finished | 1651 | 1651 | 0 | 8 | 0 | 0.00% | no | — |
@@ -448,7 +478,7 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | PP-StructureV3 (PaddleOCR 3.7.0) | accuracy | olmocr_bench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Warmup failed |
 | PP-StructureV3 (PaddleOCR 3.7.0) | accuracy | omnidocbench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Warmup failed |
 | PP-StructureV3 (PaddleOCR 3.7.0) | accuracy | readoc | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Warmup failed |
-| PP-StructureV3 (PaddleOCR 3.7.0) | accuracy | sample | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | model_error: Warmup failed |
+| PP-StructureV3 (PaddleOCR 3.7.0) | accuracy | sample | finished | 5 | 5 | 0 | 0 | 0 | 0.00% | no | — |
 | Qwen3.5-9B | accuracy | olmocr_bench | finished | 1403 | 1391 | 12 | 107 | 0 | 0.86% | no | — |
 | Qwen3.5-9B | accuracy | omnidocbench | finished | 1651 | 1646 | 5 | 114 | 0 | 0.30% | no | — |
 | Qwen3.5-9B | accuracy | readoc | finished | 1311 | 1311 | 0 | 11 | 0 | 0.00% | no | — |

@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "test_key": "02dda96b881a2ad90642cc9f7e6ea7aace354ea7e7aa7e8a23b461f6487ddbc1",
+  "identity": {
+    "kind": "accuracy",
+    "model": "pp-structurev3",
+    "weights_revisions": [
+      {
+        "id": "pp_doc_block_layout",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-DocBlockLayout",
+        "revision": "f270657da59d956ab69ffc2c4722fe1f557bf17b"
+      },
+      {
+        "id": "pp_doclayout_plus_l",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-DocLayout_plus-L",
+        "revision": "aa52b8528c84f9b1a34ac3a88fe0e576edb9d11d"
+      },
+      {
+        "id": "pp_formulanet_plus_l",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-FormulaNet_plus-L",
+        "revision": "0809597a77f735bfb35354edb632f2e6dff606f3"
+      },
+      {
+        "id": "pp_ocrv6_medium_det",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-OCRv6_medium_det",
+        "revision": "8e0f56fb2ef86b461d99cfc7ac5c137738985f61"
+      },
+      {
+        "id": "pp_ocrv6_medium_rec",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-OCRv6_medium_rec",
+        "revision": "e5a92bcbc5cc1b494628e458d267778f0704fd7c"
+      },
+      {
+        "id": "pp_table_cls",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-LCNet_x1_0_table_cls",
+        "revision": "2fa6323e7dab88fa883081db1460995f46af2922"
+      },
+      {
+        "id": "pp_textline_ori",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-LCNet_x1_0_textline_ori",
+        "revision": "cd237a44b0e359d4fe38310a416203cf7403faa5"
+      },
+      {
+        "id": "slanet_plus",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/SLANet_plus",
+        "revision": "bae6e5f8c3c4e7da0c0b7639fdf3228fe76184e2"
+      },
+      {
+        "id": "slanext_wired",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/SLANeXt_wired",
+        "revision": "763069fcda6a065f2171753205a32bf899a88d15"
+      },
+      {
+        "id": "table_doc_ori",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-LCNet_x1_0_doc_ori",
+        "revision": "d3b95a6dff5fe8a94f2748e12b61cb26818a0df8"
+      },
+      {
+        "id": "wired_table_cell_det",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/RT-DETR-L_wired_table_cell_det",
+        "revision": "e2bd53c06b3a815d86acbf5c6779dada58819cfe"
+      },
+      {
+        "id": "wireless_table_cell_det",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/RT-DETR-L_wireless_table_cell_det",
+        "revision": "25ca86356a601c877476bb0dcc5fd09153d9d64d"
+      }
+    ],
+    "image_digest": "sha256:23ab515868e3314dda5ca9d1cf9ef8106121b7b53f7380c8e2f5136fb305b41e",
+    "model_settings": {
+      "engine": "paddleocr-structure",
+      "precision": "fp32",
+      "accuracy_pages_in_flight": 1,
+      "prompt": null,
+      "image_settings": {
+        "use_doc_orientation_classify": false,
+        "use_doc_unwarping": false,
+        "use_textline_orientation": false,
+        "use_seal_recognition": false,
+        "use_chart_recognition": false,
+        "use_region_detection": true,
+        "use_table_recognition": true,
+        "use_formula_recognition": true,
+        "enable_mkldnn": false
+      },
+      "env": {
+        "PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK": "True"
+      },
+      "extra_args": []
+    },
+    "dataset": "sample",
+    "dataset_version": "1",
+    "manifest_sha256": "b7ae416d3d449eb117caa51507509a249a4113473f1b68cba6c98665dc47147d",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "pp-structurev3",
+  "model_version": "3.7.0",
+  "weights_revisions": [
+    {
+      "id": "pp_doc_block_layout",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-DocBlockLayout",
+      "revision": "f270657da59d956ab69ffc2c4722fe1f557bf17b"
+    },
+    {
+      "id": "pp_doclayout_plus_l",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-DocLayout_plus-L",
+      "revision": "aa52b8528c84f9b1a34ac3a88fe0e576edb9d11d"
+    },
+    {
+      "id": "pp_formulanet_plus_l",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-FormulaNet_plus-L",
+      "revision": "0809597a77f735bfb35354edb632f2e6dff606f3"
+    },
+    {
+      "id": "pp_ocrv6_medium_det",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-OCRv6_medium_det",
+      "revision": "8e0f56fb2ef86b461d99cfc7ac5c137738985f61"
+    },
+    {
+      "id": "pp_ocrv6_medium_rec",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-OCRv6_medium_rec",
+      "revision": "e5a92bcbc5cc1b494628e458d267778f0704fd7c"
+    },
+    {
+      "id": "pp_table_cls",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-LCNet_x1_0_table_cls",
+      "revision": "2fa6323e7dab88fa883081db1460995f46af2922"
+    },
+    {
+      "id": "pp_textline_ori",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-LCNet_x1_0_textline_ori",
+      "revision": "cd237a44b0e359d4fe38310a416203cf7403faa5"
+    },
+    {
+      "id": "slanet_plus",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/SLANet_plus",
+      "revision": "bae6e5f8c3c4e7da0c0b7639fdf3228fe76184e2"
+    },
+    {
+      "id": "slanext_wired",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/SLANeXt_wired",
+      "revision": "763069fcda6a065f2171753205a32bf899a88d15"
+    },
+    {
+      "id": "table_doc_ori",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-LCNet_x1_0_doc_ori",
+      "revision": "d3b95a6dff5fe8a94f2748e12b61cb26818a0df8"
+    },
+    {
+      "id": "wired_table_cell_det",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/RT-DETR-L_wired_table_cell_det",
+      "revision": "e2bd53c06b3a815d86acbf5c6779dada58819cfe"
+    },
+    {
+      "id": "wireless_table_cell_det",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/RT-DETR-L_wireless_table_cell_det",
+      "revision": "25ca86356a601c877476bb0dcc5fd09153d9d64d"
+    }
+  ],
+  "image_digest": "sha256:23ab515868e3314dda5ca9d1cf9ef8106121b7b53f7380c8e2f5136fb305b41e",
+  "harness_version": "1",
+  "created_at": "2026-12-05T18:15:38Z",
+  "run_id": "20261205T181104Z_4e3393f0",
+  "execution": {
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "provisioning": "spot",
+    "region": "us-central1",
+    "zone": "us-central1-b",
+    "cpu_platform": "Intel Emerald Rapids",
+    "gpu_model": null,
+    "driver_version": null,
+    "startup_seconds": 73.58,
+    "wall_seconds": 122.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 36.89,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "sample",
+  "dataset_version": "1",
+  "pages": {
+    "total": 5,
+    "succeeded": 5,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 93.141979,
+    "median_page_seconds": 17.559519,
+    "p95_page_seconds": 29.07381
+  },
+  "raw_outputs": {
+    "archive_name": "pp-structurev3__sample__02dda96b881a.tar.gz",
+    "archive_sha256": "ce82443c87a786cefc7e85065181687b3b6f5ad2c9e7e467afc5334abf6449ea",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "sample",
+    "scorer_version": "1.0.0",
+    "scorer_commit": "local",
+    "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "scored_at": "2026-12-05T19:10:11Z",
+    "overall": 89.9577,
+    "metrics": {
+      "edit_similarity": 0.8565,
+      "substring_recall": 1.0,
+      "pages_total": 5,
+      "pages_nonempty": 5
+    },
+    "by_doc_type": {
+      "academic_literature": {
+        "overall": 95.9548,
+        "edit_similarity": 0.9422,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "book": {
+        "overall": 99.3783,
+        "edit_similarity": 0.9911,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "newspaper": {
+        "overall": 99.8168,
+        "edit_similarity": 0.9974,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "note": {
+        "overall": 98.9583,
+        "edit_similarity": 0.9851,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "research_report": {
+        "overall": 55.6805,
+        "edit_similarity": 0.3669,
+        "substring_recall": 1.0,
+        "pages": 1
+      }
+    }
+  }
+}
