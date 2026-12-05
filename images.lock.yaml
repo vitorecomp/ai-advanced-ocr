@@ -5,11 +5,11 @@ images:
     chandra-2:
       image_name: model-chandra-2
       tag: model-chandra-2-main
-      digest: sha256:806e8fe8fcd63131ac6e1faeac12135d8fa078b2c8076bd7c93be59c79a509eb
+      digest: sha256:26494bf4c3bba7f13cfff4b6c0a0c5f22d55467f10cdbd34ec9199ec0738e989
     deepseek-ocr-2:
       image_name: model-deepseek-ocr-2
       tag: model-deepseek-ocr-2-main
-      digest: sha256:c21f5d57d4c9f876f680d253889935773bc2fc2a94893d0a55082a6b8fad7997
+      digest: sha256:5829d1e44f00bfc745460e574274b0d1c6c9042d065f23a73ed109a512fd2025
     docling:
       image_name: model-docling
       tag: model-docling-main
@@ -21,23 +21,23 @@ images:
     gemma-4-12b:
       image_name: model-gemma-4-12b
       tag: model-gemma-4-12b-main
-      digest: sha256:c2df671b71855d8dfa15785dfebe6e41df27304de62cba277f86d39fc64cccec
+      digest: sha256:c60450bc4b610f5476d1e075d484341212986693ed2f6685c778e06f29abd955
     glm-ocr:
       image_name: model-glm-ocr
       tag: model-glm-ocr-main
-      digest: sha256:fd654413efd2455504d3e4e889c97ca11d8a43c04ec4c204cfaf7e4a7f908f6c
+      digest: sha256:4fc62fd2d9c2f678b118330ccd4c098c39f56915112635aff4ac049d6619a8fc
     granite-docling-v2-2b:
       image_name: model-granite-docling-v2-2b
       tag: model-granite-docling-v2-2b-main
-      digest: sha256:a68ed04687ce644b1afce14b48f98231db6d35c7fd3e1dd3d1c937cd1aa55566
+      digest: sha256:14dfa0915e8553bf5105109be874f1d65da6a1342e9ffd09ef8462a1f6c8299c
     marker:
       image_name: model-marker
       tag: model-marker-main
-      digest: sha256:cdb13d7a89b299fb89c359aafbcaa9d95608bfd30bc787d31e8b6de3d720badc
+      digest: sha256:d04fc7fe8cc9fa44e446604f413da9739e6dfa437b0078a40ce58beec01ac769
     mineru2.5-pro:
       image_name: model-mineru2.5-pro
       tag: model-mineru2.5-pro-main
-      digest: sha256:50a599e07189ec61fd4b7f54b32025abedabc0640575e7b5bf13627cebc4af87
+      digest: sha256:5557f9b36fe192188903c9d5de471977eacb4ac76efbd7ede1b798421716d90c
     olmocr-2:
       image_name: model-olmocr-2
       tag: model-olmocr-2-main
@@ -57,7 +57,7 @@ images:
     pp-structurev3:
       image_name: model-pp-structurev3
       tag: model-pp-structurev3-main
-      digest: sha256:e6fe0cbc49ff14ef6c6fba22321ece50e0ed459286d339558efab82304749142
+      digest: sha256:23ab515868e3314dda5ca9d1cf9ef8106121b7b53f7380c8e2f5136fb305b41e
     qwen3.5-9b:
       image_name: model-qwen3.5-9b
       tag: model-qwen3.5-9b-main
@@ -70,11 +70,11 @@ images:
     bressay:
       image_name: scorer-bressay
       tag: scorer-bressay-main
-      digest: sha256:e7d6231b8396df6f1f616c04a93d31bce26a8cd50dc0c730b5c1e57c3c20c514
+      digest: sha256:5cf885314c7e705c8d0b23e65c7db08f83c7938b7ba5eb3f9bff86e1b3b849d5
     mdpbench:
       image_name: scorer-mdpbench
       tag: scorer-mdpbench-main
-      digest: sha256:6441c9881fb324d46c29afe98d611de6bea40678033d4cd2fbff7cc175bfbdd9
+      digest: sha256:481857f7c14b325c09858c6035d0fdc2fa45509e40101cc0c7347fa81c101e80
     olmocr_bench:
       image_name: scorer-olmocr-bench
       tag: scorer-olmocr-bench-main
@@ -86,7 +86,7 @@ images:
     portuguese:
       image_name: scorer-portuguese
       tag: scorer-portuguese-main
-      digest: sha256:b718663fede0d729d2098a83b6e6c9d8742d98837f524435dc6a1c683f99ad3a
+      digest: sha256:0b8fdb7fb1fe4efa0909250192f2c7cc564fe1063e010ab31ac4cbd17830c167
     readoc:
       image_name: scorer-readoc
       tag: scorer-readoc-main
