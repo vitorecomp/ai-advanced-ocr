@@ -4,7 +4,7 @@
 
 > **Partial Coverage Notice:** 13 of 16 configured models have complete wave 1 results.
 
-**Results date:** `2026-12-05` | **Price date:** `2026-12-02` (`us-central1`) | **Validation gate:** NOT PASSED (>= 2 models within 1.5 pts)
+**Results date:** `2026-12-08` | **Price date:** `2026-12-02` (`us-central1`) | **Validation gate:** NOT PASSED (>= 2 models within 1.5 pts)
 
 | Model | Kind | License | Commercial Use | Headline Accuracy | Cheapest Shape | Pages/s | Cost / 1k Pages (On-Demand) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -13,7 +13,7 @@
 | Docling 2.155.0 | pipeline | MIT | yes | 55.00 (olmocr_bench) | cpu16 | 0.26 | $0.8425 |
 | dots.mocr (3B) | ocr_vlm | MIT | yes | 42.27 (omnidocbench) | rtxpro6000 | 0.42 | $3.0005 |
 | Gemma 4 12B Unified (it) | general_vlm | Apache-2.0 | yes | 96.64 (sample) | — | — | — |
-| GLM-OCR (0.9B) | ocr_vlm | MIT | yes | — | — | — | — |
+| GLM-OCR (0.9B) | ocr_vlm | MIT | yes | 89.00 (sample) | — | — | — |
 | Granite Docling V2 2B | ocr_vlm | Apache-2.0 | yes | 96.87 (sample) | — | — | — |
 | Marker 2.2.0 (Surya 2.5 + Indra) | pipeline | Apache-2.0 | restricted | 82.39 (sample) | — | — | — |
 | MinerU2.5-Pro (2605-1.2B) | ocr_vlm | Apache-2.0 | yes | 88.05 (sample) | — | — | — |
@@ -316,12 +316,12 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | DeepSeek-OCR 2 (3B) | finished | 90.96 | edit_similarity=0.87, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
 | Tesseract OCR 5.5.5 | finished | 90.37 | edit_similarity=0.89, pages_nonempty=5, pages_total=5, substring_recall=0.93 | 5/5 |
 | PP-StructureV3 (PaddleOCR 3.7.0) | finished | 89.96 | edit_similarity=0.86, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
+| GLM-OCR (0.9B) | finished | 89.00 | edit_similarity=0.87, pages_nonempty=5, pages_total=5, substring_recall=0.93 | 5/5 |
 | MinerU2.5-Pro (2605-1.2B) | finished | 88.05 | edit_similarity=0.86, pages_nonempty=5, pages_total=5, substring_recall=0.93 | 5/5 |
 | PaddleOCR-VL-1.6 (0.9B) | finished | 87.01 | edit_similarity=0.81, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
 | PP-OCRv6 (medium, PaddleOCR 3.7.0) | finished | 85.14 | edit_similarity=0.79, pages_nonempty=5, pages_total=5, substring_recall=1.00 | 5/5 |
 | Docling 2.155.0 | finished | 82.97 | edit_similarity=0.79, pages_nonempty=5, pages_total=5, substring_recall=0.93 | 5/5 |
 | Marker 2.2.0 (Surya 2.5 + Indra) | finished | 82.39 | edit_similarity=0.78, pages_nonempty=5, pages_total=5, substring_recall=0.93 | 5/5 |
-| GLM-OCR (0.9B) | failed_permanent | — | — | 0/0 |
 
 #### Breakdown by Document Type
 
@@ -372,6 +372,11 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | PP-StructureV3 (PaddleOCR 3.7.0) | newspaper | edit_similarity=0.9974, overall=99.8168, pages=1, substring_recall=1.0 |
 | PP-StructureV3 (PaddleOCR 3.7.0) | note | edit_similarity=0.9851, overall=98.9583, pages=1, substring_recall=1.0 |
 | PP-StructureV3 (PaddleOCR 3.7.0) | research_report | edit_similarity=0.3669, overall=55.6805, pages=1, substring_recall=1.0 |
+| GLM-OCR (0.9B) | academic_literature | edit_similarity=0.9161, overall=84.1247, pages=1, substring_recall=0.6667 |
+| GLM-OCR (0.9B) | book | edit_similarity=0.9982, overall=99.8754, pages=1, substring_recall=1.0 |
+| GLM-OCR (0.9B) | newspaper | edit_similarity=0.9974, overall=99.8168, pages=1, substring_recall=1.0 |
+| GLM-OCR (0.9B) | note | edit_similarity=0.9851, overall=98.9583, pages=1, substring_recall=1.0 |
+| GLM-OCR (0.9B) | research_report | edit_similarity=0.4602, overall=62.2139, pages=1, substring_recall=1.0 |
 | MinerU2.5-Pro (2605-1.2B) | academic_literature | edit_similarity=0.8692, overall=80.8411, pages=1, substring_recall=0.6667 |
 | MinerU2.5-Pro (2605-1.2B) | book | edit_similarity=0.9911, overall=99.3761, pages=1, substring_recall=1.0 |
 | MinerU2.5-Pro (2605-1.2B) | newspaper | edit_similarity=0.979, overall=98.5302, pages=1, substring_recall=1.0 |
@@ -411,7 +416,7 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | Header & Footer Removal | — [measured] | — [measured] | 91.6 [measured] | 91.2 [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | 20.9 [measured] | 95.9 [measured] | — [measured] | — [measured] | 45.8 [measured] | 38.9 [measured] |
 | Handwriting | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] |
 | Languages | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] |
-| Robustness | 100.0% clean [measured] | 100.0% clean [measured] | 99.9% clean [measured] | 74.0% clean [measured] | 100.0% clean [measured] | — [measured] | 100.0% clean [measured] | 100.0% clean [measured] | 100.0% clean [measured] | 96.3% clean [measured] | 99.6% clean [measured] | 99.9% clean [measured] | 99.3% clean [measured] | 100.0% clean [measured] | 93.8% clean [measured] | 100.0% clean [measured] |
+| Robustness | 100.0% clean [measured] | 100.0% clean [measured] | 99.9% clean [measured] | 74.0% clean [measured] | 100.0% clean [measured] | 100.0% clean [measured] | 100.0% clean [measured] | 100.0% clean [measured] | 100.0% clean [measured] | 96.3% clean [measured] | 99.6% clean [measured] | 99.9% clean [measured] | 99.3% clean [measured] | 100.0% clean [measured] | 93.8% clean [measured] | 100.0% clean [measured] |
 | Layout Detection | — [measured] | — [measured] | — [measured] | 42.27 [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | 95.82 [measured] | 96.15 [measured] | — [measured] | — [measured] | 86.71 [measured] | 21.35 [measured] |
 | Bounding Boxes | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] |
 | Figures & Charts | yes [declared] | yes [declared] | partial [declared] | yes [declared] | partial [declared] | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | partial [declared] | no [declared] |
@@ -449,7 +454,7 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | GLM-OCR (0.9B) | accuracy | olmocr_bench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
 | GLM-OCR (0.9B) | accuracy | omnidocbench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
 | GLM-OCR (0.9B) | accuracy | readoc | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
-| GLM-OCR (0.9B) | accuracy | sample | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
+| GLM-OCR (0.9B) | accuracy | sample | finished | 5 | 5 | 0 | 0 | 0 | 0.00% | no | — |
 | Granite Docling V2 2B | accuracy | olmocr_bench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
 | Granite Docling V2 2B | accuracy | omnidocbench | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
 | Granite Docling V2 2B | accuracy | readoc | failed_permanent | 0 | 0 | 0 | 0 | 0 | 0.00% | no | crashed: vllm serve exited early with status 1 |
@@ -541,7 +546,7 @@ _No redistributable failure or sample examples available in this report._
 ## 8. Method
 
 - **Harness version:** `1`
-- **Results date:** `2026-12-05`
+- **Results date:** `2026-12-08`
 - **Price date & reference region:** `2026-12-02` (`us-central1`)
 
 ### Machine Shapes

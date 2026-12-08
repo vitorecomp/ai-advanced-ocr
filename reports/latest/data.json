@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-05T19:21:58Z",
-  "results_date": "2026-12-05",
+  "generated_at": "2026-12-08T13:22:50Z",
+  "results_date": "2026-12-08",
   "price_date": "2026-12-02",
   "price_region": "us-central1",
   "available_regions": [
@@ -958,7 +958,17 @@
           "https://github.com/opendatalab/OmniDocBench"
         ]
       },
-      "headline": null,
+      "headline": {
+        "shape": null,
+        "machine_type": null,
+        "pages_per_second": null,
+        "startup_seconds": null,
+        "cpu_bound": false,
+        "accuracy_score": 88.9978,
+        "accuracy_dataset": "sample",
+        "hourly_usd": null,
+        "cost_per_1k_pages_usd": null
+      },
       "raw_outputs": [
         {
           "dataset": "olmocr_bench",
@@ -1007,8 +1017,8 @@
         {
           "dataset": "sample",
           "dataset_version": "1",
-          "archive_name": "glm-ocr__sample__146d54ebece5.tar.gz",
-          "archive_sha256": "a12a10d8433bfd8eec199ff9e32f7239ee015e465ba81e819c5bcdaf07388114",
+          "archive_name": "glm-ocr__sample__1597e2fb01f3.tar.gz",
+          "archive_sha256": "2f7c84dc48f38a6c38565c6565af19b2201c1c6460e1618d15fa9c0bd2d3c5e4",
           "archive_tag": null,
           "publishable": true,
           "url": null,
@@ -1054,13 +1064,6 @@
         {
           "kind": "speed",
           "target": "rtxpro6000",
-          "category": "crashed",
-          "message": "vllm serve exited early with status 1",
-          "detail": ""
-        },
-        {
-          "kind": "accuracy",
-          "target": "sample",
           "category": "crashed",
           "message": "vllm serve exited early with status 1",
           "detail": ""
@@ -10222,6 +10225,70 @@
           }
         },
         {
+          "model": "glm-ocr",
+          "model_name": "GLM-OCR (0.9B)",
+          "status": "finished",
+          "failure_reason": null,
+          "overall": 88.9978,
+          "metrics": {
+            "edit_similarity": 0.8714,
+            "substring_recall": 0.9333,
+            "pages_total": 5,
+            "pages_nonempty": 5
+          },
+          "by_doc_type": {
+            "academic_literature": {
+              "overall": 84.1247,
+              "edit_similarity": 0.9161,
+              "substring_recall": 0.6667,
+              "pages": 1
+            },
+            "book": {
+              "overall": 99.8754,
+              "edit_similarity": 0.9982,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "newspaper": {
+              "overall": 99.8168,
+              "edit_similarity": 0.9974,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "note": {
+              "overall": 98.9583,
+              "edit_similarity": 0.9851,
+              "substring_recall": 1.0,
+              "pages": 1
+            },
+            "research_report": {
+              "overall": 62.2139,
+              "edit_similarity": 0.4602,
+              "substring_recall": 1.0,
+              "pages": 1
+            }
+          },
+          "pages": {
+            "total": 5,
+            "succeeded": 5,
+            "failed": 0,
+            "cutoff": 0,
+            "looped": 0
+          },
+          "timings_summary": {
+            "total_inference_seconds": 3.438034,
+            "median_page_seconds": 0.69843,
+            "p95_page_seconds": 0.977694
+          },
+          "scorer": {
+            "scorer": "sample",
+            "scorer_version": "1.0.0",
+            "scorer_commit": "local",
+            "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "scored_at": "2026-12-08T13:22:50Z"
+          }
+        },
+        {
           "model": "mineru2.5-pro",
           "model_name": "MinerU2.5-Pro (2605-1.2B)",
           "status": "finished",
@@ -10540,32 +10607,6 @@
             "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
             "scored_at": "2026-12-05T19:10:11Z"
           }
-        },
-        {
-          "model": "glm-ocr",
-          "model_name": "GLM-OCR (0.9B)",
-          "status": "failed_permanent",
-          "failure_reason": {
-            "category": "crashed",
-            "message": "vllm serve exited early with status 1",
-            "detail": ""
-          },
-          "overall": null,
-          "metrics": {},
-          "by_doc_type": {},
-          "pages": {
-            "total": 0,
-            "succeeded": 0,
-            "failed": 0,
-            "cutoff": 0,
-            "looped": 0
-          },
-          "timings_summary": {
-            "total_inference_seconds": 0,
-            "median_page_seconds": 0.0,
-            "p95_page_seconds": 0.0
-          },
-          "scorer": null
         }
       ]
     }
@@ -11301,9 +11342,9 @@
             "evidence_urls": []
           },
           "robustness": {
-            "value": null,
+            "value": "100.0% clean",
             "provenance": "measured",
-            "notes": "Not measured",
+            "notes": "0/5 failed/cutoff/looped",
             "evidence_urls": []
           },
           "bounding_boxes": {
@@ -12979,19 +13020,15 @@
       "kind": "ocr_vlm",
       "test_kind": "accuracy",
       "target": "sample",
-      "status": "failed_permanent",
-      "pages_total": 0,
-      "pages_succeeded": 0,
+      "status": "finished",
+      "pages_total": 5,
+      "pages_succeeded": 5,
       "pages_failed": 0,
       "pages_cutoff": 0,
       "pages_looped": 0,
       "failed_rate": 0.0,
       "cpu_bound": false,
-      "failure_reason": {
-        "category": "crashed",
-        "message": "vllm serve exited early with status 1",
-        "detail": ""
-      }
+      "failure_reason": null
     },
     {
       "model": "granite-docling-v2-2b",
@@ -14477,7 +14514,7 @@
   "examples": [],
   "method": {
     "harness_version": "1",
-    "results_date": "2026-12-05",
+    "results_date": "2026-12-08",
     "price_date": "2026-12-02",
     "price_region": "us-central1",
     "price_source": {

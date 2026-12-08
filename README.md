@@ -9,7 +9,7 @@ Every page is rendered to an image so all models perform visual OCR under one st
 
 > **Partial Coverage Notice:** 13 of 16 configured models have complete wave 1 results.
 
-**Results date:** `2026-12-05` | **Price date:** `2026-12-02` (`us-central1`) | **Validation gate:** NOT PASSED (>= 2 models within 1.5 pts)
+**Results date:** `2026-12-08` | **Price date:** `2026-12-02` (`us-central1`) | **Validation gate:** NOT PASSED (>= 2 models within 1.5 pts)
 
 | Model | Kind | License | Commercial Use | Headline Accuracy | Cheapest Shape | Pages/s | Cost / 1k Pages (On-Demand) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Every page is rendered to an image so all models perform visual OCR under one st
 | Docling 2.155.0 | pipeline | MIT | yes | 55.00 (olmocr_bench) | cpu16 | 0.26 | $0.8425 |
 | dots.mocr (3B) | ocr_vlm | MIT | yes | 42.27 (omnidocbench) | rtxpro6000 | 0.42 | $3.0005 |
 | Gemma 4 12B Unified (it) | general_vlm | Apache-2.0 | yes | 96.64 (sample) | — | — | — |
-| GLM-OCR (0.9B) | ocr_vlm | MIT | yes | — | — | — | — |
+| GLM-OCR (0.9B) | ocr_vlm | MIT | yes | 89.00 (sample) | — | — | — |
 | Granite Docling V2 2B | ocr_vlm | Apache-2.0 | yes | 96.87 (sample) | — | — | — |
 | Marker 2.2.0 (Surya 2.5 + Indra) | pipeline | Apache-2.0 | restricted | 82.39 (sample) | — | — | — |
 | MinerU2.5-Pro (2605-1.2B) | ocr_vlm | Apache-2.0 | yes | 88.05 (sample) | — | — | — |
