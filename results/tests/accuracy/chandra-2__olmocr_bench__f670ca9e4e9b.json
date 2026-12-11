@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "test_key": "f670ca9e4e9b3e435ea8b714798efdf7e14128a2883e3ebf3db8ce2c5cdfb773",
+  "identity": {
+    "kind": "accuracy",
+    "model": "chandra-2",
+    "weights_revisions": [
+      {
+        "id": "chandra_ocr_2",
+        "source": "huggingface",
+        "repo": "datalab-to/chandra-ocr-2",
+        "revision": "af93b47dba1b47b6640c86ccf487ed2260ab9a09"
+      }
+    ],
+    "image_digest": "sha256:26494bf4c3bba7f13cfff4b6c0a0c5f22d55467f10cdbd34ec9199ec0738e989",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "prompt_type": "ocr_layout",
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1"
+      ]
+    },
+    "dataset": "olmocr_bench",
+    "dataset_version": "2025.02",
+    "manifest_sha256": "51a31e8b3a7adab42e4ebcd85602e3cfcff9f10486fd08b3848579bbb0e80f80",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "timeout_exceeded",
+    "message": "Test failed on attempt 2 (exit 137)",
+    "detail": ""
+  },
+  "model": "chandra-2",
+  "model_version": "0.3.0",
+  "weights_revisions": [
+    {
+      "id": "chandra_ocr_2",
+      "source": "huggingface",
+      "repo": "datalab-to/chandra-ocr-2",
+      "revision": "af93b47dba1b47b6640c86ccf487ed2260ab9a09"
+    }
+  ],
+  "image_digest": "sha256:26494bf4c3bba7f13cfff4b6c0a0c5f22d55467f10cdbd34ec9199ec0738e989",
+  "harness_version": "1",
+  "created_at": "2026-12-09T02:17:17Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 392.0,
+    "wall_seconds": 14360.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 0.0,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "olmocr_bench",
+  "dataset_version": "2025.02",
+  "pages": {
+    "total": 0,
+    "succeeded": 0,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 0,
+    "median_page_seconds": 0.0,
+    "p95_page_seconds": 0.0
+  },
+  "raw_outputs": {
+    "archive_name": "chandra-2__olmocr_bench__f670ca9e4e9b.tar.gz",
+    "archive_sha256": "fafece4c6340bad086d2b5e58eef386e16bc1ce720b6658499db7cd88ff61966",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": null
+}

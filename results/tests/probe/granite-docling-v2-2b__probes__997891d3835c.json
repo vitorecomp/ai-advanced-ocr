@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "test_key": "997891d3835c44e9ee746e12b03b68e56fb77e1ccca33433231c69d42c6fb10a",
+  "identity": {
+    "kind": "probe",
+    "model": "granite-docling-v2-2b",
+    "weights_revisions": [
+      {
+        "id": "granite_docling_v2_2b",
+        "source": "huggingface",
+        "repo": "ibm-granite/granite-docling-v2-2b",
+        "revision": "1a542535d21bf6cc423f9b0fa96e94641b65217a"
+      }
+    ],
+    "image_digest": "sha256:14dfa0915e8553bf5105109be874f1d65da6a1342e9ffd09ef8462a1f6c8299c",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "max_tokens": 16384,
+      "temperature": 0.0,
+      "prompt": "<doclang>",
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--model-impl",
+        "transformers",
+        "--max-model-len",
+        "32768",
+        "--max-num-batched-tokens",
+        "16384",
+        "--limit-mm-per-prompt",
+        "{\"image\": 1}",
+        "--speculative-config",
+        "{\"method\": \"mtp\", \"num_speculative_tokens\": 3}"
+      ]
+    },
+    "probe_set_version": "1",
+    "manifest_sha256": "359384f4ceaf4354055315949b22543d89aa701823328ae9591d36e3b7b35368",
+    "harness_version": "1"
+  },
+  "kind": "probe",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "granite-docling-v2-2b",
+  "model_version": "2.0",
+  "weights_revisions": [
+    {
+      "id": "granite_docling_v2_2b",
+      "source": "huggingface",
+      "repo": "ibm-granite/granite-docling-v2-2b",
+      "revision": "1a542535d21bf6cc423f9b0fa96e94641b65217a"
+    }
+  ],
+  "image_digest": "sha256:14dfa0915e8553bf5105109be874f1d65da6a1342e9ffd09ef8462a1f6c8299c",
+  "harness_version": "1",
+  "created_at": "2026-12-08T19:21:50Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 210.833,
+    "wall_seconds": 178.0,
+    "peak_gpu_mem_mb": 19904.0,
+    "cpu_util_pct": 14.35,
+    "gpu_util_pct": 8.25
+  },
+  "probe_set_version": "1",
+  "pages": {
+    "total": 3,
+    "succeeded": 3,
+    "failed": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 4.52101
+  },
+  "checks": {
+    "bounding_boxes": {
+      "declared": "yes",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_bbox.md (3/3 substrings); boxes/probe_bbox.json (valid)",
+      "notes": "All scripted probe checks passed."
+    },
+    "figures_charts": {
+      "declared": "yes",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_chart.md (3/3 substrings)",
+      "notes": "All scripted probe checks passed."
+    },
+    "forms": {
+      "declared": "yes",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_form.md (4/4 substrings)",
+      "notes": "All scripted probe checks passed."
+    }
+  }
+}

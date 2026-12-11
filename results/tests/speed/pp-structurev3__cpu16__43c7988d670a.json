@@ -1,0 +1,319 @@
+{
+  "schema_version": 1,
+  "test_key": "43c7988d670ad87f42d57d9d44c5961abaa6f8c13b3b6eae335b7ad680084ca5",
+  "identity": {
+    "kind": "speed",
+    "model": "pp-structurev3",
+    "weights_revisions": [
+      {
+        "id": "pp_doc_block_layout",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-DocBlockLayout",
+        "revision": "f270657da59d956ab69ffc2c4722fe1f557bf17b"
+      },
+      {
+        "id": "pp_doclayout_plus_l",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-DocLayout_plus-L",
+        "revision": "aa52b8528c84f9b1a34ac3a88fe0e576edb9d11d"
+      },
+      {
+        "id": "pp_formulanet_plus_l",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-FormulaNet_plus-L",
+        "revision": "0809597a77f735bfb35354edb632f2e6dff606f3"
+      },
+      {
+        "id": "pp_ocrv6_medium_det",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-OCRv6_medium_det",
+        "revision": "8e0f56fb2ef86b461d99cfc7ac5c137738985f61"
+      },
+      {
+        "id": "pp_ocrv6_medium_rec",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-OCRv6_medium_rec",
+        "revision": "e5a92bcbc5cc1b494628e458d267778f0704fd7c"
+      },
+      {
+        "id": "pp_table_cls",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-LCNet_x1_0_table_cls",
+        "revision": "2fa6323e7dab88fa883081db1460995f46af2922"
+      },
+      {
+        "id": "pp_textline_ori",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-LCNet_x1_0_textline_ori",
+        "revision": "cd237a44b0e359d4fe38310a416203cf7403faa5"
+      },
+      {
+        "id": "slanet_plus",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/SLANet_plus",
+        "revision": "bae6e5f8c3c4e7da0c0b7639fdf3228fe76184e2"
+      },
+      {
+        "id": "slanext_wired",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/SLANeXt_wired",
+        "revision": "763069fcda6a065f2171753205a32bf899a88d15"
+      },
+      {
+        "id": "table_doc_ori",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-LCNet_x1_0_doc_ori",
+        "revision": "d3b95a6dff5fe8a94f2748e12b61cb26818a0df8"
+      },
+      {
+        "id": "wired_table_cell_det",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/RT-DETR-L_wired_table_cell_det",
+        "revision": "e2bd53c06b3a815d86acbf5c6779dada58819cfe"
+      },
+      {
+        "id": "wireless_table_cell_det",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/RT-DETR-L_wireless_table_cell_det",
+        "revision": "25ca86356a601c877476bb0dcc5fd09153d9d64d"
+      }
+    ],
+    "image_digest": "sha256:23ab515868e3314dda5ca9d1cf9ef8106121b7b53f7380c8e2f5136fb305b41e",
+    "model_settings": {
+      "engine": "paddleocr-structure",
+      "precision": "fp32",
+      "max_pages_in_flight": 8,
+      "prompt": null,
+      "image_settings": {
+        "use_doc_orientation_classify": false,
+        "use_doc_unwarping": false,
+        "use_textline_orientation": false,
+        "use_seal_recognition": false,
+        "use_chart_recognition": false,
+        "use_region_detection": true,
+        "use_table_recognition": true,
+        "use_formula_recognition": true,
+        "enable_mkldnn": false
+      },
+      "env": {
+        "PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK": "True"
+      },
+      "extra_args": []
+    },
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "gpu_type": null,
+    "gpu_count": 0,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "pp-structurev3",
+  "model_version": "3.7.0",
+  "weights_revisions": [
+    {
+      "id": "pp_doc_block_layout",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-DocBlockLayout",
+      "revision": "f270657da59d956ab69ffc2c4722fe1f557bf17b"
+    },
+    {
+      "id": "pp_doclayout_plus_l",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-DocLayout_plus-L",
+      "revision": "aa52b8528c84f9b1a34ac3a88fe0e576edb9d11d"
+    },
+    {
+      "id": "pp_formulanet_plus_l",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-FormulaNet_plus-L",
+      "revision": "0809597a77f735bfb35354edb632f2e6dff606f3"
+    },
+    {
+      "id": "pp_ocrv6_medium_det",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-OCRv6_medium_det",
+      "revision": "8e0f56fb2ef86b461d99cfc7ac5c137738985f61"
+    },
+    {
+      "id": "pp_ocrv6_medium_rec",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-OCRv6_medium_rec",
+      "revision": "e5a92bcbc5cc1b494628e458d267778f0704fd7c"
+    },
+    {
+      "id": "pp_table_cls",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-LCNet_x1_0_table_cls",
+      "revision": "2fa6323e7dab88fa883081db1460995f46af2922"
+    },
+    {
+      "id": "pp_textline_ori",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-LCNet_x1_0_textline_ori",
+      "revision": "cd237a44b0e359d4fe38310a416203cf7403faa5"
+    },
+    {
+      "id": "slanet_plus",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/SLANet_plus",
+      "revision": "bae6e5f8c3c4e7da0c0b7639fdf3228fe76184e2"
+    },
+    {
+      "id": "slanext_wired",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/SLANeXt_wired",
+      "revision": "763069fcda6a065f2171753205a32bf899a88d15"
+    },
+    {
+      "id": "table_doc_ori",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-LCNet_x1_0_doc_ori",
+      "revision": "d3b95a6dff5fe8a94f2748e12b61cb26818a0df8"
+    },
+    {
+      "id": "wired_table_cell_det",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/RT-DETR-L_wired_table_cell_det",
+      "revision": "e2bd53c06b3a815d86acbf5c6779dada58819cfe"
+    },
+    {
+      "id": "wireless_table_cell_det",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/RT-DETR-L_wireless_table_cell_det",
+      "revision": "25ca86356a601c877476bb0dcc5fd09153d9d64d"
+    }
+  ],
+  "image_digest": "sha256:23ab515868e3314dda5ca9d1cf9ef8106121b7b53f7380c8e2f5136fb305b41e",
+  "harness_version": "1",
+  "created_at": "2026-12-08T15:41:10Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "provisioning": "spot",
+    "region": "us-east1",
+    "zone": "us-east1-b",
+    "cpu_platform": "Intel Emerald Rapids",
+    "gpu_model": null,
+    "driver_version": null,
+    "startup_seconds": 124.22,
+    "wall_seconds": 4964.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 50.81,
+    "gpu_util_pct": 0.0
+  },
+  "shape": "cpu16",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 4,
+  "startup": {
+    "image_pull_seconds": 48.0,
+    "weight_download_seconds": 66.0,
+    "model_load_seconds": 10.219947,
+    "total_seconds": 124.22
+  },
+  "sweep": [
+    {
+      "pages_in_flight": 1,
+      "duration_seconds": 170.527804,
+      "pages_processed": 3,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0176,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 50.54,
+      "gpu_util_pct": 0.0,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 2,
+      "duration_seconds": 210.465244,
+      "pages_processed": 4,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.019,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 50.22,
+      "gpu_util_pct": 0.0,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 4,
+      "duration_seconds": 209.050945,
+      "pages_processed": 4,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0191,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 50.72,
+      "gpu_util_pct": 0.0,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 8,
+      "duration_seconds": 345.733412,
+      "pages_processed": 8,
+      "failed_pages": 3,
+      "valid": false,
+      "pages_per_second": 0.0231,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 51.51,
+      "gpu_util_pct": 0.0,
+      "status": "invalid_failure_rate"
+    }
+  ],
+  "passes": [
+    {
+      "pass_index": 1,
+      "pages_in_flight": 4,
+      "pages_processed": 20,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 1306.16758,
+      "pages_per_second": 0.0153,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 51.9,
+      "gpu_util_pct": 0.0
+    },
+    {
+      "pass_index": 2,
+      "pages_in_flight": 4,
+      "pages_processed": 20,
+      "failed_pages": 1,
+      "valid": false,
+      "duration_seconds": 1331.011168,
+      "pages_per_second": 0.015,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 51.45,
+      "gpu_util_pct": 0.0
+    },
+    {
+      "pass_index": 3,
+      "pages_in_flight": 4,
+      "pages_processed": 20,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 1326.76752,
+      "pages_per_second": 0.0151,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 51.61,
+      "gpu_util_pct": 0.0
+    }
+  ],
+  "summary": {
+    "valid": false,
+    "invalid_reason": "One or more measured passes exceeded 1% page failure rate",
+    "pages_per_second_median": 0.0151,
+    "pages_per_second_min": 0.015,
+    "pages_per_second_max": 0.0153,
+    "latency_p1_median_seconds": 48.562591,
+    "latency_p1_p95_seconds": 73.736162,
+    "failed_pages_total": 4,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

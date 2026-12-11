@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "test_key": "b680387ec30288c1eba93727b954ef841876a90cfe1763504b6b5296c6d148be",
+  "identity": {
+    "kind": "probe",
+    "model": "chandra-2",
+    "weights_revisions": [
+      {
+        "id": "chandra_ocr_2",
+        "source": "huggingface",
+        "repo": "datalab-to/chandra-ocr-2",
+        "revision": "af93b47dba1b47b6640c86ccf487ed2260ab9a09"
+      }
+    ],
+    "image_digest": "sha256:26494bf4c3bba7f13cfff4b6c0a0c5f22d55467f10cdbd34ec9199ec0738e989",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "prompt_type": "ocr_layout",
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1"
+      ]
+    },
+    "probe_set_version": "1",
+    "manifest_sha256": "359384f4ceaf4354055315949b22543d89aa701823328ae9591d36e3b7b35368",
+    "harness_version": "1"
+  },
+  "kind": "probe",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "chandra-2",
+  "model_version": "0.3.0",
+  "weights_revisions": [
+    {
+      "id": "chandra_ocr_2",
+      "source": "huggingface",
+      "repo": "datalab-to/chandra-ocr-2",
+      "revision": "af93b47dba1b47b6640c86ccf487ed2260ab9a09"
+    }
+  ],
+  "image_digest": "sha256:26494bf4c3bba7f13cfff4b6c0a0c5f22d55467f10cdbd34ec9199ec0738e989",
+  "harness_version": "1",
+  "created_at": "2026-12-09T12:23:32Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "spot",
+    "region": "asia-south1",
+    "zone": "asia-south1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 545.024,
+    "wall_seconds": 309.0,
+    "peak_gpu_mem_mb": 20394.0,
+    "cpu_util_pct": 13.97,
+    "gpu_util_pct": 21.16
+  },
+  "probe_set_version": "1",
+  "pages": {
+    "total": 3,
+    "succeeded": 3,
+    "failed": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 17.669463
+  },
+  "checks": {
+    "bounding_boxes": {
+      "declared": "yes",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_bbox.md (3/3 substrings); boxes/probe_bbox.json (valid)",
+      "notes": "All scripted probe checks passed."
+    },
+    "figures_charts": {
+      "declared": "yes",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_chart.md (3/3 substrings)",
+      "notes": "All scripted probe checks passed."
+    },
+    "forms": {
+      "declared": "yes",
+      "probe_status": "confirmed",
+      "scripted_passed": true,
+      "evidence": "pages/probe_form.md (4/4 substrings)",
+      "notes": "All scripted probe checks passed."
+    }
+  }
+}

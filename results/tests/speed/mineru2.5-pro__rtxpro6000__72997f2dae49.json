@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "test_key": "72997f2dae49787d296c2d4826e18d6f6a46245d163a5cf519e2c9751123599d",
+  "identity": {
+    "kind": "speed",
+    "model": "mineru2.5-pro",
+    "weights_revisions": [
+      {
+        "id": "mineru2_5_pro",
+        "source": "huggingface",
+        "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+        "revision": "08aaea840498d49ce16247b6263196cf02814885"
+      }
+    ],
+    "image_digest": "sha256:5557f9b36fe192188903c9d5de471977eacb4ac76efbd7ede1b798421716d90c",
+    "model_settings": {
+      "engine": "vllm-engine",
+      "precision": "bf16",
+      "max_pages_in_flight": 32,
+      "image_analysis": false,
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": []
+    },
+    "shape": "rtxpro6000",
+    "machine_type": "g4-standard-48",
+    "gpu_type": "nvidia-rtx-pro-6000",
+    "gpu_count": 1,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "model_error",
+    "message": "Adapter load failed",
+    "detail": "Engine core initialization failed. See root cause above. Failed core proc(s): {}"
+  },
+  "model": "mineru2.5-pro",
+  "model_version": "2605-1.2B",
+  "weights_revisions": [
+    {
+      "id": "mineru2_5_pro",
+      "source": "huggingface",
+      "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+      "revision": "08aaea840498d49ce16247b6263196cf02814885"
+    }
+  ],
+  "image_digest": "sha256:5557f9b36fe192188903c9d5de471977eacb4ac76efbd7ede1b798421716d90c",
+  "harness_version": "1",
+  "created_at": "2026-12-08T15:17:15Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "rtxpro6000",
+    "machine_type": "g4-standard-48",
+    "provisioning": "spot",
+    "region": "asia-south1",
+    "zone": "asia-south1-c",
+    "cpu_platform": "AMD Turin",
+    "gpu_model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "driver_version": "620.70.06",
+    "startup_seconds": 523.0,
+    "wall_seconds": 52.0,
+    "peak_gpu_mem_mb": 7355.0,
+    "cpu_util_pct": 3.33,
+    "gpu_util_pct": 3.62
+  },
+  "shape": "rtxpro6000",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 1,
+  "startup": {
+    "image_pull_seconds": 465.0,
+    "weight_download_seconds": 58.0,
+    "model_load_seconds": 0.0,
+    "total_seconds": 523.0
+  },
+  "sweep": [],
+  "passes": [],
+  "summary": {
+    "valid": false,
+    "invalid_reason": null,
+    "pages_per_second_median": 0.0,
+    "pages_per_second_min": 0.0,
+    "pages_per_second_max": 0.0,
+    "latency_p1_median_seconds": 0.0,
+    "latency_p1_p95_seconds": 0.0,
+    "failed_pages_total": 0,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

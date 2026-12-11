@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "test_key": "4aacff7840f460dfe97bb48be9d99fc32836f4595777946fa68369babcc3709e",
+  "identity": {
+    "kind": "speed",
+    "model": "deepseek-ocr-2",
+    "weights_revisions": [
+      {
+        "id": "deepseek_ocr_2",
+        "source": "huggingface",
+        "repo": "deepseek-ai/DeepSeek-OCR-2",
+        "revision": "aaa02f3811945a91062062994c5c4a3f4c0af2b0"
+      }
+    ],
+    "image_digest": "sha256:5829d1e44f00bfc745460e574274b0d1c6c9042d065f23a73ed109a512fd2025",
+    "model_settings": {
+      "engine": "transformers",
+      "precision": "bf16",
+      "max_pages_in_flight": 8,
+      "prompt": "<image>\n<|grounding|>Convert the document to markdown. ",
+      "image_settings": {
+        "base_size": 1024,
+        "image_size": 768,
+        "crop_mode": true
+      },
+      "env": {},
+      "extra_args": []
+    },
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "gpu_type": "nvidia-l4",
+    "gpu_count": 1,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "deepseek-ocr-2",
+  "model_version": "2.0",
+  "weights_revisions": [
+    {
+      "id": "deepseek_ocr_2",
+      "source": "huggingface",
+      "repo": "deepseek-ai/DeepSeek-OCR-2",
+      "revision": "aaa02f3811945a91062062994c5c4a3f4c0af2b0"
+    }
+  ],
+  "image_digest": "sha256:5829d1e44f00bfc745460e574274b0d1c6c9042d065f23a73ed109a512fd2025",
+  "harness_version": "1",
+  "created_at": "2026-12-09T17:59:21Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "asia-northeast1",
+    "zone": "asia-northeast1-c",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 187.665,
+    "wall_seconds": 4574.0,
+    "peak_gpu_mem_mb": 17634.0,
+    "cpu_util_pct": 18.62,
+    "gpu_util_pct": 19.39
+  },
+  "shape": "l4",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 2,
+  "startup": {
+    "image_pull_seconds": 3.0,
+    "weight_download_seconds": 169.0,
+    "model_load_seconds": 15.664857,
+    "total_seconds": 187.665
+  },
+  "sweep": [
+    {
+      "pages_in_flight": 1,
+      "duration_seconds": 199.873486,
+      "pages_processed": 3,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.015,
+      "peak_gpu_mem_mb": 15702.0,
+      "cpu_util_pct": 13.9,
+      "gpu_util_pct": 17.64,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 2,
+      "duration_seconds": 224.548487,
+      "pages_processed": 4,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0178,
+      "peak_gpu_mem_mb": 16866.0,
+      "cpu_util_pct": 18.36,
+      "gpu_util_pct": 18.96,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 4,
+      "duration_seconds": 268.146079,
+      "pages_processed": 4,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 0.0149,
+      "peak_gpu_mem_mb": 16904.0,
+      "cpu_util_pct": 23.43,
+      "gpu_util_pct": 16.12,
+      "status": "throughput_drop"
+    }
+  ],
+  "passes": [
+    {
+      "pass_index": 1,
+      "pages_in_flight": 2,
+      "pages_processed": 28,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 1269.46276,
+      "pages_per_second": 0.0221,
+      "peak_gpu_mem_mb": 17634.0,
+      "cpu_util_pct": 18.59,
+      "gpu_util_pct": 19.83
+    },
+    {
+      "pass_index": 2,
+      "pages_in_flight": 2,
+      "pages_processed": 28,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 1269.007407,
+      "pages_per_second": 0.0221,
+      "peak_gpu_mem_mb": 17634.0,
+      "cpu_util_pct": 18.57,
+      "gpu_util_pct": 19.83
+    },
+    {
+      "pass_index": 3,
+      "pages_in_flight": 2,
+      "pages_processed": 28,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 1276.836729,
+      "pages_per_second": 0.0219,
+      "peak_gpu_mem_mb": 17634.0,
+      "cpu_util_pct": 18.59,
+      "gpu_util_pct": 19.7
+    }
+  ],
+  "summary": {
+    "valid": true,
+    "invalid_reason": null,
+    "pages_per_second_median": 0.0221,
+    "pages_per_second_min": 0.0219,
+    "pages_per_second_max": 0.0221,
+    "latency_p1_median_seconds": 42.671638,
+    "latency_p1_p95_seconds": 113.760657,
+    "failed_pages_total": 0,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

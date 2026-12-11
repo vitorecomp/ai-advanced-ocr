@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "test_key": "34cc0642d95b5ec6676f7a739715ad58fb72bce843e5c2843d48b8276bbec7d6",
+  "identity": {
+    "kind": "accuracy",
+    "model": "glm-ocr",
+    "weights_revisions": [
+      {
+        "id": "glm_ocr",
+        "source": "huggingface",
+        "repo": "zai-org/GLM-OCR",
+        "revision": "2e85a62840ccac27daa451df36c736c4636b8628"
+      },
+      {
+        "id": "pp_doclayout_v3_safetensors",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-DocLayoutV3_safetensors",
+        "revision": "e4f489dc536556fc1be02b973ba06756e0d4a2ac"
+      }
+    ],
+    "image_digest": "sha256:fcfe2a0e47cc4fb06cab698784456935f7fa3bffe3f80a7848cb7ac7e48d5e5a",
+    "model_settings": {
+      "engine": "glmocr-vllm",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--speculative-config",
+        "{\"method\": \"mtp\", \"num_speculative_tokens\": 3}"
+      ]
+    },
+    "dataset": "omnidocbench",
+    "dataset_version": "v1.6_full",
+    "manifest_sha256": "874e8eef3536ae0af441d7bb65f5a6db5bcf8ba83f97fcf0c1e47fde603327f1",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "glm-ocr",
+  "model_version": "1.0",
+  "weights_revisions": [
+    {
+      "id": "glm_ocr",
+      "source": "huggingface",
+      "repo": "zai-org/GLM-OCR",
+      "revision": "2e85a62840ccac27daa451df36c736c4636b8628"
+    },
+    {
+      "id": "pp_doclayout_v3_safetensors",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-DocLayoutV3_safetensors",
+      "revision": "e4f489dc536556fc1be02b973ba06756e0d4a2ac"
+    }
+  ],
+  "image_digest": "sha256:fcfe2a0e47cc4fb06cab698784456935f7fa3bffe3f80a7848cb7ac7e48d5e5a",
+  "harness_version": "1",
+  "created_at": "2026-12-08T16:12:17Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 173.775,
+    "wall_seconds": 2813.0,
+    "peak_gpu_mem_mb": 20818.0,
+    "cpu_util_pct": 16.48,
+    "gpu_util_pct": 85.85
+  },
+  "dataset": "omnidocbench",
+  "dataset_version": "v1.6_full",
+  "pages": {
+    "total": 1651,
+    "succeeded": 1651,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 7138.902681,
+    "median_page_seconds": 2.584588,
+    "p95_page_seconds": 14.705032
+  },
+  "raw_outputs": {
+    "archive_name": "glm-ocr__omnidocbench__34cc0642d95b.tar.gz",
+    "archive_sha256": "5db0c18c1509910ab9674beee6ac7434ccff1703b049bad8bb45cbbcd1d68c82",
+    "archive_tag": null,
+    "publishable": false
+  },
+  "scoring": {
+    "scorer": "omnidocbench",
+    "scorer_version": "1.6.0",
+    "scorer_commit": "3b9b0bb6c778fff2a28c9123e2616443f1888296",
+    "scorer_image_digest": "sha256:de88f0154e548ffb06ed3ad6bf60d0d93b5cc4e30968fbbed94c6c0ce88cede2",
+    "scored_at": "2026-12-09T23:10:01Z",
+    "overall": 95.5422,
+    "metrics": {
+      "text_edit_dist": 0.03906245692681894,
+      "formula_cdm": 97.15960370955567,
+      "table_teds": 93.37324410687697,
+      "table_teds_s": 95.93618294626191,
+      "reading_order_edit_dist": 0.13970259048550407
+    },
+    "by_doc_type": {
+      "PPT2PDF": {
+        "overall": 97.5201,
+        "text_edit_dist": 0.026611569217037844,
+        "formula_cdm": 98.3867,
+        "table_teds": 96.8348,
+        "reading_order_edit_dist": 0.08274149024829723
+      },
+      "academic_literature": {
+        "overall": 94.2007,
+        "text_edit_dist": 0.029138080822799513,
+        "formula_cdm": 97.2201,
+        "table_teds": 88.2958,
+        "reading_order_edit_dist": 0.18064666714616587
+      },
+      "book": {
+        "overall": 96.1917,
+        "text_edit_dist": 0.0428021875455633,
+        "formula_cdm": 96.6487,
+        "table_teds": 96.2066,
+        "reading_order_edit_dist": 0.14041631457756798
+      },
+      "colorful_textbook": {
+        "overall": 94.1786,
+        "text_edit_dist": 0.06377920476582277,
+        "formula_cdm": 92.8872,
+        "table_teds": 96.0265,
+        "reading_order_edit_dist": 0.11512528254917374
+      },
+      "exam_paper": {
+        "overall": 96.9093,
+        "text_edit_dist": 0.05072093874000597,
+        "formula_cdm": 98.3729,
+        "table_teds": 97.4272,
+        "reading_order_edit_dist": 0.07964122899739995
+      },
+      "historical_document": {
+        "overall": null,
+        "text_edit_dist": 0.08571684447621308,
+        "formula_cdm": null,
+        "table_teds": null,
+        "reading_order_edit_dist": 0.2766040411201701
+      },
+      "magazine": {
+        "overall": null,
+        "text_edit_dist": 0.03345238986736616,
+        "formula_cdm": null,
+        "table_teds": 96.7392,
+        "reading_order_edit_dist": 0.12548305244451288
+      },
+      "newspaper": {
+        "overall": null,
+        "text_edit_dist": 0.05833572017266934,
+        "formula_cdm": null,
+        "table_teds": 82.8241,
+        "reading_order_edit_dist": 0.17961915290258418
+      },
+      "note": {
+        "overall": 92.9358,
+        "text_edit_dist": 0.03273804281960272,
+        "formula_cdm": 92.8494,
+        "table_teds": 89.2319,
+        "reading_order_edit_dist": 0.08227362090214922
+      },
+      "research_report": {
+        "overall": null,
+        "text_edit_dist": 0.004831957826124969,
+        "formula_cdm": null,
+        "table_teds": 94.5889,
+        "reading_order_edit_dist": 0.313493591806813
+      }
+    }
+  }
+}

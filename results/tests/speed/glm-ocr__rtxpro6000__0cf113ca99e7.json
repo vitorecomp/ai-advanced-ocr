@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "test_key": "0cf113ca99e73dc9aead605ba62232538113e2372f8e236e1b0cbbd4121e8d70",
+  "identity": {
+    "kind": "speed",
+    "model": "glm-ocr",
+    "weights_revisions": [
+      {
+        "id": "glm_ocr",
+        "source": "huggingface",
+        "repo": "zai-org/GLM-OCR",
+        "revision": "2e85a62840ccac27daa451df36c736c4636b8628"
+      },
+      {
+        "id": "pp_doclayout_v3_safetensors",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-DocLayoutV3_safetensors",
+        "revision": "e4f489dc536556fc1be02b973ba06756e0d4a2ac"
+      }
+    ],
+    "image_digest": "sha256:fcfe2a0e47cc4fb06cab698784456935f7fa3bffe3f80a7848cb7ac7e48d5e5a",
+    "model_settings": {
+      "engine": "glmocr-vllm",
+      "precision": "bf16",
+      "max_pages_in_flight": 32,
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--speculative-config",
+        "{\"method\": \"mtp\", \"num_speculative_tokens\": 3}"
+      ]
+    },
+    "shape": "rtxpro6000",
+    "machine_type": "g4-standard-48",
+    "gpu_type": "nvidia-rtx-pro-6000",
+    "gpu_count": 1,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "glm-ocr",
+  "model_version": "1.0",
+  "weights_revisions": [
+    {
+      "id": "glm_ocr",
+      "source": "huggingface",
+      "repo": "zai-org/GLM-OCR",
+      "revision": "2e85a62840ccac27daa451df36c736c4636b8628"
+    },
+    {
+      "id": "pp_doclayout_v3_safetensors",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-DocLayoutV3_safetensors",
+      "revision": "e4f489dc536556fc1be02b973ba06756e0d4a2ac"
+    }
+  ],
+  "image_digest": "sha256:fcfe2a0e47cc4fb06cab698784456935f7fa3bffe3f80a7848cb7ac7e48d5e5a",
+  "harness_version": "1",
+  "created_at": "2026-12-08T17:33:48Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "rtxpro6000",
+    "machine_type": "g4-standard-48",
+    "provisioning": "spot",
+    "region": "asia-east1",
+    "zone": "asia-east1-a",
+    "cpu_platform": "AMD Turin",
+    "gpu_model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "driver_version": "620.70.06",
+    "startup_seconds": 245.853,
+    "wall_seconds": 1859.0,
+    "peak_gpu_mem_mb": 90830.0,
+    "cpu_util_pct": 5.58,
+    "gpu_util_pct": 79.45
+  },
+  "shape": "rtxpro6000",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 32,
+  "startup": {
+    "image_pull_seconds": 27.0,
+    "weight_download_seconds": 45.0,
+    "model_load_seconds": 173.853085,
+    "total_seconds": 245.853
+  },
+  "sweep": [
+    {
+      "pages_in_flight": 1,
+      "duration_seconds": 120.203041,
+      "pages_processed": 196,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 1.6306,
+      "peak_gpu_mem_mb": 68606.0,
+      "cpu_util_pct": 2.76,
+      "gpu_util_pct": 74.35,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 2,
+      "duration_seconds": 121.83275,
+      "pages_processed": 236,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 1.9371,
+      "peak_gpu_mem_mb": 69504.0,
+      "cpu_util_pct": 2.74,
+      "gpu_util_pct": 83.13,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 4,
+      "duration_seconds": 121.749742,
+      "pages_processed": 272,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 2.2341,
+      "peak_gpu_mem_mb": 70936.0,
+      "cpu_util_pct": 2.95,
+      "gpu_util_pct": 90.19,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 8,
+      "duration_seconds": 123.105568,
+      "pages_processed": 320,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 2.5994,
+      "peak_gpu_mem_mb": 73236.0,
+      "cpu_util_pct": 3.95,
+      "gpu_util_pct": 92.89,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 16,
+      "duration_seconds": 124.063481,
+      "pages_processed": 368,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 2.9662,
+      "peak_gpu_mem_mb": 79440.0,
+      "cpu_util_pct": 5.14,
+      "gpu_util_pct": 91.56,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 32,
+      "duration_seconds": 126.07724,
+      "pages_processed": 448,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 3.5534,
+      "peak_gpu_mem_mb": 89996.0,
+      "cpu_util_pct": 8.02,
+      "gpu_util_pct": 89.18,
+      "status": "ok"
+    }
+  ],
+  "passes": [
+    {
+      "pass_index": 1,
+      "pages_in_flight": 32,
+      "pages_processed": 1000,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 307.971058,
+      "pages_per_second": 3.2471,
+      "peak_gpu_mem_mb": 90552.0,
+      "cpu_util_pct": 7.3,
+      "gpu_util_pct": 89.39
+    },
+    {
+      "pass_index": 2,
+      "pages_in_flight": 32,
+      "pages_processed": 1000,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 306.141949,
+      "pages_per_second": 3.2665,
+      "peak_gpu_mem_mb": 90552.0,
+      "cpu_util_pct": 7.29,
+      "gpu_util_pct": 89.89
+    },
+    {
+      "pass_index": 3,
+      "pages_in_flight": 32,
+      "pages_processed": 1000,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 314.007058,
+      "pages_per_second": 3.1846,
+      "peak_gpu_mem_mb": 90830.0,
+      "cpu_util_pct": 6.92,
+      "gpu_util_pct": 89.75
+    }
+  ],
+  "summary": {
+    "valid": true,
+    "invalid_reason": null,
+    "pages_per_second_median": 3.2471,
+    "pages_per_second_min": 3.1846,
+    "pages_per_second_max": 3.2665,
+    "latency_p1_median_seconds": 0.321745,
+    "latency_p1_p95_seconds": 1.950933,
+    "failed_pages_total": 0,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

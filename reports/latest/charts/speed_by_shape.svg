@@ -1,42 +1,75 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 502" width="760" height="502" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 876" width="760" height="876" role="img">
   <title>Throughput by Model and Machine Shape</title>
   <desc>Median pages per second across measured machine shapes.</desc>
-  <rect width="760" height="502" fill="#ffffff" rx="8"/>
+  <rect width="760" height="876" fill="#ffffff" rx="8"/>
   <text x="24" y="30" font-family="sans-serif" font-size="16" font-weight="700" fill="#0f172a">Throughput by Model and Machine Shape (pages/s)</text>
-  <text x="210" y="70" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Chandra 2 (chandra-ocr-2) [rtxpro6000]</text>
-  <rect x="220" y="57" width="15.0" height="20" rx="3" fill="#2563eb"/>
-  <text x="243.0" y="71" font-family="sans-serif" font-size="11" fill="#0f172a">0.07 p/s</text>
-  <text x="210" y="104" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Docling 2.155.0 [cpu16]</text>
-  <rect x="220" y="91" width="56.1" height="20" rx="3" fill="#059669"/>
-  <text x="284.1" y="105" font-family="sans-serif" font-size="11" fill="#0f172a">0.26 p/s</text>
-  <text x="210" y="138" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Docling 2.155.0 [l4]</text>
-  <rect x="220" y="125" width="30.8" height="20" rx="3" fill="#059669"/>
-  <text x="258.8" y="139" font-family="sans-serif" font-size="11" fill="#0f172a">0.15 p/s (CPU-bound)</text>
-  <text x="210" y="172" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Docling 2.155.0 [rtxpro6000]</text>
-  <rect x="220" y="159" width="129.5" height="20" rx="3" fill="#059669"/>
-  <text x="357.5" y="173" font-family="sans-serif" font-size="11" fill="#0f172a">0.61 p/s</text>
-  <text x="210" y="206" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">dots.mocr (3B) [rtxpro6000]</text>
-  <rect x="220" y="193" width="88.6" height="20" rx="3" fill="#2563eb"/>
-  <text x="316.6" y="207" font-family="sans-serif" font-size="11" fill="#0f172a">0.42 p/s</text>
-  <text x="210" y="240" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">olmOCR 2 (7B-1025-FP8) [rtxpro6000]</text>
-  <rect x="220" y="227" width="77.2" height="20" rx="3" fill="#2563eb"/>
-  <text x="305.2" y="241" font-family="sans-serif" font-size="11" fill="#0f172a">0.36 p/s</text>
-  <text x="210" y="274" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">OvisOCR3 (0.8B) [l4]</text>
-  <rect x="220" y="261" width="56.0" height="20" rx="3" fill="#2563eb"/>
-  <text x="284.0" y="275" font-family="sans-serif" font-size="11" fill="#0f172a">0.26 p/s</text>
-  <text x="210" y="308" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">OvisOCR3 (0.8B) [rtxpro6000]</text>
-  <rect x="220" y="295" width="215.2" height="20" rx="3" fill="#2563eb"/>
-  <text x="443.2" y="309" font-family="sans-serif" font-size="11" fill="#0f172a">1.01 p/s</text>
-  <text x="210" y="342" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">PaddleOCR-VL-1.6 (0.9B) [l4]</text>
-  <rect x="220" y="329" width="38.0" height="20" rx="3" fill="#2563eb"/>
-  <text x="266.0" y="343" font-family="sans-serif" font-size="11" fill="#0f172a">0.18 p/s</text>
-  <text x="210" y="376" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">PaddleOCR-VL-1.6 (0.9B) [rtxpro6000]</text>
-  <rect x="220" y="363" width="95.8" height="20" rx="3" fill="#2563eb"/>
-  <text x="323.8" y="377" font-family="sans-serif" font-size="11" fill="#0f172a">0.45 p/s</text>
-  <text x="210" y="410" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Qwen3.5-9B [rtxpro6000]</text>
-  <rect x="220" y="397" width="52.2" height="20" rx="3" fill="#7c3aed"/>
-  <text x="280.2" y="411" font-family="sans-serif" font-size="11" fill="#0f172a">0.25 p/s</text>
-  <text x="210" y="444" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Tesseract OCR 5.5.5 [cpu16]</text>
-  <rect x="220" y="431" width="373.9" height="20" rx="3" fill="#d97706"/>
-  <text x="601.9" y="445" font-family="sans-serif" font-size="11" fill="#0f172a">1.76 p/s</text>
+  <text x="210" y="70" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Chandra 2 (chandra-ocr-2) [l4]</text>
+  <rect x="220" y="57" width="2.0" height="20" rx="3" fill="#2563eb"/>
+  <text x="230.0" y="71" font-family="sans-serif" font-size="11" fill="#0f172a">0.02 p/s</text>
+  <text x="210" y="104" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Chandra 2 (chandra-ocr-2) [rtxpro6000]</text>
+  <rect x="220" y="91" width="4.4" height="20" rx="3" fill="#2563eb"/>
+  <text x="232.4" y="105" font-family="sans-serif" font-size="11" fill="#0f172a">0.07 p/s</text>
+  <text x="210" y="138" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">DeepSeek-OCR 2 (3B) [l4]</text>
+  <rect x="220" y="125" width="2.0" height="20" rx="3" fill="#2563eb"/>
+  <text x="230.0" y="139" font-family="sans-serif" font-size="11" fill="#0f172a">0.02 p/s</text>
+  <text x="210" y="172" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">DeepSeek-OCR 2 (3B) [rtxpro6000]</text>
+  <rect x="220" y="159" width="4.7" height="20" rx="3" fill="#2563eb"/>
+  <text x="232.7" y="173" font-family="sans-serif" font-size="11" fill="#0f172a">0.07 p/s</text>
+  <text x="210" y="206" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Docling 2.155.0 [cpu16]</text>
+  <rect x="220" y="193" width="16.6" height="20" rx="3" fill="#059669"/>
+  <text x="244.6" y="207" font-family="sans-serif" font-size="11" fill="#0f172a">0.26 p/s</text>
+  <text x="210" y="240" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Docling 2.155.0 [l4]</text>
+  <rect x="220" y="227" width="9.1" height="20" rx="3" fill="#059669"/>
+  <text x="237.1" y="241" font-family="sans-serif" font-size="11" fill="#0f172a">0.15 p/s (CPU-bound)</text>
+  <text x="210" y="274" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Docling 2.155.0 [rtxpro6000]</text>
+  <rect x="220" y="261" width="38.2" height="20" rx="3" fill="#059669"/>
+  <text x="266.2" y="275" font-family="sans-serif" font-size="11" fill="#0f172a">0.61 p/s</text>
+  <text x="210" y="308" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">dots.mocr (3B) [rtxpro6000]</text>
+  <rect x="220" y="295" width="26.2" height="20" rx="3" fill="#2563eb"/>
+  <text x="254.2" y="309" font-family="sans-serif" font-size="11" fill="#0f172a">0.42 p/s</text>
+  <text x="210" y="342" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Gemma 4 12B Unified (it) [rtxpro6000]</text>
+  <rect x="220" y="329" width="5.9" height="20" rx="3" fill="#7c3aed"/>
+  <text x="233.9" y="343" font-family="sans-serif" font-size="11" fill="#0f172a">0.09 p/s</text>
+  <text x="210" y="376" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">GLM-OCR (0.9B) [l4]</text>
+  <rect x="220" y="363" width="35.7" height="20" rx="3" fill="#2563eb"/>
+  <text x="263.7" y="377" font-family="sans-serif" font-size="11" fill="#0f172a">0.57 p/s</text>
+  <text x="210" y="410" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">GLM-OCR (0.9B) [rtxpro6000]</text>
+  <rect x="220" y="397" width="203.4" height="20" rx="3" fill="#2563eb"/>
+  <text x="431.4" y="411" font-family="sans-serif" font-size="11" fill="#0f172a">3.25 p/s</text>
+  <text x="210" y="444" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Granite Docling V2 2B [rtxpro6000]</text>
+  <rect x="220" y="431" width="53.6" height="20" rx="3" fill="#2563eb"/>
+  <text x="281.6" y="445" font-family="sans-serif" font-size="11" fill="#0f172a">0.86 p/s</text>
+  <text x="210" y="478" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Marker 2.2.0 (Surya 2.5 + Indra) [cpu16]</text>
+  <rect x="220" y="465" width="205.3" height="20" rx="3" fill="#059669"/>
+  <text x="433.3" y="479" font-family="sans-serif" font-size="11" fill="#0f172a">3.28 p/s</text>
+  <text x="210" y="512" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Marker 2.2.0 (Surya 2.5 + Indra) [l4]</text>
+  <rect x="220" y="499" width="73.3" height="20" rx="3" fill="#059669"/>
+  <text x="301.3" y="513" font-family="sans-serif" font-size="11" fill="#0f172a">1.17 p/s (CPU-bound)</text>
+  <text x="210" y="546" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Marker 2.2.0 (Surya 2.5 + Indra) [rtxpro6000]</text>
+  <rect x="220" y="533" width="373.9" height="20" rx="3" fill="#059669"/>
+  <text x="601.9" y="547" font-family="sans-serif" font-size="11" fill="#0f172a">5.97 p/s</text>
+  <text x="210" y="580" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">MinerU2.5-Pro (2605-1.2B) [l4]</text>
+  <rect x="220" y="567" width="30.5" height="20" rx="3" fill="#2563eb"/>
+  <text x="258.5" y="581" font-family="sans-serif" font-size="11" fill="#0f172a">0.49 p/s</text>
+  <text x="210" y="614" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">olmOCR 2 (7B-1025-FP8) [rtxpro6000]</text>
+  <rect x="220" y="601" width="22.8" height="20" rx="3" fill="#2563eb"/>
+  <text x="250.8" y="615" font-family="sans-serif" font-size="11" fill="#0f172a">0.36 p/s</text>
+  <text x="210" y="648" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">OvisOCR3 (0.8B) [l4]</text>
+  <rect x="220" y="635" width="16.5" height="20" rx="3" fill="#2563eb"/>
+  <text x="244.5" y="649" font-family="sans-serif" font-size="11" fill="#0f172a">0.26 p/s</text>
+  <text x="210" y="682" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">OvisOCR3 (0.8B) [rtxpro6000]</text>
+  <rect x="220" y="669" width="63.5" height="20" rx="3" fill="#2563eb"/>
+  <text x="291.5" y="683" font-family="sans-serif" font-size="11" fill="#0f172a">1.01 p/s</text>
+  <text x="210" y="716" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">PaddleOCR-VL-1.6 (0.9B) [l4]</text>
+  <rect x="220" y="703" width="11.2" height="20" rx="3" fill="#2563eb"/>
+  <text x="239.2" y="717" font-family="sans-serif" font-size="11" fill="#0f172a">0.18 p/s</text>
+  <text x="210" y="750" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">PaddleOCR-VL-1.6 (0.9B) [rtxpro6000]</text>
+  <rect x="220" y="737" width="28.3" height="20" rx="3" fill="#2563eb"/>
+  <text x="256.3" y="751" font-family="sans-serif" font-size="11" fill="#0f172a">0.45 p/s</text>
+  <text x="210" y="784" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Qwen3.5-9B [rtxpro6000]</text>
+  <rect x="220" y="771" width="15.4" height="20" rx="3" fill="#7c3aed"/>
+  <text x="243.4" y="785" font-family="sans-serif" font-size="11" fill="#0f172a">0.25 p/s</text>
+  <text x="210" y="818" text-anchor="end" font-family="sans-serif" font-size="11" fill="#1e293b">Tesseract OCR 5.5.5 [cpu16]</text>
+  <rect x="220" y="805" width="110.4" height="20" rx="3" fill="#d97706"/>
+  <text x="338.4" y="819" font-family="sans-serif" font-size="11" fill="#0f172a">1.76 p/s</text>
 </svg>

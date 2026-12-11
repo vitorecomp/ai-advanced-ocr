@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "test_key": "a4a272bb16746eb6d0567582fba74e556b0f7934c1a61c41781857d7ae4202d6",
+  "identity": {
+    "kind": "accuracy",
+    "model": "pp-structurev3",
+    "weights_revisions": [
+      {
+        "id": "pp_doc_block_layout",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-DocBlockLayout",
+        "revision": "f270657da59d956ab69ffc2c4722fe1f557bf17b"
+      },
+      {
+        "id": "pp_doclayout_plus_l",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-DocLayout_plus-L",
+        "revision": "aa52b8528c84f9b1a34ac3a88fe0e576edb9d11d"
+      },
+      {
+        "id": "pp_formulanet_plus_l",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-FormulaNet_plus-L",
+        "revision": "0809597a77f735bfb35354edb632f2e6dff606f3"
+      },
+      {
+        "id": "pp_ocrv6_medium_det",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-OCRv6_medium_det",
+        "revision": "8e0f56fb2ef86b461d99cfc7ac5c137738985f61"
+      },
+      {
+        "id": "pp_ocrv6_medium_rec",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-OCRv6_medium_rec",
+        "revision": "e5a92bcbc5cc1b494628e458d267778f0704fd7c"
+      },
+      {
+        "id": "pp_table_cls",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-LCNet_x1_0_table_cls",
+        "revision": "2fa6323e7dab88fa883081db1460995f46af2922"
+      },
+      {
+        "id": "pp_textline_ori",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-LCNet_x1_0_textline_ori",
+        "revision": "cd237a44b0e359d4fe38310a416203cf7403faa5"
+      },
+      {
+        "id": "slanet_plus",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/SLANet_plus",
+        "revision": "bae6e5f8c3c4e7da0c0b7639fdf3228fe76184e2"
+      },
+      {
+        "id": "slanext_wired",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/SLANeXt_wired",
+        "revision": "763069fcda6a065f2171753205a32bf899a88d15"
+      },
+      {
+        "id": "table_doc_ori",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-LCNet_x1_0_doc_ori",
+        "revision": "d3b95a6dff5fe8a94f2748e12b61cb26818a0df8"
+      },
+      {
+        "id": "wired_table_cell_det",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/RT-DETR-L_wired_table_cell_det",
+        "revision": "e2bd53c06b3a815d86acbf5c6779dada58819cfe"
+      },
+      {
+        "id": "wireless_table_cell_det",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/RT-DETR-L_wireless_table_cell_det",
+        "revision": "25ca86356a601c877476bb0dcc5fd09153d9d64d"
+      }
+    ],
+    "image_digest": "sha256:23ab515868e3314dda5ca9d1cf9ef8106121b7b53f7380c8e2f5136fb305b41e",
+    "model_settings": {
+      "engine": "paddleocr-structure",
+      "precision": "fp32",
+      "accuracy_pages_in_flight": 1,
+      "prompt": null,
+      "image_settings": {
+        "use_doc_orientation_classify": false,
+        "use_doc_unwarping": false,
+        "use_textline_orientation": false,
+        "use_seal_recognition": false,
+        "use_chart_recognition": false,
+        "use_region_detection": true,
+        "use_table_recognition": true,
+        "use_formula_recognition": true,
+        "enable_mkldnn": false
+      },
+      "env": {
+        "PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK": "True"
+      },
+      "extra_args": []
+    },
+    "dataset": "olmocr_bench",
+    "dataset_version": "2025.02",
+    "manifest_sha256": "51a31e8b3a7adab42e4ebcd85602e3cfcff9f10486fd08b3848579bbb0e80f80",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "timeout_exceeded",
+    "message": "Test failed on attempt 2 (exit 124)",
+    "detail": ""
+  },
+  "model": "pp-structurev3",
+  "model_version": "3.7.0",
+  "weights_revisions": [
+    {
+      "id": "pp_doc_block_layout",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-DocBlockLayout",
+      "revision": "f270657da59d956ab69ffc2c4722fe1f557bf17b"
+    },
+    {
+      "id": "pp_doclayout_plus_l",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-DocLayout_plus-L",
+      "revision": "aa52b8528c84f9b1a34ac3a88fe0e576edb9d11d"
+    },
+    {
+      "id": "pp_formulanet_plus_l",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-FormulaNet_plus-L",
+      "revision": "0809597a77f735bfb35354edb632f2e6dff606f3"
+    },
+    {
+      "id": "pp_ocrv6_medium_det",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-OCRv6_medium_det",
+      "revision": "8e0f56fb2ef86b461d99cfc7ac5c137738985f61"
+    },
+    {
+      "id": "pp_ocrv6_medium_rec",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-OCRv6_medium_rec",
+      "revision": "e5a92bcbc5cc1b494628e458d267778f0704fd7c"
+    },
+    {
+      "id": "pp_table_cls",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-LCNet_x1_0_table_cls",
+      "revision": "2fa6323e7dab88fa883081db1460995f46af2922"
+    },
+    {
+      "id": "pp_textline_ori",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-LCNet_x1_0_textline_ori",
+      "revision": "cd237a44b0e359d4fe38310a416203cf7403faa5"
+    },
+    {
+      "id": "slanet_plus",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/SLANet_plus",
+      "revision": "bae6e5f8c3c4e7da0c0b7639fdf3228fe76184e2"
+    },
+    {
+      "id": "slanext_wired",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/SLANeXt_wired",
+      "revision": "763069fcda6a065f2171753205a32bf899a88d15"
+    },
+    {
+      "id": "table_doc_ori",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-LCNet_x1_0_doc_ori",
+      "revision": "d3b95a6dff5fe8a94f2748e12b61cb26818a0df8"
+    },
+    {
+      "id": "wired_table_cell_det",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/RT-DETR-L_wired_table_cell_det",
+      "revision": "e2bd53c06b3a815d86acbf5c6779dada58819cfe"
+    },
+    {
+      "id": "wireless_table_cell_det",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/RT-DETR-L_wireless_table_cell_det",
+      "revision": "25ca86356a601c877476bb0dcc5fd09153d9d64d"
+    }
+  ],
+  "image_digest": "sha256:23ab515868e3314dda5ca9d1cf9ef8106121b7b53f7380c8e2f5136fb305b41e",
+  "harness_version": "1",
+  "created_at": "2026-12-09T05:59:34Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "provisioning": "spot",
+    "region": "us-east4",
+    "zone": "us-east4-a",
+    "cpu_platform": "Intel Emerald Rapids",
+    "gpu_model": null,
+    "driver_version": null,
+    "startup_seconds": 56.0,
+    "wall_seconds": 14331.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 0.0,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "olmocr_bench",
+  "dataset_version": "2025.02",
+  "pages": {
+    "total": 0,
+    "succeeded": 0,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 0,
+    "median_page_seconds": 0.0,
+    "p95_page_seconds": 0.0
+  },
+  "raw_outputs": {
+    "archive_name": "pp-structurev3__olmocr_bench__a4a272bb1674.tar.gz",
+    "archive_sha256": "692238b31c654c5e7e0a4d05c942c1e26d983bf48bf24cdf79bb9a4a080bf4ac",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": null
+}

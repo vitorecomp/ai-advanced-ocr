@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "test_key": "43396cb6fd2524fbb36bdeb1bd6884d874e71dd47a0df6b0e013d921c3b705e0",
+  "identity": {
+    "kind": "speed",
+    "model": "marker",
+    "weights_revisions": [
+      {
+        "id": "indra_ocr",
+        "source": "huggingface",
+        "repo": "datalab-to/indra-ocr",
+        "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5"
+      },
+      {
+        "id": "surya_ocr_2_5",
+        "source": "huggingface",
+        "repo": "datalab-to/surya-ocr-2.5",
+        "revision": "00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3"
+      }
+    ],
+    "image_digest": "sha256:d04fc7fe8cc9fa44e446604f413da9739e6dfa437b0078a40ce58beec01ac769",
+    "model_settings": {
+      "engine": "marker-cli",
+      "precision": "bf16",
+      "max_pages_in_flight": 8,
+      "mode": "balanced",
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": []
+    },
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "gpu_type": null,
+    "gpu_count": 0,
+    "speed_set_version": "v1.6_500",
+    "speed_set_sha256": "ce100ea0066a191c45d055f0fb6624ef77954e0e2795446b7009de6c6549e8d7",
+    "harness_version": "1"
+  },
+  "kind": "speed",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "marker",
+  "model_version": "2.2.0",
+  "weights_revisions": [
+    {
+      "id": "indra_ocr",
+      "source": "huggingface",
+      "repo": "datalab-to/indra-ocr",
+      "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5"
+    },
+    {
+      "id": "surya_ocr_2_5",
+      "source": "huggingface",
+      "repo": "datalab-to/surya-ocr-2.5",
+      "revision": "00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3"
+    }
+  ],
+  "image_digest": "sha256:d04fc7fe8cc9fa44e446604f413da9739e6dfa437b0078a40ce58beec01ac769",
+  "harness_version": "1",
+  "created_at": "2026-12-08T14:28:10Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "cpu16",
+    "machine_type": "c4-standard-16",
+    "provisioning": "spot",
+    "region": "us-central1",
+    "zone": "us-central1-b",
+    "cpu_platform": "Intel Emerald Rapids",
+    "gpu_model": null,
+    "driver_version": null,
+    "startup_seconds": 158.672,
+    "wall_seconds": 1406.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 59.88,
+    "gpu_util_pct": 0.0
+  },
+  "shape": "cpu16",
+  "speed_set_version": "v1.6_500",
+  "best_pages_in_flight": 8,
+  "startup": {
+    "image_pull_seconds": 102.0,
+    "weight_download_seconds": 54.0,
+    "model_load_seconds": 2.672427,
+    "total_seconds": 158.672
+  },
+  "sweep": [
+    {
+      "pages_in_flight": 1,
+      "duration_seconds": 120.120283,
+      "pages_processed": 279,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 2.3227,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 39.0,
+      "gpu_util_pct": 0.0,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 2,
+      "duration_seconds": 120.097088,
+      "pages_processed": 338,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 2.8144,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 48.36,
+      "gpu_util_pct": 0.0,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 4,
+      "duration_seconds": 120.829684,
+      "pages_processed": 388,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 3.2111,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 57.29,
+      "gpu_util_pct": 0.0,
+      "status": "ok"
+    },
+    {
+      "pages_in_flight": 8,
+      "duration_seconds": 122.286745,
+      "pages_processed": 416,
+      "failed_pages": 0,
+      "valid": true,
+      "pages_per_second": 3.4018,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 65.76,
+      "gpu_util_pct": 0.0,
+      "status": "ok"
+    }
+  ],
+  "passes": [
+    {
+      "pass_index": 1,
+      "pages_in_flight": 8,
+      "pages_processed": 1000,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 311.304974,
+      "pages_per_second": 3.2123,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 63.7,
+      "gpu_util_pct": 0.0
+    },
+    {
+      "pass_index": 2,
+      "pages_in_flight": 8,
+      "pages_processed": 1000,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 305.218949,
+      "pages_per_second": 3.2763,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 64.08,
+      "gpu_util_pct": 0.0
+    },
+    {
+      "pass_index": 3,
+      "pages_in_flight": 8,
+      "pages_processed": 1000,
+      "failed_pages": 0,
+      "valid": true,
+      "duration_seconds": 300.875853,
+      "pages_per_second": 3.3236,
+      "peak_gpu_mem_mb": 0.0,
+      "cpu_util_pct": 63.92,
+      "gpu_util_pct": 0.0
+    }
+  ],
+  "summary": {
+    "valid": true,
+    "invalid_reason": null,
+    "pages_per_second_median": 3.2763,
+    "pages_per_second_min": 3.2123,
+    "pages_per_second_max": 3.3236,
+    "latency_p1_median_seconds": 0.347503,
+    "latency_p1_p95_seconds": 0.916008,
+    "failed_pages_total": 0,
+    "cutoff_pages_total": 0,
+    "looped_pages_total": 0,
+    "cpu_bound": false
+  }
+}

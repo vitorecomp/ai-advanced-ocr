@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "test_key": "78da2d15113cfa06348f25d4bc151c6e4c50507eeaa98202498d8e1b9d2ee1cc",
+  "identity": {
+    "kind": "accuracy",
+    "model": "mineru2.5-pro",
+    "weights_revisions": [
+      {
+        "id": "mineru2_5_pro",
+        "source": "huggingface",
+        "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+        "revision": "08aaea840498d49ce16247b6263196cf02814885"
+      }
+    ],
+    "image_digest": "sha256:5557f9b36fe192188903c9d5de471977eacb4ac76efbd7ede1b798421716d90c",
+    "model_settings": {
+      "engine": "vllm-engine",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 8,
+      "image_analysis": false,
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": []
+    },
+    "dataset": "omnidocbench",
+    "dataset_version": "v1.6_full",
+    "manifest_sha256": "874e8eef3536ae0af441d7bb65f5a6db5bcf8ba83f97fcf0c1e47fde603327f1",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "mineru2.5-pro",
+  "model_version": "2605-1.2B",
+  "weights_revisions": [
+    {
+      "id": "mineru2_5_pro",
+      "source": "huggingface",
+      "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+      "revision": "08aaea840498d49ce16247b6263196cf02814885"
+    }
+  ],
+  "image_digest": "sha256:5557f9b36fe192188903c9d5de471977eacb4ac76efbd7ede1b798421716d90c",
+  "harness_version": "1",
+  "created_at": "2026-12-08T20:26:33Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 353.91,
+    "wall_seconds": 4490.0,
+    "peak_gpu_mem_mb": 22518.0,
+    "cpu_util_pct": 7.65,
+    "gpu_util_pct": 87.44
+  },
+  "dataset": "omnidocbench",
+  "dataset_version": "v1.6_full",
+  "pages": {
+    "total": 1651,
+    "succeeded": 1651,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 4147.87646,
+    "median_page_seconds": 2.012875,
+    "p95_page_seconds": 6.025816
+  },
+  "raw_outputs": {
+    "archive_name": "mineru2.5-pro__omnidocbench__78da2d15113c.tar.gz",
+    "archive_sha256": "a5a6d825c0860184f3e1b64094de530f02920a14a8accfdcaedefcb86987c1df",
+    "archive_tag": null,
+    "publishable": false
+  },
+  "scoring": {
+    "scorer": "omnidocbench",
+    "scorer_version": "1.6.0",
+    "scorer_commit": "3b9b0bb6c778fff2a28c9123e2616443f1888296",
+    "scorer_image_digest": "sha256:de88f0154e548ffb06ed3ad6bf60d0d93b5cc4e30968fbbed94c6c0ce88cede2",
+    "scored_at": "2026-12-09T23:07:27Z",
+    "overall": 95.6042,
+    "metrics": {
+      "text_edit_dist": 0.035051659783677046,
+      "formula_cdm": 96.82907887439983,
+      "table_teds": 93.4886900282854,
+      "table_teds_s": 96.05803891761936,
+      "reading_order_edit_dist": 0.12401802266332142
+    },
+    "by_doc_type": {
+      "PPT2PDF": {
+        "overall": 94.0715,
+        "text_edit_dist": 0.019461464509674307,
+        "formula_cdm": 93.7954,
+        "table_teds": 90.3651,
+        "reading_order_edit_dist": 0.08287024436231061
+      },
+      "academic_literature": {
+        "overall": 95.4866,
+        "text_edit_dist": 0.02695198598383461,
+        "formula_cdm": 99.175,
+        "table_teds": 89.98,
+        "reading_order_edit_dist": 0.16268373886524612
+      },
+      "book": {
+        "overall": 96.1941,
+        "text_edit_dist": 0.027920852810504992,
+        "formula_cdm": 96.0819,
+        "table_teds": 95.2925,
+        "reading_order_edit_dist": 0.12781058226864755
+      },
+      "colorful_textbook": {
+        "overall": 95.6677,
+        "text_edit_dist": 0.05366239592262749,
+        "formula_cdm": 95.7067,
+        "table_teds": 96.6627,
+        "reading_order_edit_dist": 0.0974327342784867
+      },
+      "exam_paper": {
+        "overall": 96.7235,
+        "text_edit_dist": 0.04997684571885136,
+        "formula_cdm": 98.3883,
+        "table_teds": 96.7799,
+        "reading_order_edit_dist": 0.08131118173112412
+      },
+      "historical_document": {
+        "overall": null,
+        "text_edit_dist": 0.07944802494301938,
+        "formula_cdm": null,
+        "table_teds": null,
+        "reading_order_edit_dist": 0.23295521682618459
+      },
+      "magazine": {
+        "overall": null,
+        "text_edit_dist": 0.022381324970975662,
+        "formula_cdm": null,
+        "table_teds": 95.3371,
+        "reading_order_edit_dist": 0.061128763731197806
+      },
+      "newspaper": {
+        "overall": null,
+        "text_edit_dist": 0.037883674239633736,
+        "formula_cdm": null,
+        "table_teds": 83.0417,
+        "reading_order_edit_dist": 0.10730173122745522
+      },
+      "note": {
+        "overall": 91.4049,
+        "text_edit_dist": 0.0830326022362648,
+        "formula_cdm": 90.9137,
+        "table_teds": 91.6044,
+        "reading_order_edit_dist": 0.1199388229581076
+      },
+      "research_report": {
+        "overall": null,
+        "text_edit_dist": 0.007861051668321652,
+        "formula_cdm": null,
+        "table_teds": 95.0767,
+        "reading_order_edit_dist": 0.3140180238018333
+      }
+    }
+  }
+}

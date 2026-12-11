@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "test_key": "fbbc95de9e6638bc988f1853fa34bdacb74741180a8a396affc0f49a798a4576",
+  "identity": {
+    "kind": "accuracy",
+    "model": "olmocr-2",
+    "weights_revisions": [
+      {
+        "id": "olmocr_2",
+        "source": "huggingface",
+        "repo": "allenai/olmOCR-2-7B-1025-FP8",
+        "revision": "40bd7202494b8264ee17ada08b401b5aab7a9ce1"
+      }
+    ],
+    "image_digest": "sha256:95071786a7958942a4988db543a988a119b6fa98553e8b365440f17440239eef",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "fp8",
+      "accuracy_pages_in_flight": 4,
+      "max_tokens": 8000,
+      "temperature": 0.1,
+      "prompt": null,
+      "image_settings": {
+        "target_longest_image_dim": 1288
+      },
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1",
+        "--max-model-len",
+        "16384"
+      ]
+    },
+    "dataset": "sample",
+    "dataset_version": "1",
+    "manifest_sha256": "b7ae416d3d449eb117caa51507509a249a4113473f1b68cba6c98665dc47147d",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "olmocr-2",
+  "model_version": "7B-1025-FP8",
+  "weights_revisions": [
+    {
+      "id": "olmocr_2",
+      "source": "huggingface",
+      "repo": "allenai/olmOCR-2-7B-1025-FP8",
+      "revision": "40bd7202494b8264ee17ada08b401b5aab7a9ce1"
+    }
+  ],
+  "image_digest": "sha256:95071786a7958942a4988db543a988a119b6fa98553e8b365440f17440239eef",
+  "harness_version": "1",
+  "created_at": "2026-12-09T06:40:49Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "asia-east1",
+    "zone": "asia-east1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 312.08,
+    "wall_seconds": 165.0,
+    "peak_gpu_mem_mb": 19744.0,
+    "cpu_util_pct": 15.04,
+    "gpu_util_pct": 19.5
+  },
+  "dataset": "sample",
+  "dataset_version": "1",
+  "pages": {
+    "total": 5,
+    "succeeded": 5,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 35.09471,
+    "median_page_seconds": 6.777644,
+    "p95_page_seconds": 10.913484
+  },
+  "raw_outputs": {
+    "archive_name": "olmocr-2__sample__fbbc95de9e66.tar.gz",
+    "archive_sha256": "d56661ab32025cf21897c4812456cfbb02bd30bedac26ecdeb653978b9500e36",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "sample",
+    "scorer_version": "1.0.0",
+    "scorer_commit": "local",
+    "scorer_image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "scored_at": "2026-12-09T22:22:20Z",
+    "overall": 90.4116,
+    "metrics": {
+      "edit_similarity": 0.863,
+      "substring_recall": 1.0,
+      "pages_total": 5,
+      "pages_nonempty": 5
+    },
+    "by_doc_type": {
+      "academic_literature": {
+        "overall": 90.9453,
+        "edit_similarity": 0.8706,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "book": {
+        "overall": 99.0018,
+        "edit_similarity": 0.9857,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "newspaper": {
+        "overall": 98.5302,
+        "edit_similarity": 0.979,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "note": {
+        "overall": 98.75,
+        "edit_similarity": 0.9821,
+        "substring_recall": 1.0,
+        "pages": 1
+      },
+      "research_report": {
+        "overall": 64.8309,
+        "edit_similarity": 0.4976,
+        "substring_recall": 1.0,
+        "pages": 1
+      }
+    }
+  }
+}

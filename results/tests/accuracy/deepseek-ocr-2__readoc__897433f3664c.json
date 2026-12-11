@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "test_key": "897433f3664c2d0b7b58cd3fd8ba6281b814149702c5d3d71c3814ae58a889f9",
+  "identity": {
+    "kind": "accuracy",
+    "model": "deepseek-ocr-2",
+    "weights_revisions": [
+      {
+        "id": "deepseek_ocr_2",
+        "source": "huggingface",
+        "repo": "deepseek-ai/DeepSeek-OCR-2",
+        "revision": "aaa02f3811945a91062062994c5c4a3f4c0af2b0"
+      }
+    ],
+    "image_digest": "sha256:5829d1e44f00bfc745460e574274b0d1c6c9042d065f23a73ed109a512fd2025",
+    "model_settings": {
+      "engine": "transformers",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 1,
+      "prompt": "<image>\n<|grounding|>Convert the document to markdown. ",
+      "image_settings": {
+        "base_size": 1024,
+        "image_size": 768,
+        "crop_mode": true
+      },
+      "env": {},
+      "extra_args": []
+    },
+    "dataset": "readoc",
+    "dataset_version": "0.1",
+    "manifest_sha256": "d1b1d26cccef422e2acc3e80adf782be2ddc38009e60d45a935b35bb6639ce86",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "timeout_exceeded",
+    "message": "Test failed on attempt 2 (exit 137)",
+    "detail": ""
+  },
+  "model": "deepseek-ocr-2",
+  "model_version": "2.0",
+  "weights_revisions": [
+    {
+      "id": "deepseek_ocr_2",
+      "source": "huggingface",
+      "repo": "deepseek-ai/DeepSeek-OCR-2",
+      "revision": "aaa02f3811945a91062062994c5c4a3f4c0af2b0"
+    }
+  ],
+  "image_digest": "sha256:5829d1e44f00bfc745460e574274b0d1c6c9042d065f23a73ed109a512fd2025",
+  "harness_version": "1",
+  "created_at": "2026-12-09T22:03:21Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "asia-northeast3",
+    "zone": "asia-northeast3-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 483.0,
+    "wall_seconds": 13440.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 0.0,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "readoc",
+  "dataset_version": "0.1",
+  "pages": {
+    "total": 0,
+    "succeeded": 0,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 0,
+    "median_page_seconds": 0.0,
+    "p95_page_seconds": 0.0
+  },
+  "raw_outputs": {
+    "archive_name": "deepseek-ocr-2__readoc__897433f3664c.tar.gz",
+    "archive_sha256": "0dfa6dc54453b65278d0f33ee09013e10b093a4348c74477f362f2314716cc35",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": null
+}

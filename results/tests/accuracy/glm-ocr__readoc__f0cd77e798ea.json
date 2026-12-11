@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "test_key": "f0cd77e798ea0e4829cdf8ba5067d50694ab958dc9425ffa5103b40c528968fb",
+  "identity": {
+    "kind": "accuracy",
+    "model": "glm-ocr",
+    "weights_revisions": [
+      {
+        "id": "glm_ocr",
+        "source": "huggingface",
+        "repo": "zai-org/GLM-OCR",
+        "revision": "2e85a62840ccac27daa451df36c736c4636b8628"
+      },
+      {
+        "id": "pp_doclayout_v3_safetensors",
+        "source": "huggingface",
+        "repo": "PaddlePaddle/PP-DocLayoutV3_safetensors",
+        "revision": "e4f489dc536556fc1be02b973ba06756e0d4a2ac"
+      }
+    ],
+    "image_digest": "sha256:fcfe2a0e47cc4fb06cab698784456935f7fa3bffe3f80a7848cb7ac7e48d5e5a",
+    "model_settings": {
+      "engine": "glmocr-vllm",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--speculative-config",
+        "{\"method\": \"mtp\", \"num_speculative_tokens\": 3}"
+      ]
+    },
+    "dataset": "readoc",
+    "dataset_version": "0.1",
+    "manifest_sha256": "d1b1d26cccef422e2acc3e80adf782be2ddc38009e60d45a935b35bb6639ce86",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "glm-ocr",
+  "model_version": "1.0",
+  "weights_revisions": [
+    {
+      "id": "glm_ocr",
+      "source": "huggingface",
+      "repo": "zai-org/GLM-OCR",
+      "revision": "2e85a62840ccac27daa451df36c736c4636b8628"
+    },
+    {
+      "id": "pp_doclayout_v3_safetensors",
+      "source": "huggingface",
+      "repo": "PaddlePaddle/PP-DocLayoutV3_safetensors",
+      "revision": "e4f489dc536556fc1be02b973ba06756e0d4a2ac"
+    }
+  ],
+  "image_digest": "sha256:fcfe2a0e47cc4fb06cab698784456935f7fa3bffe3f80a7848cb7ac7e48d5e5a",
+  "harness_version": "1",
+  "created_at": "2026-12-08T16:33:38Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 170.733,
+    "wall_seconds": 1238.0,
+    "peak_gpu_mem_mb": 18832.0,
+    "cpu_util_pct": 18.52,
+    "gpu_util_pct": 75.9
+  },
+  "dataset": "readoc",
+  "dataset_version": "0.1",
+  "pages": {
+    "total": 1311,
+    "succeeded": 1311,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 3331.728543,
+    "median_page_seconds": 2.301604,
+    "p95_page_seconds": 4.338945
+  },
+  "raw_outputs": {
+    "archive_name": "glm-ocr__readoc__f0cd77e798ea.tar.gz",
+    "archive_sha256": "154c20de55f629ba11076c7ffc86a47644143f1bead73762b64231506af15ecb",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "readoc",
+    "scorer_version": "0.1",
+    "scorer_commit": "afa047715184ac319046ce0230a6109cd270e6fc",
+    "scorer_image_digest": "sha256:64a4d2afb60a3923f3aa04ce99867c1f2442db125d30541f23e4fed789fdbe06",
+    "scored_at": "2026-12-09T22:23:39Z",
+    "overall": 49.3266,
+    "metrics": {
+      "head_teds": 49.3266,
+      "head_eds": 74.3107,
+      "text_eds": 87.5221,
+      "text_f1": 89.7014,
+      "table_teds": 0.0,
+      "seg_kt": 0.9901,
+      "word_kt": 0.9877
+    },
+    "by_doc_type": {
+      "arxiv": {
+        "overall": 45.2468,
+        "docs": 55,
+        "head_teds": 45.2468,
+        "head_eds": 65.9805,
+        "text_eds": 84.3335,
+        "text_f1": 87.2841,
+        "table_teds": 0.0,
+        "seg_kt": 0.9876,
+        "word_kt": 0.9797
+      },
+      "github": {
+        "overall": 52.3184,
+        "docs": 75,
+        "head_teds": 52.3184,
+        "head_eds": 80.4196,
+        "text_eds": 89.8604,
+        "text_f1": 91.4741,
+        "table_teds": null,
+        "seg_kt": 0.9919,
+        "word_kt": 0.9934
+      }
+    }
+  }
+}

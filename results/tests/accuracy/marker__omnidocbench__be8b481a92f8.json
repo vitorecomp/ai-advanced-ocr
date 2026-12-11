@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "test_key": "be8b481a92f80ebe0c4c8ee9dcd19cd1230e807e41ad73c5e8f4886f4a94c274",
+  "identity": {
+    "kind": "accuracy",
+    "model": "marker",
+    "weights_revisions": [
+      {
+        "id": "indra_ocr",
+        "source": "huggingface",
+        "repo": "datalab-to/indra-ocr",
+        "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5"
+      },
+      {
+        "id": "surya_ocr_2_5",
+        "source": "huggingface",
+        "repo": "datalab-to/surya-ocr-2.5",
+        "revision": "00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3"
+      }
+    ],
+    "image_digest": "sha256:d04fc7fe8cc9fa44e446604f413da9739e6dfa437b0078a40ce58beec01ac769",
+    "model_settings": {
+      "engine": "marker-cli",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 1,
+      "mode": "balanced",
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": []
+    },
+    "dataset": "omnidocbench",
+    "dataset_version": "v1.6_full",
+    "manifest_sha256": "874e8eef3536ae0af441d7bb65f5a6db5bcf8ba83f97fcf0c1e47fde603327f1",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "marker",
+  "model_version": "2.2.0",
+  "weights_revisions": [
+    {
+      "id": "indra_ocr",
+      "source": "huggingface",
+      "repo": "datalab-to/indra-ocr",
+      "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5"
+    },
+    {
+      "id": "surya_ocr_2_5",
+      "source": "huggingface",
+      "repo": "datalab-to/surya-ocr-2.5",
+      "revision": "00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3"
+    }
+  ],
+  "image_digest": "sha256:d04fc7fe8cc9fa44e446604f413da9739e6dfa437b0078a40ce58beec01ac769",
+  "harness_version": "1",
+  "created_at": "2026-12-08T17:04:38Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 51.446,
+    "wall_seconds": 1710.0,
+    "peak_gpu_mem_mb": 3.0,
+    "cpu_util_pct": 64.62,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "omnidocbench",
+  "dataset_version": "v1.6_full",
+  "pages": {
+    "total": 1651,
+    "succeeded": 1651,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 1693.422492,
+    "median_page_seconds": 0.803596,
+    "p95_page_seconds": 2.760071
+  },
+  "raw_outputs": {
+    "archive_name": "marker__omnidocbench__be8b481a92f8.tar.gz",
+    "archive_sha256": "d2d5a4dcb97a3d761b6e6656596eeb3ad0afcc8fdb5f6efff5c74f461f71407a",
+    "archive_tag": null,
+    "publishable": false
+  },
+  "scoring": {
+    "scorer": "omnidocbench",
+    "scorer_version": "1.6.0",
+    "scorer_commit": "3b9b0bb6c778fff2a28c9123e2616443f1888296",
+    "scorer_image_digest": "sha256:de88f0154e548ffb06ed3ad6bf60d0d93b5cc4e30968fbbed94c6c0ce88cede2",
+    "scored_at": "2026-12-09T22:57:18Z",
+    "overall": 64.9864,
+    "metrics": {
+      "text_edit_dist": 0.17209119625141178,
+      "formula_cdm": 55.43567408229592,
+      "table_teds": 56.73263714385695,
+      "table_teds_s": 66.12700771855195,
+      "reading_order_edit_dist": 0.2754012306530696
+    },
+    "by_doc_type": {
+      "PPT2PDF": {
+        "overall": 67.405,
+        "text_edit_dist": 0.10965034270720078,
+        "formula_cdm": 53.1101,
+        "table_teds": 60.07,
+        "reading_order_edit_dist": 0.16199155816558675
+      },
+      "academic_literature": {
+        "overall": 70.4889,
+        "text_edit_dist": 0.09627396180628973,
+        "formula_cdm": 52.1571,
+        "table_teds": 68.937,
+        "reading_order_edit_dist": 0.2966021534299995
+      },
+      "book": {
+        "overall": 66.3037,
+        "text_edit_dist": 0.13159934880115387,
+        "formula_cdm": 49.7284,
+        "table_teds": 62.3425,
+        "reading_order_edit_dist": 0.26716653816824293
+      },
+      "colorful_textbook": {
+        "overall": 60.2431,
+        "text_edit_dist": 0.22729862934872463,
+        "formula_cdm": 56.7951,
+        "table_teds": 46.664,
+        "reading_order_edit_dist": 0.24332566056730523
+      },
+      "exam_paper": {
+        "overall": 59.0222,
+        "text_edit_dist": 0.24841116547355002,
+        "formula_cdm": 69.3853,
+        "table_teds": 32.5223,
+        "reading_order_edit_dist": 0.35489045293358096
+      },
+      "historical_document": {
+        "overall": null,
+        "text_edit_dist": 0.3138464784904214,
+        "formula_cdm": null,
+        "table_teds": null,
+        "reading_order_edit_dist": 0.26561503013115917
+      },
+      "magazine": {
+        "overall": null,
+        "text_edit_dist": 0.062081814165581096,
+        "formula_cdm": null,
+        "table_teds": 46.712,
+        "reading_order_edit_dist": 0.14494403703125813
+      },
+      "newspaper": {
+        "overall": null,
+        "text_edit_dist": 0.2055768775623324,
+        "formula_cdm": null,
+        "table_teds": 37.4558,
+        "reading_order_edit_dist": 0.4290074515990927
+      },
+      "note": {
+        "overall": 30.981,
+        "text_edit_dist": 0.49230267072171296,
+        "formula_cdm": 14.7562,
+        "table_teds": 27.417,
+        "reading_order_edit_dist": 0.27694088862209953
+      },
+      "research_report": {
+        "overall": null,
+        "text_edit_dist": 0.07910576771985939,
+        "formula_cdm": null,
+        "table_teds": 66.2749,
+        "reading_order_edit_dist": 0.3626797301595008
+      }
+    }
+  }
+}

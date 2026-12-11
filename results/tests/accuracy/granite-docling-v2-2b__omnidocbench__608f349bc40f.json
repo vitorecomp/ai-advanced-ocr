@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "test_key": "608f349bc40f1452f4b65f73fced614a78f4a99b327f60168f004154322aece5",
+  "identity": {
+    "kind": "accuracy",
+    "model": "granite-docling-v2-2b",
+    "weights_revisions": [
+      {
+        "id": "granite_docling_v2_2b",
+        "source": "huggingface",
+        "repo": "ibm-granite/granite-docling-v2-2b",
+        "revision": "1a542535d21bf6cc423f9b0fa96e94641b65217a"
+      }
+    ],
+    "image_digest": "sha256:14dfa0915e8553bf5105109be874f1d65da6a1342e9ffd09ef8462a1f6c8299c",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "max_tokens": 16384,
+      "temperature": 0.0,
+      "prompt": "<doclang>",
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--model-impl",
+        "transformers",
+        "--max-model-len",
+        "32768",
+        "--max-num-batched-tokens",
+        "16384",
+        "--limit-mm-per-prompt",
+        "{\"image\": 1}",
+        "--speculative-config",
+        "{\"method\": \"mtp\", \"num_speculative_tokens\": 3}"
+      ]
+    },
+    "dataset": "omnidocbench",
+    "dataset_version": "v1.6_full",
+    "manifest_sha256": "874e8eef3536ae0af441d7bb65f5a6db5bcf8ba83f97fcf0c1e47fde603327f1",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "granite-docling-v2-2b",
+  "model_version": "2.0",
+  "weights_revisions": [
+    {
+      "id": "granite_docling_v2_2b",
+      "source": "huggingface",
+      "repo": "ibm-granite/granite-docling-v2-2b",
+      "revision": "1a542535d21bf6cc423f9b0fa96e94641b65217a"
+    }
+  ],
+  "image_digest": "sha256:14dfa0915e8553bf5105109be874f1d65da6a1342e9ffd09ef8462a1f6c8299c",
+  "harness_version": "1",
+  "created_at": "2026-12-08T17:33:34Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 217.975,
+    "wall_seconds": 427.0,
+    "peak_gpu_mem_mb": 21898.0,
+    "cpu_util_pct": 14.79,
+    "gpu_util_pct": 55.18
+  },
+  "dataset": "omnidocbench",
+  "dataset_version": "v1.6_full",
+  "pages": {
+    "total": 1651,
+    "succeeded": 140,
+    "failed": 1511,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 785.379911,
+    "median_page_seconds": 0.01012,
+    "p95_page_seconds": 4.185615
+  },
+  "raw_outputs": {
+    "archive_name": "granite-docling-v2-2b__omnidocbench__608f349bc40f.tar.gz",
+    "archive_sha256": "6b8fbae44d1a28482896cad595ac2d6102c29f2a7ecf9eb5755645cf53ff5e8b",
+    "archive_tag": null,
+    "publishable": false
+  },
+  "scoring": {
+    "scorer": "omnidocbench",
+    "scorer_version": "1.6.0",
+    "scorer_commit": "3b9b0bb6c778fff2a28c9123e2616443f1888296",
+    "scorer_image_digest": "sha256:de88f0154e548ffb06ed3ad6bf60d0d93b5cc4e30968fbbed94c6c0ce88cede2",
+    "scored_at": "2026-12-09T22:35:08Z",
+    "overall": 8.5903,
+    "metrics": {
+      "text_edit_dist": 0.9141358666565231,
+      "formula_cdm": 16.0298308968277,
+      "table_teds": 1.1545559279378772,
+      "table_teds_s": 1.2746578385224674,
+      "reading_order_edit_dist": 0.9203098137763703
+    },
+    "by_doc_type": {
+      "PPT2PDF": {
+        "overall": 40.6883,
+        "text_edit_dist": 0.5786508753995233,
+        "formula_cdm": 65.8839,
+        "table_teds": 14.046,
+        "reading_order_edit_dist": 0.5964902295579586
+      },
+      "academic_literature": {
+        "overall": 0.0,
+        "text_edit_dist": 1.0,
+        "formula_cdm": 0.0,
+        "table_teds": 0.0,
+        "reading_order_edit_dist": 1.0
+      },
+      "book": {
+        "overall": 11.9499,
+        "text_edit_dist": 0.8800790547689888,
+        "formula_cdm": 21.0795,
+        "table_teds": 2.778,
+        "reading_order_edit_dist": 0.8936306448968988
+      },
+      "colorful_textbook": {
+        "overall": 0.0,
+        "text_edit_dist": 1.0,
+        "formula_cdm": 0.0,
+        "table_teds": 0.0,
+        "reading_order_edit_dist": 1.0
+      },
+      "exam_paper": {
+        "overall": 0.0,
+        "text_edit_dist": 1.0,
+        "formula_cdm": 0.0,
+        "table_teds": 0.0,
+        "reading_order_edit_dist": 1.0
+      },
+      "historical_document": {
+        "overall": null,
+        "text_edit_dist": 1.0,
+        "formula_cdm": null,
+        "table_teds": null,
+        "reading_order_edit_dist": 1.0
+      },
+      "magazine": {
+        "overall": null,
+        "text_edit_dist": 1.0,
+        "formula_cdm": null,
+        "table_teds": 0.0,
+        "reading_order_edit_dist": 1.0
+      },
+      "newspaper": {
+        "overall": null,
+        "text_edit_dist": 1.0,
+        "formula_cdm": null,
+        "table_teds": 0.0,
+        "reading_order_edit_dist": 1.0
+      },
+      "note": {
+        "overall": 0.0,
+        "text_edit_dist": 1.0,
+        "formula_cdm": 0.0,
+        "table_teds": 0.0,
+        "reading_order_edit_dist": 1.0
+      },
+      "research_report": {
+        "overall": null,
+        "text_edit_dist": 1.0,
+        "formula_cdm": null,
+        "table_teds": 0.0,
+        "reading_order_edit_dist": 1.0
+      }
+    }
+  }
+}

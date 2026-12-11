@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "test_key": "5091ff205678bff09408e111257da3837c8f4a4e1d467fe091aa7b8a0a63ac4f",
+  "identity": {
+    "kind": "accuracy",
+    "model": "olmocr-2",
+    "weights_revisions": [
+      {
+        "id": "olmocr_2",
+        "source": "huggingface",
+        "repo": "allenai/olmOCR-2-7B-1025-FP8",
+        "revision": "40bd7202494b8264ee17ada08b401b5aab7a9ce1"
+      }
+    ],
+    "image_digest": "sha256:95071786a7958942a4988db543a988a119b6fa98553e8b365440f17440239eef",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "fp8",
+      "accuracy_pages_in_flight": 4,
+      "max_tokens": 8000,
+      "temperature": 0.1,
+      "prompt": null,
+      "image_settings": {
+        "target_longest_image_dim": 1288
+      },
+      "env": {},
+      "extra_args": [
+        "--tensor-parallel-size",
+        "1",
+        "--max-model-len",
+        "16384"
+      ]
+    },
+    "dataset": "readoc",
+    "dataset_version": "0.1",
+    "manifest_sha256": "d1b1d26cccef422e2acc3e80adf782be2ddc38009e60d45a935b35bb6639ce86",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "failed_permanent",
+  "failure_reason": {
+    "category": "timeout_exceeded",
+    "message": "Test failed on attempt 2 (exit 137)",
+    "detail": ""
+  },
+  "model": "olmocr-2",
+  "model_version": "7B-1025-FP8",
+  "weights_revisions": [
+    {
+      "id": "olmocr_2",
+      "source": "huggingface",
+      "repo": "allenai/olmOCR-2-7B-1025-FP8",
+      "revision": "40bd7202494b8264ee17ada08b401b5aab7a9ce1"
+    }
+  ],
+  "image_digest": "sha256:95071786a7958942a4988db543a988a119b6fa98553e8b365440f17440239eef",
+  "harness_version": "1",
+  "created_at": "2026-12-09T11:06:21Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "asia-east1",
+    "zone": "asia-east1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 824.0,
+    "wall_seconds": 13440.0,
+    "peak_gpu_mem_mb": 0.0,
+    "cpu_util_pct": 0.0,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "readoc",
+  "dataset_version": "0.1",
+  "pages": {
+    "total": 0,
+    "succeeded": 0,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 0,
+    "median_page_seconds": 0.0,
+    "p95_page_seconds": 0.0
+  },
+  "raw_outputs": {
+    "archive_name": "olmocr-2__readoc__5091ff205678.tar.gz",
+    "archive_sha256": "4da50f44a53ccfdf37e535f7ebfec6d841c8ac2e9855dc89720cbf5ae50b6437",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": null
+}

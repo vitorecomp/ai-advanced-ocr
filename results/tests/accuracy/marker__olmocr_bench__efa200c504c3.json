@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "test_key": "efa200c504c3a8883b730995c5dad46f76a325d448c110368012dc200184e8ec",
+  "identity": {
+    "kind": "accuracy",
+    "model": "marker",
+    "weights_revisions": [
+      {
+        "id": "indra_ocr",
+        "source": "huggingface",
+        "repo": "datalab-to/indra-ocr",
+        "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5"
+      },
+      {
+        "id": "surya_ocr_2_5",
+        "source": "huggingface",
+        "repo": "datalab-to/surya-ocr-2.5",
+        "revision": "00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3"
+      }
+    ],
+    "image_digest": "sha256:d04fc7fe8cc9fa44e446604f413da9739e6dfa437b0078a40ce58beec01ac769",
+    "model_settings": {
+      "engine": "marker-cli",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 1,
+      "mode": "balanced",
+      "prompt": null,
+      "image_settings": {},
+      "env": {},
+      "extra_args": []
+    },
+    "dataset": "olmocr_bench",
+    "dataset_version": "2025.02",
+    "manifest_sha256": "51a31e8b3a7adab42e4ebcd85602e3cfcff9f10486fd08b3848579bbb0e80f80",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "marker",
+  "model_version": "2.2.0",
+  "weights_revisions": [
+    {
+      "id": "indra_ocr",
+      "source": "huggingface",
+      "repo": "datalab-to/indra-ocr",
+      "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5"
+    },
+    {
+      "id": "surya_ocr_2_5",
+      "source": "huggingface",
+      "repo": "datalab-to/surya-ocr-2.5",
+      "revision": "00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3"
+    }
+  ],
+  "image_digest": "sha256:d04fc7fe8cc9fa44e446604f413da9739e6dfa437b0078a40ce58beec01ac769",
+  "harness_version": "1",
+  "created_at": "2026-12-08T16:34:59Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 182.51,
+    "wall_seconds": 1521.0,
+    "peak_gpu_mem_mb": 3.0,
+    "cpu_util_pct": 62.92,
+    "gpu_util_pct": 0.0
+  },
+  "dataset": "olmocr_bench",
+  "dataset_version": "2025.02",
+  "pages": {
+    "total": 1403,
+    "succeeded": 1403,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 1502.874481,
+    "median_page_seconds": 0.992371,
+    "p95_page_seconds": 1.958404
+  },
+  "raw_outputs": {
+    "archive_name": "marker__olmocr_bench__efa200c504c3.tar.gz",
+    "archive_sha256": "723a50ec5285333e1e2b2d74c752c6b06372e43dcba5d99d54acae1d2232c3b5",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "olmocr_bench",
+    "scorer_version": "0.4.x",
+    "scorer_commit": "f7cfe4c22098b154c76b6ec950d1c0a464eecf8d",
+    "scorer_image_digest": "sha256:658b0421106a05c716d691f9d8dc2b95f051013ed8bf204f01840e71a8e52400",
+    "scored_at": "2026-12-09T22:50:36Z",
+    "overall": 66.5,
+    "metrics": {
+      "overall_pass_rate": 66.5,
+      "ci95_half_width": 1.0,
+      "by_test_type": {
+        "absent": {
+          "pass_rate": 90.8,
+          "tests": 823
+        },
+        "baseline": {
+          "pass_rate": 99.3,
+          "tests": 1403
+        },
+        "math": {
+          "pass_rate": 54.2,
+          "tests": 3385
+        },
+        "order": {
+          "pass_rate": 66.8,
+          "tests": 1061
+        },
+        "present": {
+          "pass_rate": 55.2,
+          "tests": 721
+        },
+        "table": {
+          "pass_rate": 72.2,
+          "tests": 1020
+        }
+      }
+    },
+    "by_doc_type": {
+      "arxiv_math": {
+        "overall": 58.1,
+        "passed": 1702,
+        "total": 2927
+      },
+      "baseline": {
+        "overall": 99.3,
+        "passed": 1384,
+        "total": 1394
+      },
+      "headers_footers": {
+        "overall": 90.5,
+        "passed": 688,
+        "total": 760
+      },
+      "long_tiny_text": {
+        "overall": 78.1,
+        "passed": 345,
+        "total": 442
+      },
+      "multi_column": {
+        "overall": 76.6,
+        "passed": 677,
+        "total": 884
+      },
+      "old_scans": {
+        "overall": 28.7,
+        "passed": 151,
+        "total": 526
+      },
+      "old_scans_math": {
+        "overall": 28.6,
+        "passed": 131,
+        "total": 458
+      },
+      "table_tests": {
+        "overall": 72.2,
+        "passed": 738,
+        "total": 1022
+      }
+    }
+  }
+}

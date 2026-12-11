@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "run_id": "20261208T135906Z_0c7bee65",
+  "started_at": "2026-12-08T14:28:10Z",
+  "finished_at": "2026-12-09T22:03:21Z",
+  "mode": "cloud",
+  "region": "us-central1",
+  "tests_planned": 90,
+  "tests_completed": 35,
+  "tests_failed": 15,
+  "estimated_total_cost_usd": 80.123,
+  "machines": [
+    {
+      "shape": "l4",
+      "provisioning": "flex_start",
+      "machine_type": "g2-standard-8",
+      "count": 13,
+      "runtime_seconds": 158361.0,
+      "estimated_cost_usd": 38.1528
+    },
+    {
+      "shape": "rtxpro6000",
+      "provisioning": "spot",
+      "machine_type": "g4-standard-48",
+      "count": 3,
+      "runtime_seconds": 23365.0,
+      "estimated_cost_usd": 11.3505
+    },
+    {
+      "shape": "cpu16",
+      "provisioning": "spot",
+      "machine_type": "c4-standard-16",
+      "count": 5,
+      "runtime_seconds": 51524.0,
+      "estimated_cost_usd": 6.9302
+    },
+    {
+      "shape": "rtxpro6000",
+      "provisioning": "flex_start",
+      "machine_type": "g4-standard-48",
+      "count": 2,
+      "runtime_seconds": 32848.0,
+      "estimated_cost_usd": 20.63
+    },
+    {
+      "shape": "l4",
+      "provisioning": "spot",
+      "machine_type": "g2-standard-8",
+      "count": 2,
+      "runtime_seconds": 20998.0,
+      "estimated_cost_usd": 3.0595
+    }
+  ]
+}

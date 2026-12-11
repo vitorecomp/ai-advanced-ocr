@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "test_key": "4835d3b6e8022de87c8708eff77124e921fe84135571c0e57200880ca9537a17",
+  "identity": {
+    "kind": "accuracy",
+    "model": "granite-docling-v2-2b",
+    "weights_revisions": [
+      {
+        "id": "granite_docling_v2_2b",
+        "source": "huggingface",
+        "repo": "ibm-granite/granite-docling-v2-2b",
+        "revision": "1a542535d21bf6cc423f9b0fa96e94641b65217a"
+      }
+    ],
+    "image_digest": "sha256:14dfa0915e8553bf5105109be874f1d65da6a1342e9ffd09ef8462a1f6c8299c",
+    "model_settings": {
+      "engine": "vllm-serve",
+      "precision": "bf16",
+      "accuracy_pages_in_flight": 4,
+      "max_tokens": 16384,
+      "temperature": 0.0,
+      "prompt": "<doclang>",
+      "image_settings": {},
+      "env": {},
+      "extra_args": [
+        "--model-impl",
+        "transformers",
+        "--max-model-len",
+        "32768",
+        "--max-num-batched-tokens",
+        "16384",
+        "--limit-mm-per-prompt",
+        "{\"image\": 1}",
+        "--speculative-config",
+        "{\"method\": \"mtp\", \"num_speculative_tokens\": 3}"
+      ]
+    },
+    "dataset": "readoc",
+    "dataset_version": "0.1",
+    "manifest_sha256": "d1b1d26cccef422e2acc3e80adf782be2ddc38009e60d45a935b35bb6639ce86",
+    "harness_version": "1"
+  },
+  "kind": "accuracy",
+  "status": "finished",
+  "failure_reason": null,
+  "model": "granite-docling-v2-2b",
+  "model_version": "2.0",
+  "weights_revisions": [
+    {
+      "id": "granite_docling_v2_2b",
+      "source": "huggingface",
+      "repo": "ibm-granite/granite-docling-v2-2b",
+      "revision": "1a542535d21bf6cc423f9b0fa96e94641b65217a"
+    }
+  ],
+  "image_digest": "sha256:14dfa0915e8553bf5105109be874f1d65da6a1342e9ffd09ef8462a1f6c8299c",
+  "harness_version": "1",
+  "created_at": "2026-12-08T18:48:34Z",
+  "run_id": "20261208T135906Z_0c7bee65",
+  "execution": {
+    "shape": "l4",
+    "machine_type": "g2-standard-8",
+    "provisioning": "flex_start",
+    "region": "us-central1",
+    "zone": "us-central1-a",
+    "cpu_platform": "Intel Cascade Lake",
+    "gpu_model": "NVIDIA L4",
+    "driver_version": "620.70.06",
+    "startup_seconds": 219.842,
+    "wall_seconds": 4437.0,
+    "peak_gpu_mem_mb": 21956.0,
+    "cpu_util_pct": 14.97,
+    "gpu_util_pct": 93.39
+  },
+  "dataset": "readoc",
+  "dataset_version": "0.1",
+  "pages": {
+    "total": 1311,
+    "succeeded": 1311,
+    "failed": 0,
+    "cutoff": 0,
+    "looped": 0
+  },
+  "timings_summary": {
+    "total_inference_seconds": 14324.992195,
+    "median_page_seconds": 10.202833,
+    "p95_page_seconds": 17.929344
+  },
+  "raw_outputs": {
+    "archive_name": "granite-docling-v2-2b__readoc__4835d3b6e802.tar.gz",
+    "archive_sha256": "9e6263f6751826bcb9a5a94983f572e61475bab836546e24f22403f41039c628",
+    "archive_tag": null,
+    "publishable": true
+  },
+  "scoring": {
+    "scorer": "readoc",
+    "scorer_version": "0.1",
+    "scorer_commit": "afa047715184ac319046ce0230a6109cd270e6fc",
+    "scorer_image_digest": "sha256:64a4d2afb60a3923f3aa04ce99867c1f2442db125d30541f23e4fed789fdbe06",
+    "scored_at": "2026-12-09T22:25:30Z",
+    "overall": 44.091,
+    "metrics": {
+      "head_teds": 44.091,
+      "head_eds": 75.6486,
+      "text_eds": 89.0155,
+      "text_f1": 89.2697,
+      "table_teds": 52.5779,
+      "seg_kt": 0.9915,
+      "word_kt": 0.9853
+    },
+    "by_doc_type": {
+      "arxiv": {
+        "overall": 32.734,
+        "docs": 55,
+        "head_teds": 32.734,
+        "head_eds": 66.2336,
+        "text_eds": 86.8848,
+        "text_f1": 88.3432,
+        "table_teds": 52.5779,
+        "seg_kt": 0.9866,
+        "word_kt": 0.9784
+      },
+      "github": {
+        "overall": 52.4194,
+        "docs": 75,
+        "head_teds": 52.4194,
+        "head_eds": 82.553,
+        "text_eds": 90.5781,
+        "text_f1": 89.9491,
+        "table_teds": null,
+        "seg_kt": 0.995,
+        "word_kt": 0.9904
+      }
+    }
+  }
+}
