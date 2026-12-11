@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -35,9 +36,10 @@ from ocrbench.cloud.placement import (
     split_launchable_batches,
     zone_to_region,
 )
-from ocrbench.constants import DEFAULT_SPENDING_LIMIT_USD, MAX_CRASH_ATTEMPTS
+from ocrbench.constants import DEFAULT_SPENDING_LIMIT_USD, MAX_RESUME_ATTEMPTS
 from ocrbench.errors import ConfigError
 from ocrbench.planner import PlannedTest, RunPlan, build_plan
+from ocrbench.results import should_retry_failed_attempt
 from ocrbench.shapes import ShapeSpec
 
 DEFAULT_LOCK_TTL_SECONDS = 14400
@@ -56,6 +58,7 @@ class _ActiveVM:
     tests: list[PlannedTest]
     prior_attempt_counts: dict[str, int]
     allow_spot_fallback: bool
+    prior_completed_pages: dict[str, int] = field(default_factory=dict)
     deprioritized_zones: tuple[str, ...] = ()
     deprioritized_regions: tuple[str, ...] = ()
     launched_at: float = 0.0
@@ -80,6 +83,51 @@ def _new_run_id() -> str:
 def _count_attempts(ctx: CloudContext, bucket: str, test_key: str) -> int:
     uris = ctx.client.gs_list(f"gs://{bucket}/tests/{test_key}/attempts")
     return sum(1 for u in uris if u.endswith(".json"))
+
+
+def count_completed_pages_in_bucket(ctx: CloudContext, bucket: str, test_key: str) -> int:
+    """Return the count of completed (non-failed) pages uploaded for test_key."""
+    timings_uri = f"gs://{bucket}/tests/{test_key}/outputs/timings.jsonl"
+    if ctx.client.gs_exists(timings_uri):
+        try:
+            raw = ctx.client.gs_read_bytes(timings_uri).decode("utf-8", errors="replace")
+        except Exception:
+            raw = ""
+        completed_ids: set[str] = set()
+        for line in raw.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                rec = json.loads(stripped)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(rec, dict) and rec.get("page_id") and rec.get("status") != "failed":
+                completed_ids.add(str(rec["page_id"]))
+        return len(completed_ids)
+    uris = ctx.client.gs_list(f"gs://{bucket}/tests/{test_key}/outputs/pages")
+    return sum(1 for u in uris if u.endswith(".md"))
+
+
+def _read_latest_attempt(ctx: CloudContext, bucket: str, test_key: str) -> dict[str, Any] | None:
+    uris = [
+        u
+        for u in ctx.client.gs_list(f"gs://{bucket}/tests/{test_key}/attempts")
+        if u.endswith(".json")
+    ]
+    if not uris:
+        return None
+
+    def _attempt_num(uri: str) -> int:
+        stem = uri.rsplit("/", 1)[-1].removesuffix(".json")
+        return int(stem) if stem.isdigit() else -1
+
+    latest_uri = max(uris, key=_attempt_num)
+    try:
+        data = json.loads(ctx.client.gs_read_bytes(latest_uri).decode("utf-8"))
+    except Exception:
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def _launch_batch_vm(
@@ -108,6 +156,14 @@ def _launch_batch_vm(
     prior_attempts = {
         item.test_key: _count_attempts(ctx, bucket, item.test_key) for item in batch.tests
     }
+    prior_completed = {
+        item.test_key: (
+            count_completed_pages_in_bucket(ctx, bucket, item.test_key)
+            if item.kind in ("accuracy", "probe")
+            else 0
+        )
+        for item in batch.tests
+    }
     outcome = provision_batch_vm(
         ctx,
         run_id=run_id,
@@ -124,6 +180,7 @@ def _launch_batch_vm(
         max_rounds=max_provision_rounds,
         backoff_seconds=backoff_seconds,
         placement_memory=placement_memory,
+        completed_pages_by_key=prior_completed,
     )
     summary.vms_launched += 1
     if outcome.used_spot_fallback:
@@ -138,6 +195,7 @@ def _launch_batch_vm(
         provisioning=outcome.provisioning,
         tests=list(batch.tests),
         prior_attempt_counts=prior_attempts,
+        prior_completed_pages=prior_completed,
         allow_spot_fallback=outcome.allow_spot_fallback,
         deprioritized_zones=outcome.deprioritized_zones,
         deprioritized_regions=outcome.deprioritized_regions,
@@ -152,6 +210,7 @@ def _handle_finished_vm(
     bucket: str,
     max_preemption_retries: int,
     preempt_counts: dict[str, int],
+    progress_counts: dict[str, int],
     queue: list[QueuedBatch],
     summary: LaunchSummary,
 ) -> None:
@@ -170,11 +229,34 @@ def _handle_finished_vm(
             failed += 1
             continue
         now_attempts = _count_attempts(ctx, bucket, item.test_key)
+        prior_completed = active.prior_completed_pages.get(item.test_key, 0)
+        now_completed = (
+            count_completed_pages_in_bucket(ctx, bucket, item.test_key)
+            if item.kind in ("accuracy", "probe")
+            else 0
+        )
         if now_attempts > active.prior_attempt_counts.get(item.test_key, 0):
-            if now_attempts < MAX_CRASH_ATTEMPTS:
+            latest = _read_latest_attempt(ctx, bucket, item.test_key)
+            attempt_progress = bool(
+                latest
+                and (latest.get("made_progress") is True or int(latest.get("new_pages") or 0) > 0)
+            )
+            made_progress = attempt_progress or (now_completed > prior_completed)
+            if should_retry_failed_attempt(now_attempts, made_progress=made_progress):
                 uncompleted_crash.append(item)
             else:
                 failed += 1
+            continue
+        if now_completed > prior_completed:
+            progress_counts[item.test_key] = progress_counts.get(item.test_key, 0) + 1
+            if progress_counts[item.test_key] < MAX_RESUME_ATTEMPTS:
+                uncompleted_crash.append(item)
+            else:
+                summary.exhausted_tests.append(item.test_key)
+                ctx.prompter.warn(
+                    f"Resume attempt limit ({MAX_RESUME_ATTEMPTS}) exceeded for "
+                    f"{item.test_key[:12]}"
+                )
             continue
         uncompleted_preempt.append(item)
 
@@ -243,6 +325,8 @@ def _clear_forced_markers(ctx: CloudContext, bucket: str, plan: RunPlan) -> None
         for attempt_uri in ctx.client.gs_list(f"gs://{bucket}/tests/{item.test_key}/attempts"):
             if attempt_uri.endswith(".json"):
                 ctx.client.gs_delete(attempt_uri)
+        for out_uri in ctx.client.gs_list(f"gs://{bucket}/tests/{item.test_key}/outputs"):
+            ctx.client.gs_delete(out_uri)
 
 
 def _run_vm_loop(
@@ -286,6 +370,7 @@ def _run_vm_loop(
         )
     active: dict[str, _ActiveVM] = {}
     preempt_counts: dict[str, int] = {}
+    progress_counts: dict[str, int] = {}
     placement_memory = PlacementMemory()
     vm_counter = 0
     poll_failures = 0
@@ -344,6 +429,7 @@ def _run_vm_loop(
                 bucket=bucket,
                 max_preemption_retries=max_retries,
                 preempt_counts=preempt_counts,
+                progress_counts=progress_counts,
                 queue=queue,
                 summary=summary,
             )

@@ -12,6 +12,7 @@ from ocrbench.constants import (
     DUPLICATE_ACCURACY_TOLERANCE,
     DUPLICATE_SPEED_REL_TOLERANCE,
     MAX_CRASH_ATTEMPTS,
+    MAX_RESUME_ATTEMPTS,
     SCHEMA_VERSION,
     SPEED_MAX_FAILED_PAGE_RATIO,
     VALID_FAILURE_CATEGORIES,
@@ -317,6 +318,15 @@ def needs_rescore(
     return scoring.get("scorer_image_digest") != scorer_image_digest
 
 
+def should_retry_failed_attempt(attempt_count: int, *, made_progress: bool = False) -> bool:
+    """Return True if a failed attempt should be retried instead of promoted to permanent."""
+    if attempt_count >= MAX_RESUME_ATTEMPTS:
+        return False
+    if made_progress:
+        return True
+    return attempt_count < MAX_CRASH_ATTEMPTS
+
+
 def classify_failure(
     exit_code: int,
     run_meta: Mapping[str, Any] | None = None,
@@ -324,6 +334,7 @@ def classify_failure(
     *,
     prior_attempts: int = 0,
     timed_out: bool = False,
+    made_progress: bool = False,
 ) -> tuple[str, dict[str, str] | None]:
     """Classify a container run outcome as 'finished', 'failed_permanent', or 'transient'."""
     is_timeout = timed_out or exit_code == 124
@@ -354,12 +365,20 @@ def classify_failure(
             "message": f"Runner exited with permanent failure code {exit_code}",
             "detail": stderr.strip()[:500],
         }
-    if prior_attempts + 1 >= MAX_CRASH_ATTEMPTS:
+    attempt_num = prior_attempts + 1
+    if not should_retry_failed_attempt(attempt_num, made_progress=made_progress):
+        reason = run_meta.get("failure_reason") if run_meta else None
+        if isinstance(reason, Mapping) and reason.get("category") in VALID_FAILURE_CATEGORIES:
+            return "failed_permanent", {
+                "category": str(reason["category"]),
+                "message": str(reason.get("message", "Repeated failure")),
+                "detail": str(reason.get("detail", "")),
+            }
         cat = "timeout_exceeded" if is_timeout else "crashed"
         return "failed_permanent", {
             "category": cat,
             "message": (
-                f"Test reached {prior_attempts + 1} failed attempts "
+                f"Test reached {attempt_num} failed attempts "
                 f"({'timeout' if is_timeout else f'exit {exit_code}'})"
             ),
             "detail": stderr.strip()[:500],

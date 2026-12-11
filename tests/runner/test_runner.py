@@ -115,6 +115,45 @@ class FakeHighFailureAdapter(_BaseFakeAdapter):
         return PageResult(markdown=f"# {page.page_id}")
 
 
+_RECORDED_PAGE_IDS: list[str] = []
+
+
+class FakeRecordingAdapter(_BaseFakeAdapter):
+    """Records every page_id passed to infer_page."""
+
+    def infer_page(self, page: PageInput) -> PageResult:
+        _ACTIVE_CLOCK.advance(0.1)
+        _RECORDED_PAGE_IDS.append(page.page_id)
+        return PageResult(
+            markdown=f"# {page.page_id}\n\nFresh text.",
+            boxes=[{"bbox": [1, 2, 3, 4], "label": "text"}],
+        )
+
+
+class FakeDeadEngineAdapter(_BaseFakeAdapter):
+    """Succeeds on first 5 pages, then fails every subsequent page with EngineDeadError."""
+
+    def infer_page(self, page: PageInput) -> PageResult:
+        _ACTIVE_CLOCK.advance(0.05)
+        _RECORDED_PAGE_IDS.append(page.page_id)
+        idx = int(page.page_id.split("_")[-1])
+        if idx >= 5:
+            raise RuntimeError("EngineDeadError: HTTP 500 internal server error")
+        return PageResult(markdown=f"# {page.page_id}\n\nGood text.")
+
+
+class FakeHighRateFailureAdapter(_BaseFakeAdapter):
+    """Fails 2 of every 3 pages (67% failure rate without 20 consecutive failures)."""
+
+    def infer_page(self, page: PageInput) -> PageResult:
+        _ACTIVE_CLOCK.advance(0.05)
+        _RECORDED_PAGE_IDS.append(page.page_id)
+        idx = int(page.page_id.split("_")[-1])
+        if idx % 3 != 0:
+            raise RuntimeError("HTTP 500 intermittent backend failure")
+        return PageResult(markdown=f"# {page.page_id}\n\nOk text.")
+
+
 def _write_test_workspace(
     root: Path,
     *,
@@ -394,6 +433,196 @@ class RunnerTests(unittest.TestCase):
             )
             self.assertEqual(run_proc.returncode, 0, run_proc.stderr)
             self.assertTrue((out_dir / "pages" / "probe_1.md").is_file())
+
+    def test_accuracy_and_probe_resume_skips_completed_and_merges_timings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            page_ids = ["p_0", "p_1", "p_2", "p_3", "p_4", "p_5"]
+            in_dir, out_dir, cfg_path, _ = _write_test_workspace(
+                root, adapter_cls="FakeRecordingAdapter", page_ids=page_ids
+            )
+            (out_dir / "pages").mkdir(parents=True)
+            # p_0 ok, p_1 looped, p_2 previously failed (must re-run), p_3 legacy .md without timing
+            (out_dir / "pages" / "p_0.md").write_text("# p_0\n\nOld text.", encoding="utf-8")
+            (out_dir / "pages" / "p_1.md").write_text("# p_1\n\nLooped.", encoding="utf-8")
+            (out_dir / "pages" / "p_2.md").write_text("", encoding="utf-8")
+            (out_dir / "pages" / "p_3.md").write_text("# p_3\n\nLegacy text.", encoding="utf-8")
+            prior_timings = [
+                {
+                    "page_id": "p_0",
+                    "pass_index": 1,
+                    "pages_in_flight": 1,
+                    "status": "ok",
+                    "inference_seconds": 1.25,
+                    "input_bytes": 13,
+                    "output_chars": 16,
+                    "error": None,
+                },
+                {
+                    "page_id": "p_1",
+                    "pass_index": 1,
+                    "pages_in_flight": 1,
+                    "status": "looped",
+                    "inference_seconds": 2.5,
+                    "input_bytes": 13,
+                    "output_chars": 14,
+                    "error": None,
+                },
+                {
+                    "page_id": "p_2",
+                    "pass_index": 1,
+                    "pages_in_flight": 1,
+                    "status": "failed",
+                    "inference_seconds": 0.1,
+                    "input_bytes": 13,
+                    "output_chars": 0,
+                    "error": "transient error",
+                },
+            ]
+            (out_dir / "timings.jsonl").write_text(
+                "\n".join(json.dumps(r) for r in prior_timings) + "\n{truncated",
+                encoding="utf-8",
+            )
+
+            _RECORDED_PAGE_IDS.clear()
+            rc = run_benchmark(
+                mode="accuracy",
+                input_dir=in_dir,
+                output_dir=out_dir,
+                model_config_path=cfg_path,
+                weights_dir=root / "weights",
+                clock=_ACTIVE_CLOCK,
+            )
+            self.assertEqual(rc, 0)
+            self.assertEqual(_RECORDED_PAGE_IDS, ["p_2", "p_4", "p_5"])
+            self.assertEqual((out_dir / "pages" / "p_0.md").read_text(), "# p_0\n\nOld text.")
+            self.assertEqual((out_dir / "pages" / "p_2.md").read_text(), "# p_2\n\nFresh text.")
+            timings = [
+                json.loads(line)
+                for line in (out_dir / "timings.jsonl").read_text().splitlines()
+                if line.strip()
+            ]
+            self.assertEqual([t["page_id"] for t in timings], page_ids)
+            self.assertEqual(timings[0]["inference_seconds"], 1.25)
+            self.assertEqual(timings[1]["status"], "looped")
+            self.assertEqual(timings[2]["status"], "ok")
+            self.assertEqual(timings[3]["status"], "ok")
+
+            # Re-running in probe mode when all pages are already completed infers 0 pages.
+            _RECORDED_PAGE_IDS.clear()
+            rc2 = run_benchmark(
+                mode="probe",
+                input_dir=in_dir,
+                output_dir=out_dir,
+                model_config_path=cfg_path,
+                weights_dir=root / "weights",
+                clock=_ACTIVE_CLOCK,
+            )
+            self.assertEqual(rc2, 0)
+            self.assertEqual(_RECORDED_PAGE_IDS, [])
+
+    def test_speed_mode_always_starts_fresh_without_resuming(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            page_ids = ["p_0", "p_1"]
+            in_dir, out_dir, cfg_path, _ = _write_test_workspace(
+                root, adapter_cls="FakeRecordingAdapter", page_ids=page_ids, max_pif=1
+            )
+            (out_dir / "pages").mkdir(parents=True)
+            (out_dir / "pages" / "p_0.md").write_text("stale", encoding="utf-8")
+            (out_dir / "timings.jsonl").write_text(
+                json.dumps({"page_id": "p_0", "status": "ok", "inference_seconds": 9.9}) + "\n",
+                encoding="utf-8",
+            )
+            _RECORDED_PAGE_IDS.clear()
+            rc = run_benchmark(
+                mode="speed",
+                input_dir=in_dir,
+                output_dir=out_dir,
+                model_config_path=cfg_path,
+                speed_config=SpeedConfig(
+                    sweep_seconds=0.1,
+                    min_pass_seconds=0.1,
+                    max_pass_seconds=1.0,
+                    concurrency_levels=(1,),
+                    monitor_interval_seconds=0.1,
+                ),
+                clock=_ACTIVE_CLOCK,
+            )
+            self.assertEqual(rc, 0)
+            self.assertIn("p_0", _RECORDED_PAGE_IDS)
+            self.assertIn("p_1", _RECORDED_PAGE_IDS)
+
+    def test_dead_engine_consecutive_failures_aborts_retryable_and_resumes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            page_ids = [f"p_{i}" for i in range(30)]
+            in_dir, out_dir, cfg_path, _ = _write_test_workspace(
+                root, adapter_cls="FakeDeadEngineAdapter", page_ids=page_ids
+            )
+            _RECORDED_PAGE_IDS.clear()
+            rc = run_benchmark(
+                mode="accuracy",
+                input_dir=in_dir,
+                output_dir=out_dir,
+                model_config_path=cfg_path,
+                weights_dir=root / "weights",
+                clock=_ACTIVE_CLOCK,
+            )
+            self.assertEqual(rc, 1)
+            # Stopped right after 5 good + 20 consecutive failures (did not run p_25..p_29).
+            self.assertEqual(len(_RECORDED_PAGE_IDS), 25)
+            meta = json.loads((out_dir / "run_meta.json").read_text())
+            self.assertEqual(meta["status"], "failed_retryable")
+            self.assertEqual(meta["failure_reason"]["category"], "crashed")
+            self.assertIn("consecutive page failures", meta["failure_reason"]["message"])
+            self.assertIn("EngineDeadError", meta["failure_reason"]["detail"])
+
+            # Switch to a healthy adapter on the same output_dir: resumes from page 5.
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+            cfg["adapter"] = f"{__name__}:FakeRecordingAdapter"
+            cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+            _RECORDED_PAGE_IDS.clear()
+            rc2 = run_benchmark(
+                mode="accuracy",
+                input_dir=in_dir,
+                output_dir=out_dir,
+                model_config_path=cfg_path,
+                weights_dir=root / "weights",
+                clock=_ACTIVE_CLOCK,
+            )
+            self.assertEqual(rc2, 0)
+            self.assertEqual(_RECORDED_PAGE_IDS, [f"p_{i}" for i in range(5, 30)])
+            timings = [
+                json.loads(line)
+                for line in (out_dir / "timings.jsonl").read_text().splitlines()
+                if line.strip()
+            ]
+            self.assertEqual(len(timings), 30)
+            self.assertTrue(all(t["status"] == "ok" for t in timings))
+
+    def test_dead_engine_high_failure_rate_aborts_retryable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            page_ids = [f"p_{i}" for i in range(60)]
+            in_dir, out_dir, cfg_path, _ = _write_test_workspace(
+                root, adapter_cls="FakeHighRateFailureAdapter", page_ids=page_ids
+            )
+            _RECORDED_PAGE_IDS.clear()
+            rc = run_benchmark(
+                mode="accuracy",
+                input_dir=in_dir,
+                output_dir=out_dir,
+                model_config_path=cfg_path,
+                weights_dir=root / "weights",
+                clock=_ACTIVE_CLOCK,
+            )
+            self.assertEqual(rc, 1)
+            self.assertEqual(len(_RECORDED_PAGE_IDS), 50)
+            meta = json.loads((out_dir / "run_meta.json").read_text())
+            self.assertEqual(meta["status"], "failed_retryable")
+            self.assertEqual(meta["failure_reason"]["category"], "crashed")
+            self.assertIn("consecutive page failures", meta["failure_reason"]["message"])
 
 
 if __name__ == "__main__":

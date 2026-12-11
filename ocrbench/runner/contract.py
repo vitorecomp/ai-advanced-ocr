@@ -19,6 +19,26 @@ class RunnerError(Exception):
     """Base error for transient runner failures (exit code 1)."""
 
 
+class RetryableFailureError(RunnerError):
+    """Retryable failure with structured reason (exit code 1)."""
+
+    def __init__(self, category: str, message: str, detail: str = "") -> None:
+        if category not in VALID_FAILURE_CATEGORIES:
+            raise ValueError(f"Invalid failure category {category!r}")
+        super().__init__(message)
+        self.category = category
+        self.message = message
+        self.detail = detail
+
+    def to_dict(self) -> dict[str, str]:
+        """Serialize failure reason for run_meta.json."""
+        return {
+            "category": self.category,
+            "message": self.message,
+            "detail": self.detail,
+        }
+
+
 class PermanentFailureError(RunnerError):
     """Lasting failure that must not be retried (exit code 2)."""
 

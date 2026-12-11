@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from ocrbench.runner.contract import (
     AdapterBase,
@@ -89,6 +91,60 @@ def format_timing(
             "error": result.error,
         },
         ensure_ascii=False,
+    )
+
+
+def load_resumed_outputs(
+    output_dir: Path,
+    pages: Sequence[PageInput],
+    config: ModelRuntimeConfig,
+) -> tuple[set[str], dict[str, str]]:
+    """Inspect output_dir for already-completed pages from a prior attempt.
+
+    Returns (completed_page_ids, kept_timing_lines_by_page_id). Pages previously recorded
+    with status == 'failed' are NOT skipped so they are re-inferred on resume.
+    """
+    raw_by_id: dict[str, dict[str, Any]] = {}
+    timings_path = output_dir / "timings.jsonl"
+    if timings_path.is_file():
+        for line in timings_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                rec = json.loads(stripped)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(rec, dict) and rec.get("page_id"):
+                raw_by_id[str(rec["page_id"])] = rec
+
+    completed_ids: set[str] = set()
+    kept_timings: dict[str, str] = {}
+    pages_dir = output_dir / "pages"
+    for page in pages:
+        md_path = pages_dir / f"{page.page_id}.md"
+        if page.page_id in raw_by_id:
+            rec = raw_by_id[page.page_id]
+            if rec.get("status") != "failed" and md_path.is_file():
+                completed_ids.add(page.page_id)
+                kept_timings[page.page_id] = json.dumps(rec, ensure_ascii=False)
+        elif md_path.is_file() and md_path.stat().st_size > 0:
+            md_text = md_path.read_text(encoding="utf-8", errors="replace")
+            completed_ids.add(page.page_id)
+            kept_timings[page.page_id] = format_timing(
+                page,
+                1,
+                config.accuracy_pages_in_flight,
+                PageResult(markdown=md_text, status="ok"),
+                0.0,
+            )
+    return completed_ids, kept_timings
+
+
+def write_timings_file(output_dir: Path, lines: Sequence[str]) -> None:
+    """Write timings.jsonl from an ordered sequence of serialized JSON lines."""
+    (output_dir / "timings.jsonl").write_text(
+        ("\n".join(lines) + "\n") if lines else "", encoding="utf-8"
     )
 
 

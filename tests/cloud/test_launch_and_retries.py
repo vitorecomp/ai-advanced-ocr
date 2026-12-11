@@ -499,3 +499,184 @@ def test_launch_survives_failed_machine_listings_and_reports_progress(
     broken.on_list_vms = _always_fail
     with pytest.raises(CloudToolError, match="reauthentication required"):
         run_stage("launch", {"repo_root": repo2, "client": broken, "poll_interval_seconds": 0.0})
+
+
+def test_job_timeout_scales_by_remaining_pages_and_respects_caps() -> None:
+    # Half pages remaining -> half estimated time -> 2.5x = 5000s.
+    assert job_timeout_seconds(4000.0, 14400, total_pages=1000, completed_pages=500) == 5000
+    # 90% done -> floor 1800s wins.
+    assert job_timeout_seconds(4000.0, 14400, total_pages=1000, completed_pages=900) == 1800
+    # Very slow model even with 20% done -> still capped by VM lifetime minus margin.
+    assert job_timeout_seconds(20000.0, 14400, total_pages=1000, completed_pages=200) == 13500
+
+
+def test_progress_aware_retry_requeues_past_crash_limit_and_stops_on_stall_or_cap(
+    tmp_path: Path,
+) -> None:
+    # Case 1: Slow test makes progress on attempts 1 and 2 (exceeding MAX_CRASH_ATTEMPTS=2),
+    # then finishes on attempt 3.
+    repo = setup_fake_repo(tmp_path / "progress_done")
+    client = FakeCloudClient()
+    attempts_seen = 0
+
+    def _progress_then_done(fc: FakeCloudClient, call: dict[str, Any]) -> None:
+        nonlocal attempts_seen
+        attempts_seen += 1
+        job = json.loads(fc.gs_read_bytes(call["metadata"]["ocrbench-job-uri"]).decode("utf-8"))
+        test = job["tests"][0]
+        key = test["test_key"]
+        if attempts_seen < 3:
+            timings_lines = [
+                json.dumps({"page_id": f"p_{i}", "status": "ok", "inference_seconds": 1.0})
+                for i in range(attempts_seen * 2)
+            ]
+            fc.gs_write_bytes(
+                f"gs://example-work-bucket/tests/{key}/outputs/timings.jsonl",
+                ("\n".join(timings_lines) + "\n").encode("utf-8"),
+            )
+            fc.gs_write_bytes(
+                f"gs://example-work-bucket/tests/{key}/attempts/{attempts_seen}.json",
+                json.dumps(
+                    {
+                        "attempt": attempts_seen,
+                        "exit_code": 124,
+                        "timed_out": True,
+                        "new_pages": 2,
+                        "made_progress": True,
+                    }
+                ).encode("utf-8"),
+            )
+        else:
+            _seed_bucket_done(
+                fc,
+                bucket="example-work-bucket",
+                repo=repo,
+                model_id=test["model"],
+                dataset_id="sample",
+                run_id=job["run_id"],
+            )
+        fc.vms.pop(call["name"], None)
+
+    client.on_vm_create = _progress_then_done
+    rc = run_stage("launch", {"repo_root": repo, "client": client, "poll_interval_seconds": 0.0})
+    assert rc == 0
+    assert attempts_seen == 3
+
+    # Case 2: Attempt 1 makes progress, Attempt 2 adds 0 new pages -> stops after 2 attempts.
+    repo2 = setup_fake_repo(tmp_path / "stall_stop")
+    client2 = FakeCloudClient()
+    stall_attempts = 0
+
+    def _progress_then_stall(fc: FakeCloudClient, call: dict[str, Any]) -> None:
+        nonlocal stall_attempts
+        stall_attempts += 1
+        job = json.loads(fc.gs_read_bytes(call["metadata"]["ocrbench-job-uri"]).decode("utf-8"))
+        key = job["tests"][0]["test_key"]
+        # Always write the same 1 completed page so attempt 2 adds 0 new pages.
+        fc.gs_write_bytes(
+            f"gs://example-work-bucket/tests/{key}/outputs/timings.jsonl",
+            (
+                json.dumps({"page_id": "p_0", "status": "ok", "inference_seconds": 1.0}) + "\n"
+            ).encode("utf-8"),
+        )
+        fc.gs_write_bytes(
+            f"gs://example-work-bucket/tests/{key}/attempts/{stall_attempts}.json",
+            json.dumps(
+                {
+                    "attempt": stall_attempts,
+                    "exit_code": 1,
+                    "new_pages": 1 if stall_attempts == 1 else 0,
+                    "made_progress": stall_attempts == 1,
+                }
+            ).encode("utf-8"),
+        )
+        fc.vms.pop(call["name"], None)
+
+    client2.on_vm_create = _progress_then_stall
+    rc2 = run_stage("launch", {"repo_root": repo2, "client": client2, "poll_interval_seconds": 0.0})
+    assert rc2 == 0
+    assert stall_attempts == 2
+
+    # Case 3: Keeps adding 1 page forever -> stops at MAX_RESUME_ATTEMPTS (6).
+    repo3 = setup_fake_repo(tmp_path / "cap_stop")
+    client3 = FakeCloudClient()
+    cap_attempts = 0
+
+    def _always_progress_never_finish(fc: FakeCloudClient, call: dict[str, Any]) -> None:
+        nonlocal cap_attempts
+        cap_attempts += 1
+        job = json.loads(fc.gs_read_bytes(call["metadata"]["ocrbench-job-uri"]).decode("utf-8"))
+        key = job["tests"][0]["test_key"]
+        timings_lines = [
+            json.dumps({"page_id": f"p_{i}", "status": "ok", "inference_seconds": 1.0})
+            for i in range(cap_attempts)
+        ]
+        fc.gs_write_bytes(
+            f"gs://example-work-bucket/tests/{key}/outputs/timings.jsonl",
+            ("\n".join(timings_lines) + "\n").encode("utf-8"),
+        )
+        fc.gs_write_bytes(
+            f"gs://example-work-bucket/tests/{key}/attempts/{cap_attempts}.json",
+            json.dumps(
+                {
+                    "attempt": cap_attempts,
+                    "exit_code": 124,
+                    "new_pages": 1,
+                    "made_progress": True,
+                }
+            ).encode("utf-8"),
+        )
+        fc.vms.pop(call["name"], None)
+
+    client3.on_vm_create = _always_progress_never_finish
+    rc3 = run_stage("launch", {"repo_root": repo3, "client": client3, "poll_interval_seconds": 0.0})
+    assert rc3 == 0
+    assert cap_attempts == 6
+
+
+def test_vm_killed_at_lifetime_cap_with_partial_pages_requeues_without_preempt_exhaustion(
+    tmp_path: Path,
+) -> None:
+    repo = setup_fake_repo(tmp_path)
+    client = FakeCloudClient()
+    launches = 0
+
+    def _hard_kill_with_partial_uploads(fc: FakeCloudClient, call: dict[str, Any]) -> None:
+        nonlocal launches
+        launches += 1
+        job = json.loads(fc.gs_read_bytes(call["metadata"]["ocrbench-job-uri"]).decode("utf-8"))
+        test = job["tests"][0]
+        key = test["test_key"]
+        # First 4 VMs die with NO attempts/*.json (e.g. 8h cap) after uploading partial pages.
+        if launches <= 4:
+            timings_lines = [
+                json.dumps({"page_id": f"p_{i}", "status": "ok", "inference_seconds": 1.0})
+                for i in range(launches)
+            ]
+            fc.gs_write_bytes(
+                f"gs://example-work-bucket/tests/{key}/outputs/timings.jsonl",
+                ("\n".join(timings_lines) + "\n").encode("utf-8"),
+            )
+        else:
+            _seed_bucket_done(
+                fc,
+                bucket="example-work-bucket",
+                repo=repo,
+                model_id=test["model"],
+                dataset_id="sample",
+                run_id=job["run_id"],
+            )
+        fc.vms.pop(call["name"], None)
+
+    client.on_vm_create = _hard_kill_with_partial_uploads
+    rc = run_stage(
+        "launch",
+        {
+            "repo_root": repo,
+            "client": client,
+            "max_preemption_retries": 2,
+            "poll_interval_seconds": 0.0,
+        },
+    )
+    assert rc == 0
+    assert launches == 5

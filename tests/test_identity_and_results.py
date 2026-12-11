@@ -276,6 +276,27 @@ def test_failure_classification_rescore_and_speed_validity() -> None:
     assert to2 == "failed_permanent"
     assert to2_reason is not None and to2_reason["category"] == "timeout_exceeded"
 
+    # Progress-aware retry: timeout/crash with progress stays transient until MAX_RESUME_ATTEMPTS.
+    assert classify_failure(124, prior_attempts=1, made_progress=True) == ("transient", None)
+    assert classify_failure(137, prior_attempts=4, made_progress=True) == ("transient", None)
+    cap_status, cap_reason = classify_failure(124, prior_attempts=5, made_progress=True)
+    assert cap_status == "failed_permanent"
+    assert cap_reason is not None and cap_reason["category"] == "timeout_exceeded"
+    # Dead-engine structured failure_reason from run_meta is preserved when promoted.
+    dead_meta = {
+        "status": "failed_retryable",
+        "failure_reason": {
+            "category": "crashed",
+            "message": "Aborted after 20 consecutive page failures",
+            "detail": "EngineDeadError",
+        },
+    }
+    dead_status, dead_reason = classify_failure(
+        1, run_meta=dead_meta, prior_attempts=1, made_progress=False
+    )
+    assert dead_status == "failed_permanent"
+    assert dead_reason == dead_meta["failure_reason"]
+
     assert is_speed_slice_valid(500, 5) is True
     assert is_speed_slice_valid(500, 6) is False
 

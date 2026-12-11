@@ -15,6 +15,11 @@ REBOOT_SENTINEL="/var/lib/ocrbench-driver-rebooted"
 WORK_ROOT="${WORK_ROOT:-/work}"
 REBOOTING=false
 TEE_PID=""
+SYNC_PID=""
+ACTIVE_OUTPUT_URI=""
+ACTIVE_KIND=""
+SYNC_INTERVAL_SECONDS="${SYNC_INTERVAL_SECONDS:-300}"
+MAX_RESUME_ATTEMPTS=6
 APT_OPTS=(
   -o DPkg::Lock::Timeout=180
   -o Dpkg::Options::=--force-confdef
@@ -73,6 +78,16 @@ self_delete_vm() {
 
 on_exit() {
   local rc=$?
+  if [[ -n "$SYNC_PID" ]]; then
+    kill "$SYNC_PID" 2>/dev/null || true
+    wait "$SYNC_PID" 2>/dev/null || true
+    SYNC_PID=""
+  fi
+  if [[ -n "$ACTIVE_OUTPUT_URI" && ( "$ACTIVE_KIND" == "accuracy" || "$ACTIVE_KIND" == "probe" ) ]]; then
+    if [[ -d "${WORK_ROOT}/output/pages" || -f "${WORK_ROOT}/output/timings.jsonl" ]]; then
+      timeout 20 gcloud storage rsync -r "${WORK_ROOT}/output" "${ACTIVE_OUTPUT_URI}/outputs" >/dev/null 2>&1 || true
+    fi
+  fi
   local banner="=== [runner] Exiting at $(date -Is) (rc=${rc}, rebooting=${REBOOTING}) ==="
   echo "$banner"
   if [[ -n "$TEE_PID" ]]; then
@@ -233,33 +248,179 @@ fetch_hf_token() {
   timeout 30 gcloud secrets versions access latest --secret="$secret_id" --project="$PROJECT_ID" 2>/dev/null || true
 }
 
+validate_safetensors_dir() {
+  local target_dir="$1"
+  python3 - "$target_dir" <<'PY'
+import json, pathlib, sys
+
+root = pathlib.Path(sys.argv[1])
+
+
+def validate_safetensors_file(path: pathlib.Path) -> None:
+    size = path.stat().st_size
+    if size < 8:
+        raise ValueError(f"{path.name}: file too small ({size} bytes)")
+    with path.open("rb") as fh:
+        header_len = int.from_bytes(fh.read(8), "little")
+        if header_len <= 0 or 8 + header_len > size:
+            raise ValueError(
+                f"{path.name}: invalid safetensors header length {header_len} for size {size}"
+            )
+        header = json.loads(fh.read(header_len).decode("utf-8"))
+    if not isinstance(header, dict):
+        raise ValueError(f"{path.name}: safetensors header is not a JSON object")
+    max_end = 0
+    for key, meta in header.items():
+        if key == "__metadata__":
+            continue
+        if not isinstance(meta, dict):
+            raise ValueError(f"{path.name}: invalid tensor metadata for {key!r}")
+        offsets = meta.get("data_offsets")
+        if (
+            not isinstance(offsets, list)
+            or len(offsets) != 2
+            or not all(isinstance(v, int) and not isinstance(v, bool) for v in offsets)
+            or offsets[0] < 0
+            or offsets[1] < offsets[0]
+        ):
+            raise ValueError(f"{path.name}: invalid data_offsets for {key!r}: {offsets!r}")
+        if offsets[1] > max_end:
+            max_end = offsets[1]
+    expected_data_bytes = size - 8 - header_len
+    if max_end != expected_data_bytes:
+        raise ValueError(
+            f"{path.name}: truncated or corrupt safetensors data "
+            f"(max_end={max_end} != payload_bytes={expected_data_bytes})"
+        )
+
+
+for st_file in sorted(root.rglob("*.safetensors")):
+    if st_file.is_file():
+        validate_safetensors_file(st_file)
+PY
+}
+
 download_hf_repo_pinned() {
   local repo="$1" revision="$2" dest="$3" token="$4"
   HF_TOKEN_LOCAL="$token" python3 - "$repo" "$revision" "$dest" <<'PY'
-import json, os, pathlib, sys, urllib.parse, urllib.request
+import hashlib, json, os, pathlib, sys, time, urllib.parse, urllib.request
+
+
 class StripAuthRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new_req and urllib.parse.urlparse(newurl).netloc != urllib.parse.urlparse(req.full_url).netloc:
             for d in (new_req.headers, new_req.unredirected_hdrs):
-                for k in [k for k in d if k.lower() == "authorization"]: del d[k]
+                for k in [k for k in d if k.lower() == "authorization"]:
+                    del d[k]
         return new_req
+
+
+def validate_safetensors_file(path: pathlib.Path) -> None:
+    size = path.stat().st_size
+    if size < 8:
+        raise ValueError(f"{path.name}: file too small ({size} bytes)")
+    with path.open("rb") as fh:
+        header_len = int.from_bytes(fh.read(8), "little")
+        if header_len <= 0 or 8 + header_len > size:
+            raise ValueError(
+                f"{path.name}: invalid safetensors header length {header_len} for size {size}"
+            )
+        header = json.loads(fh.read(header_len).decode("utf-8"))
+    if not isinstance(header, dict):
+        raise ValueError(f"{path.name}: safetensors header is not a JSON object")
+    max_end = 0
+    for key, meta in header.items():
+        if key == "__metadata__":
+            continue
+        if not isinstance(meta, dict):
+            raise ValueError(f"{path.name}: invalid tensor metadata for {key!r}")
+        offsets = meta.get("data_offsets")
+        if (
+            not isinstance(offsets, list)
+            or len(offsets) != 2
+            or not all(isinstance(v, int) and not isinstance(v, bool) for v in offsets)
+            or offsets[0] < 0
+            or offsets[1] < offsets[0]
+        ):
+            raise ValueError(f"{path.name}: invalid data_offsets for {key!r}: {offsets!r}")
+        if offsets[1] > max_end:
+            max_end = offsets[1]
+    expected_data_bytes = size - 8 - header_len
+    if max_end != expected_data_bytes:
+        raise ValueError(
+            f"{path.name}: truncated or corrupt safetensors data "
+            f"(max_end={max_end} != payload_bytes={expected_data_bytes})"
+        )
+
+
 opener = urllib.request.build_opener(StripAuthRedirect())
 repo, rev, dest_root = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3]).resolve()
 hdrs = {"User-Agent": "ocrbench-runner"}
-if os.environ.get("HF_TOKEN_LOCAL"): hdrs["Authorization"] = f"Bearer {os.environ['HF_TOKEN_LOCAL']}"
+if os.environ.get("HF_TOKEN_LOCAL"):
+    hdrs["Authorization"] = f"Bearer {os.environ['HF_TOKEN_LOCAL']}"
 api = f"https://huggingface.co/api/models/{repo}/tree/{urllib.parse.quote(rev, safe='')}?recursive=true"
 with opener.open(urllib.request.Request(api, headers=hdrs), timeout=60) as resp:
     entries = json.loads(resp.read().decode("utf-8"))
+
+max_attempts = 4
 for item in entries:
-    if item.get("type") != "file": continue
+    if item.get("type") != "file":
+        continue
     target = (dest_root / item["path"]).resolve()
     if not target.is_relative_to(dest_root):
         raise ValueError(f"Unsafe Hugging Face path: {item['path']!r}")
     target.parent.mkdir(parents=True, exist_ok=True)
+    lfs = item.get("lfs") if isinstance(item.get("lfs"), dict) else {}
+    raw_size = lfs.get("size") if lfs.get("size") is not None else item.get("size")
+    expected_size = int(raw_size) if raw_size is not None else None
+    raw_oid = str(lfs.get("oid") or "").strip().lower()
+    if raw_oid.startswith("sha256:"):
+        raw_oid = raw_oid[len("sha256:") :]
+    expected_sha256 = raw_oid if len(raw_oid) == 64 and all(c in "0123456789abcdef" for c in raw_oid) else None
     url = f"https://huggingface.co/{repo}/resolve/{urllib.parse.quote(rev, safe='')}/{urllib.parse.quote(item['path'], safe='/')}"
-    with opener.open(urllib.request.Request(url, headers=hdrs), timeout=600) as r, open(target, "wb") as out:
-        while chunk := r.read(1048576): out.write(chunk)
+    part_path = target.with_name(target.name + ".part")
+
+    last_exc: Exception | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            hasher = hashlib.sha256() if expected_sha256 else None
+            written = 0
+            with opener.open(urllib.request.Request(url, headers=hdrs), timeout=600) as r, open(part_path, "wb") as out:
+                while chunk := r.read(1048576):
+                    out.write(chunk)
+                    written += len(chunk)
+                    if hasher is not None:
+                        hasher.update(chunk)
+            if expected_size is not None and written != expected_size:
+                raise ValueError(
+                    f"{item['path']}: size mismatch (got {written} bytes, expected {expected_size})"
+                )
+            if expected_sha256 is not None and hasher is not None:
+                actual_sha = hasher.hexdigest()
+                if actual_sha != expected_sha256:
+                    raise ValueError(
+                        f"{item['path']}: sha256 mismatch (got {actual_sha}, expected {expected_sha256})"
+                    )
+            if target.suffix == ".safetensors":
+                validate_safetensors_file(part_path)
+            os.replace(part_path, target)
+            last_exc = None
+            break
+        except Exception as exc:
+            last_exc = exc
+            try:
+                part_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            print(
+                f"[warn] HF download attempt {attempt}/{max_attempts} failed for {item['path']}: {exc}",
+                file=sys.stderr,
+            )
+            if attempt < max_attempts:
+                time.sleep(min(2 ** attempt, 15))
+    if last_exc is not None:
+        raise last_exc
 PY
 }
 
@@ -284,8 +445,12 @@ stage_weights() {
     cache_uri="gs://${BUCKET}/weights/${repo}/${rev}"
     if [[ -n "$repo" && -n "$rev" ]] && gcloud storage ls "${cache_uri}/**" >/dev/null 2>&1; then
       gcloud storage cp -r "${cache_uri}/*" "${target}/" >/dev/null || return 1
-      from_cache=$((from_cache + 1))
-      continue
+      if validate_safetensors_dir "$target"; then
+        from_cache=$((from_cache + 1))
+        continue
+      fi
+      echo "[warn] Cached weights for ${repo}@${rev} failed safetensors validation; clearing and re-downloading from origin." >&2
+      rm -rf "${target:?}"/*
     fi
 
     if [[ "$src" == "huggingface" ]]; then
@@ -338,25 +503,93 @@ write_final_marker() {
   rm -f "$tmp_marker"
 }
 
+count_completed_pages() {
+  local out_dir="$1"
+  python3 - "$out_dir" <<'PY'
+import json, pathlib, sys
+
+out = pathlib.Path(sys.argv[1])
+tpath = out / "timings.jsonl"
+if tpath.is_file():
+    ids: set[str] = set()
+    for line in tpath.read_text(encoding="utf-8", errors="replace").splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        try:
+            rec = json.loads(stripped)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(rec, dict) and rec.get("page_id") and rec.get("status") != "failed":
+            ids.add(str(rec["page_id"]))
+    print(len(ids))
+    sys.exit(0)
+pages_dir = out / "pages"
+if pages_dir.is_dir():
+    print(sum(1 for p in pages_dir.glob("*.md") if p.is_file() and p.stat().st_size > 0))
+else:
+    print(0)
+PY
+}
+
+sync_outputs_loop() {
+  local src_dir="$1" dst_uri="$2" interval_s="${3:-300}"
+  while true; do
+    sleep "$interval_s" &
+    wait $! 2>/dev/null || return 0
+    if [[ -d "${src_dir}/pages" || -f "${src_dir}/timings.jsonl" ]]; then
+      gcloud storage rsync -r "$src_dir" "$dst_uri" >/dev/null 2>&1 || true
+    fi
+  done
+}
+
 record_failed_attempt() {
   local output_uri="$1" test_key="$2" attempt="$3" rc="$4"
   local pull_s="$5" dl_s="$6" w_src="$7" wall_s="$8" timeout_s="$9"
-  local log_src="${10:-${WORK_ROOT}/logs/container.log}" timed_out="false" category="crashed" log_tail
+  local log_src="${10:-${WORK_ROOT}/logs/container.log}"
+  local prior_completed="${11:-0}" completed_pages="${12:-0}"
+  local timed_out="false" category="crashed" log_tail new_pages=0 made_progress="false"
+  local reason_json="null"
   if [[ "$rc" -eq 124 ]] || [[ "$rc" -eq 137 && "$wall_s" -ge "$timeout_s" ]]; then
     timed_out="true"; category="timeout_exceeded"
+  fi
+  if [[ "$completed_pages" -gt "$prior_completed" ]]; then
+    new_pages="$((completed_pages - prior_completed))"
+    made_progress="true"
+  fi
+  if [[ -f "${WORK_ROOT}/output/run_meta.json" ]] && jq -e '.failure_reason != null' "${WORK_ROOT}/output/run_meta.json" >/dev/null 2>&1; then
+    reason_json="$(jq -c '.failure_reason' "${WORK_ROOT}/output/run_meta.json")"
   fi
   [[ ! -s "$log_src" && -s "${WORK_ROOT}/logs/pull.log" ]] && log_src="${WORK_ROOT}/logs/pull.log"
   [[ ! -s "$log_src" && -s "${WORK_ROOT}/logs/pre_container.log" ]] && log_src="${WORK_ROOT}/logs/pre_container.log"
   log_tail="$(tail -n 50 "$log_src" 2>/dev/null || true)"
   jq -n --arg run_id "$RUN_ID" --argjson attempt "$attempt" --argjson exit_code "$rc" \
-    --argjson timed_out "$timed_out" --arg log_tail "$log_tail" --arg finished_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    '{run_id:$run_id, attempt:$attempt, exit_code:$exit_code, timed_out:$timed_out, log_tail:$log_tail, finished_at:$finished_at}' \
+    --argjson timed_out "$timed_out" \
+    --argjson prior_completed_pages "$prior_completed" \
+    --argjson completed_pages "$completed_pages" \
+    --argjson new_pages "$new_pages" \
+    --argjson made_progress "$made_progress" \
+    --argjson failure_reason "$reason_json" \
+    --arg log_tail "$log_tail" --arg finished_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    '{run_id:$run_id, attempt:$attempt, exit_code:$exit_code, timed_out:$timed_out,
+      prior_completed_pages:$prior_completed_pages, completed_pages:$completed_pages,
+      new_pages:$new_pages, made_progress:$made_progress, failure_reason:$failure_reason,
+      log_tail:$log_tail, finished_at:$finished_at}' \
     > /tmp/ocrbench-attempt.json || return 1
   gcloud storage cp /tmp/ocrbench-attempt.json "${output_uri}/attempts/${attempt}.json" >/dev/null || return 1
   rm -f /tmp/ocrbench-attempt.json
-  if [[ "$attempt" -ge 2 ]]; then
-    local promo_reason
-    promo_reason="$(jq -cn --arg cat "$category" --arg msg "Test failed on attempt ${attempt} (exit ${rc})" '{category:$cat, message:$msg, detail:""}')"
+
+  local should_promote="false"
+  if [[ "$attempt" -ge "$MAX_RESUME_ATTEMPTS" ]]; then
+    should_promote="true"
+  elif [[ "$made_progress" != "true" && "$attempt" -ge 2 ]]; then
+    should_promote="true"
+  fi
+  if [[ "$should_promote" == "true" ]]; then
+    local promo_reason="$reason_json"
+    if [[ "$promo_reason" == "null" ]]; then
+      promo_reason="$(jq -cn --arg cat "$category" --arg msg "Test failed on attempt ${attempt} (exit ${rc})" '{category:$cat, message:$msg, detail:""}')"
+    fi
     write_final_marker "$output_uri" "FAILED_PERMANENT.json" "$test_key" "$attempt" "failed_permanent" \
       "$rc" "$pull_s" "$dl_s" "$w_src" "$wall_s" "$promo_reason" || return 1
   fi
@@ -426,9 +659,30 @@ run_single_test() {
   podman pull "$image_ref" >"$pull_log" 2>&1 || { rc=$?; t1="$(date +%s)"; fail_pre_container "$output_uri" "$test_key" "podman_pull" "$rc" "$((t1 - t0))" "$dl_s" "$w_src" "$timeout_s" "$pull_log"; return 1; }
   t1="$(date +%s)"; pull_s="$((t1 - t0))"
 
+  local prior_completed=0
+  if [[ "$kind" == "accuracy" || "$kind" == "probe" ]]; then
+    if gcloud storage ls "${output_uri}/outputs/**" >/dev/null 2>&1; then
+      gcloud storage rsync -r "${output_uri}/outputs" "${WORK_ROOT}/output" >>"$pre_log" 2>&1 || true
+      rm -f "${WORK_ROOT}/output/run_meta.json"
+      prior_completed="$(count_completed_pages "${WORK_ROOT}/output" 2>/dev/null || echo 0)"
+      if [[ "$prior_completed" -gt 0 ]]; then
+        echo "[runner] Resuming ${test_key}: ${prior_completed} completed page(s) downloaded."
+      fi
+    fi
+  fi
+
   local gpu_args=()
   [[ "$IS_GPU" == "true" ]] && gpu_args=(--device nvidia.com/gpu=all --security-opt=label=disable --shm-size=4g)
   podman rm -f "$cname" >/dev/null 2>&1 || true
+
+  ACTIVE_OUTPUT_URI="$output_uri"
+  ACTIVE_KIND="$kind"
+  local sync_pid=""
+  if [[ "$kind" == "accuracy" || "$kind" == "probe" ]]; then
+    sync_outputs_loop "${WORK_ROOT}/output" "${output_uri}/outputs" "$SYNC_INTERVAL_SECONDS" &
+    sync_pid=$!
+    SYNC_PID="$sync_pid"
+  fi
 
   t0="$(date +%s)"
   timeout --signal=TERM --kill-after=30 "$timeout_s" \
@@ -442,8 +696,21 @@ run_single_test() {
   t1="$(date +%s)"; wall_s="$((t1 - t0))"
   podman rm -f "$cname" >/dev/null 2>&1 || true
 
+  if [[ -n "$sync_pid" ]]; then
+    kill "$sync_pid" 2>/dev/null || true
+    wait "$sync_pid" 2>/dev/null || true
+    SYNC_PID=""
+  fi
+  ACTIVE_OUTPUT_URI=""
+  ACTIVE_KIND=""
+
   gcloud storage rsync -r "${WORK_ROOT}/output" "${output_uri}/outputs" >/dev/null || return 1
   gcloud storage rsync -r "${WORK_ROOT}/logs" "${output_uri}/logs" >/dev/null || return 1
+
+  local completed_pages=0
+  if [[ "$kind" == "accuracy" || "$kind" == "probe" ]]; then
+    completed_pages="$(count_completed_pages "${WORK_ROOT}/output" 2>/dev/null || echo 0)"
+  fi
 
   local prior_attempts attempt
   prior_attempts="$(gcloud storage ls "${output_uri}/attempts/*.json" 2>/dev/null | wc -l | tr -d ' ')"
@@ -458,7 +725,7 @@ run_single_test() {
     fi
     write_final_marker "$output_uri" "FAILED_PERMANENT.json" "$test_key" "$attempt" "failed_permanent" 2 "$pull_s" "$dl_s" "$w_src" "$wall_s" "$reason_json"
   else
-    record_failed_attempt "$output_uri" "$test_key" "$attempt" "$rc" "$pull_s" "$dl_s" "$w_src" "$wall_s" "$timeout_s"
+    record_failed_attempt "$output_uri" "$test_key" "$attempt" "$rc" "$pull_s" "$dl_s" "$w_src" "$wall_s" "$timeout_s" "${WORK_ROOT}/logs/container.log" "$prior_completed" "$completed_pages"
   fi
 }
 
@@ -494,4 +761,6 @@ main() {
   echo "=== [runner] Completed job list for ${MACHINE_NAME} ==="
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

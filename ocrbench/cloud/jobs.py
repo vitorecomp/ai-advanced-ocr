@@ -182,14 +182,23 @@ def template_ref(
     )
 
 
-def job_timeout_seconds(estimated_seconds: float, max_run_seconds: int) -> int:
+def job_timeout_seconds(
+    estimated_seconds: float,
+    max_run_seconds: int,
+    *,
+    total_pages: int | None = None,
+    completed_pages: int = 0,
+) -> int:
     """Return the kill deadline of one test inside the machine.
 
-    2.5x the estimate and never under 30 minutes, but always inside the machine's hard
-    lifetime: a test that cannot end before the machine is deleted fails as a timeout
-    (two attempts) instead of looking like a preemption that is retried on new machines.
+    2.5x the estimate (scaled to remaining pages when resuming) and never under 30 minutes,
+    always inside the machine's hard lifetime minus VM_LIFETIME_MARGIN_SECONDS.
     """
-    wanted = max(int(estimated_seconds * TEST_TIMEOUT_FACTOR), MIN_TEST_TIMEOUT_SECONDS)
+    effective_estimated = float(estimated_seconds)
+    if total_pages is not None and total_pages > 0 and completed_pages > 0:
+        remaining_pages = max(0, total_pages - completed_pages)
+        effective_estimated = effective_estimated * (remaining_pages / total_pages)
+    wanted = max(int(effective_estimated * TEST_TIMEOUT_FACTOR), MIN_TEST_TIMEOUT_SECONDS)
     ceiling = max(int(max_run_seconds) - VM_LIFETIME_MARGIN_SECONDS, MIN_TEST_TIMEOUT_SECONDS)
     return min(wanted, ceiling)
 
@@ -198,14 +207,20 @@ def build_job_test_entry(
     item: PlannedTest,
     assets: RepoAssets,
     bucket: str,
+    *,
+    completed_pages: int = 0,
 ) -> dict[str, Any]:
     """Build one test entry inside runs/<run_id>/jobs/<machine_name>.json."""
     model = assets.models[item.model]
     assets.images_lock.model_digest(model.id)
     image_ref = assets.images_lock.models[model.id].full_ref(assets.images_lock.registry)
+    total_pages: int | None = None
+    effective_completed = 0
     if item.kind == "accuracy":
         ds = assets.datasets[str(item.identity["dataset"])]
         input_uri = f"gs://{bucket}/datasets/{ds.id}/{ds.manifest_sha256[:12]}"
+        total_pages = ds.page_count
+        effective_completed = max(0, completed_pages)
     elif item.kind == "probe":
         ds = next(
             d
@@ -213,6 +228,8 @@ def build_job_test_entry(
             if d.kind == "probe" and d.manifest_sha256 == item.identity.get("manifest_sha256")
         )
         input_uri = f"gs://{bucket}/datasets/{ds.id}/{ds.manifest_sha256[:12]}"
+        total_pages = ds.page_count
+        effective_completed = max(0, completed_pages)
     else:
         assert assets.speed_set is not None
         input_uri = f"gs://{bucket}/speed-sets/{assets.speed_set.content_sha256[:12]}"
@@ -236,7 +253,10 @@ def build_job_test_entry(
         },
         "weights": [dict(w) for w in model.weights],
         "timeout_seconds": job_timeout_seconds(
-            item.estimated_seconds, assets.shapes.shapes[item.shape].max_run_seconds
+            item.estimated_seconds,
+            assets.shapes.shapes[item.shape].max_run_seconds,
+            total_pages=total_pages,
+            completed_pages=effective_completed,
         ),
     }
 

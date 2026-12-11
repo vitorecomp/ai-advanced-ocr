@@ -414,10 +414,19 @@ def provision_batch_vm(
     max_rounds: int = DEFAULT_MAX_PROVISION_ROUNDS,
     backoff_seconds: float = DEFAULT_PROVISION_RETRY_BACKOFF_SECONDS,
     placement_memory: PlacementMemory | None = None,
+    completed_pages_by_key: Mapping[str, int] | None = None,
 ) -> ProvisionOutcome:
     """Provision a batch VM across all available regions/zones (looping until found if 0)."""
     shape = batch.shape
-    test_entries = [build_job_test_entry(item, assets, bucket) for item in batch.tests]
+    test_entries = [
+        build_job_test_entry(
+            item,
+            assets,
+            bucket,
+            completed_pages=(completed_pages_by_key or {}).get(item.test_key, 0),
+        )
+        for item in batch.tests
+    ]
     failed_zones = list(batch.deprioritized_zones)
     failed_regions = list(batch.deprioritized_regions)
     if placement_memory is not None:
