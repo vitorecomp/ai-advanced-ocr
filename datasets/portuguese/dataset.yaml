@@ -25,7 +25,7 @@ doc_types:
   - camara_pec
   - camara_pl
 hashes:
-  manifest_sha256: 56dcdc2de2a55f65f904cb364a25b5638bdf6efcc7d4a98bae0b161bcb26d5e3
+  manifest_sha256: 9817284c60d623a8496206e3f5e528c7652e2b33eb418231f182c2ac52342bd7
   checksums_file: checksums.sha256
 scorer: portuguese
 metrics:

@@ -5,11 +5,11 @@ images:
     chandra-2:
       image_name: model-chandra-2
       tag: model-chandra-2-main
-      digest: sha256:26494bf4c3bba7f13cfff4b6c0a0c5f22d55467f10cdbd34ec9199ec0738e989
+      digest: sha256:067adc58b5f2e0f0db3128f3f046209f251f9e74401737bda5cc787148892855
     deepseek-ocr-2:
       image_name: model-deepseek-ocr-2
       tag: model-deepseek-ocr-2-main
-      digest: sha256:5829d1e44f00bfc745460e574274b0d1c6c9042d065f23a73ed109a512fd2025
+      digest: sha256:10223448a816916bc1bd0a6d953bf9aaa5a2cb4b84c191ee0cc2b8f7333f8a46
     docling:
       image_name: model-docling
       tag: model-docling-main
@@ -21,7 +21,7 @@ images:
     gemma-4-12b:
       image_name: model-gemma-4-12b
       tag: model-gemma-4-12b-main
-      digest: sha256:c60450bc4b610f5476d1e075d484341212986693ed2f6685c778e06f29abd955
+      digest: sha256:249ef13d1dded333602376e16fa8535b9b82c1ad530a0475af41bcfcac204458
     glm-ocr:
       image_name: model-glm-ocr
       tag: model-glm-ocr-main
@@ -29,7 +29,7 @@ images:
     granite-docling-v2-2b:
       image_name: model-granite-docling-v2-2b
       tag: model-granite-docling-v2-2b-main
-      digest: sha256:14dfa0915e8553bf5105109be874f1d65da6a1342e9ffd09ef8462a1f6c8299c
+      digest: sha256:4692f6792ba3c4193e1fd15d5263c444849c7a05716f32178d7afae511097c15
     marker:
       image_name: model-marker
       tag: model-marker-main
@@ -37,11 +37,11 @@ images:
     mineru2.5-pro:
       image_name: model-mineru2.5-pro
       tag: model-mineru2.5-pro-main
-      digest: sha256:5557f9b36fe192188903c9d5de471977eacb4ac76efbd7ede1b798421716d90c
+      digest: sha256:16218510b6480100b2765c2eaf81a09af036e70c46040c06c5467d12b8a47b9a
     olmocr-2:
       image_name: model-olmocr-2
       tag: model-olmocr-2-main
-      digest: sha256:95071786a7958942a4988db543a988a119b6fa98553e8b365440f17440239eef
+      digest: sha256:d7cfc53f258a7967c6a5f1a1f01dba4c5b2fde1dbd110a3efb08453c4d402267
     ovisocr3:
       image_name: model-ovisocr3
       tag: model-ovisocr3-main
@@ -53,11 +53,11 @@ images:
     pp-ocrv6:
       image_name: model-pp-ocrv6
       tag: model-pp-ocrv6-main
-      digest: sha256:e0087e39236b57bf72a3e83f99adbeff4758624b228d7764e76281b92af99dbc
+      digest: sha256:4b5b3f80681209408d4f933c62e270b84f83a3859c4e6d4b2270ba01deac3727
     pp-structurev3:
       image_name: model-pp-structurev3
       tag: model-pp-structurev3-main
-      digest: sha256:23ab515868e3314dda5ca9d1cf9ef8106121b7b53f7380c8e2f5136fb305b41e
+      digest: sha256:fdee3a0a098f6d6b0d91e1478abfaa6c8d92f7adb6c0098e1248bd86c212e8e9
     qwen3.5-9b:
       image_name: model-qwen3.5-9b
       tag: model-qwen3.5-9b-main

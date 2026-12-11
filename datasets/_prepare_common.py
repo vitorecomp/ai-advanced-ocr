@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import shutil
 import struct
@@ -97,17 +98,18 @@ def download_url(
     req = urllib.request.Request(url, headers={"User-Agent": "ocrbench-prepare/1.0"})
     tmp_path = dest_path.with_suffix(dest_path.suffix + ".tmp")
     last_exc: Exception | None = None
-    for attempt in range(3):
+    attempts = 5
+    for attempt in range(attempts):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp, tmp_path.open("wb") as out:
                 shutil.copyfileobj(resp, out)
             last_exc = None
             break
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
             last_exc = exc
             if tmp_path.exists():
                 tmp_path.unlink()
-            if attempt < 2:
+            if attempt < attempts - 1:
                 time.sleep(2.0 * (attempt + 1))
     if last_exc is not None:
         raise last_exc
