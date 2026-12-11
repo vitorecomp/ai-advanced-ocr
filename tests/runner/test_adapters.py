@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import os
 import sys
 import tempfile
 import types
@@ -245,13 +246,20 @@ class AdapterManifestAndContractTests(unittest.TestCase):
         mod = _load_adapter_module("mineru2.5-pro")
         raw = yaml.safe_load((REPO_ROOT / "models" / "mineru2.5-pro" / "model.yaml").read_text())
         cfg = _runtime_cfg("mineru2.5-pro", raw["adapter"], raw)
+        self.assertEqual(raw["serving"]["env"]["VLLM_ATTENTION_BACKEND"], "FLASH_ATTN")
+        self.assertEqual(raw["serving"]["env"]["VLLM_USE_FLASHINFER_SAMPLER"], "0")
 
         class FakeClient:
             def __init__(self, **kwargs: Any) -> None:
                 pass
 
             def two_step_extract(self, img: Any) -> list[dict[str, Any]]:
-                return [{"type": "text", "bbox": [10, 10, 200, 50], "content": "MinerU line"}]
+                return [
+                    {"type": "header", "bbox": [10, 0, 200, 10], "content": "RUNNING HEADER"},
+                    {"type": "title", "bbox": [10, 10, 200, 30], "content": "1 Introduction"},
+                    {"type": "text", "bbox": [10, 35, 200, 50], "content": "MinerU line"},
+                    {"type": "page_number", "bbox": [100, 900, 110, 920], "content": "2"},
+                ]
 
             def batch_two_step_extract(self, imgs: list[Any]) -> list[list[dict[str, Any]]]:
                 return [self.two_step_extract(im) for im in imgs]
@@ -266,13 +274,19 @@ class AdapterManifestAndContractTests(unittest.TestCase):
             def convert(self, mode: str) -> FakeImg:
                 return self
 
+        observed_env: dict[str, str | None] = {}
+
+        def _fake_llm(**kw: Any) -> object:
+            observed_env["VLLM_ATTENTION_BACKEND"] = os.environ.get("VLLM_ATTENTION_BACKEND")
+            observed_env["VLLM_USE_FLASHINFER_SAMPLER"] = os.environ.get(
+                "VLLM_USE_FLASHINFER_SAMPLER"
+            )
+            return object()
+
         fake_mods = {
-            "vllm": types.SimpleNamespace(LLM=lambda **kw: object()),
+            "vllm": types.SimpleNamespace(LLM=_fake_llm),
             "mineru_vl_utils": types.SimpleNamespace(
                 MinerUClient=FakeClient, MinerULogitsProcessor=object()
-            ),
-            "mineru_vl_utils.post_process": types.SimpleNamespace(
-                json2md=lambda items: "\n".join(str(x["content"]) for x in items)
             ),
             "PIL": types.ModuleType("PIL"),
             "PIL.Image": types.SimpleNamespace(open=lambda buf: FakeImg()),
@@ -280,12 +294,56 @@ class AdapterManifestAndContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             wdir = Path(tmp)
             (wdir / "config.json").write_text("{}")
-            with patch.dict(sys.modules, fake_mods):
+            with (
+                patch.dict(os.environ, {}, clear=False),
+                patch.dict(sys.modules, fake_mods),
+            ):
+                os.environ.pop("VLLM_ATTENTION_BACKEND", None)
+                os.environ.pop("VLLM_USE_FLASHINFER_SAMPLER", None)
                 adapter = mod.MinerU25ProAdapter(cfg, weights_dir=wdir)
                 adapter.load()
+                self.assertEqual(observed_env["VLLM_ATTENTION_BACKEND"], "FLASH_ATTN")
+                self.assertEqual(observed_env["VLLM_USE_FLASHINFER_SAMPLER"], "0")
                 res = adapter.infer_batch([_sample_page("m1"), _sample_page("m2")])
-                self.assertEqual([r.markdown for r in res], ["MinerU line", "MinerU line"])
-                self.assertEqual(res[0].boxes[0]["label"], "text")
+                self.assertEqual(
+                    [r.markdown for r in res],
+                    ["# 1 Introduction\n\nMinerU line", "# 1 Introduction\n\nMinerU line"],
+                )
+                self.assertEqual(len(res[0].boxes or []), 4)
+                self.assertEqual(res[0].boxes[1]["label"], "title")
+
+    def test_mineru25_pro_format_markdown_headings_and_filtering(self) -> None:
+        mod = _load_adapter_module("mineru2.5-pro")
+        blocks: list[Any] = [
+            {"type": "header", "content": "Journal Header"},
+            {"type": "title", "content": "Paper\nTitle"},
+            {"type": "title", "content": "2.1 Methods"},
+            {"type": "title", "content": "2.1.3 Details"},
+            {"type": "title", "content": "A. Appendix Note"},
+            {"type": "title", "content": "Explicit Level", "level": 3},
+            {"type": "title", "content": "## Already Prefixed"},
+            types.SimpleNamespace(type="section_header", content="Subsection"),
+            {"type": "code", "content": "# comment\nx = 1"},
+            {"type": "image", "content": None},
+            {"type": "footer", "content": "Preprint"},
+            {"type": "page_number", "content": "7"},
+        ]
+        md = mod.format_mineru_markdown(blocks)
+        self.assertEqual(
+            md,
+            "\n\n".join(
+                [
+                    "# Paper Title",
+                    "## 2.1 Methods",
+                    "### 2.1.3 Details",
+                    "## A. Appendix Note",
+                    "### Explicit Level",
+                    "## Already Prefixed",
+                    "## Subsection",
+                    "```\n# comment\nx = 1\n```",
+                ]
+            ),
+        )
 
     def test_qwen35_adapter_with_mocked_vllm_server(self) -> None:
         mod = _load_adapter_module("qwen3.5-9b")

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.metadata
+import os
+import re
 from collections.abc import Sequence
 from io import BytesIO
 from pathlib import Path
@@ -15,6 +17,63 @@ from ocrbench.runner.contract import (
     PageResult,
     PermanentFailureError,
 )
+
+SKIP_BLOCK_TYPES = frozenset({"page_number", "header", "footer", "page_header", "page_footer"})
+TITLE_BLOCK_TYPES = frozenset({"title", "section_header", "subtitle"})
+_ATX_HEADING_RE = re.compile(r"^#{1,6}\s+")
+_DECIMAL_SUBSECTION_RE = re.compile(r"^(\d+(?:\.\d+)+)\.?(?:\s+|$)")
+_ALPHA_SUBSECTION_RE = re.compile(r"^[A-Z]\.\s+")
+
+
+def _block_field(block: Any, key: str) -> Any:
+    if isinstance(block, dict):
+        return block.get(key)
+    return getattr(block, key, None)
+
+
+def _heading_level(block: Any, block_type: str, text: str) -> int:
+    for attr in ("level", "text_level"):
+        raw = _block_field(block, attr)
+        if isinstance(raw, int) and not isinstance(raw, bool) and 1 <= raw <= 6:
+            return raw
+    if block_type in ("section_header", "subtitle"):
+        return 2
+    match = _DECIMAL_SUBSECTION_RE.match(text)
+    if match:
+        return min(len(match.group(1).split(".")), 6)
+    if _ALPHA_SUBSECTION_RE.match(text):
+        return 2
+    return 1
+
+
+def format_mineru_markdown(content_list: Sequence[Any]) -> str:
+    """Render MinerU content_list blocks to Markdown with headings and without chrome."""
+    parts: list[str] = []
+    for block in content_list:
+        block_type = str(_block_field(block, "type") or "text").strip().lower()
+        if block_type in SKIP_BLOCK_TYPES:
+            continue
+        raw_content = _block_field(block, "content")
+        if raw_content is None:
+            continue
+        text = str(raw_content).strip()
+        if not text:
+            continue
+        if block_type in TITLE_BLOCK_TYPES:
+            clean_title = " ".join(text.split())
+            if _ATX_HEADING_RE.match(clean_title):
+                parts.append(clean_title)
+            else:
+                level = _heading_level(block, block_type, clean_title)
+                parts.append(f"{'#' * level} {clean_title}")
+        elif block_type == "code":
+            if text.startswith("```"):
+                parts.append(text)
+            else:
+                parts.append(f"```\n{text}\n```")
+        else:
+            parts.append(text)
+    return "\n\n".join(parts)
 
 
 def extract_mineru_boxes(content_list: Sequence[Any]) -> list[dict[str, Any]]:
@@ -48,7 +107,6 @@ class MinerU25ProAdapter(AdapterBase):
         super().__init__(config, weights_dir=weights_dir)
         self._llm: Any = None
         self._client: Any = None
-        self._json2md: Any = None
         self._pil_image_mod: Any = None
         self._weights_source = "unloaded"
 
@@ -68,9 +126,12 @@ class MinerU25ProAdapter(AdapterBase):
 
     def load(self) -> None:
         model_dir = self._resolve_model_dir()
+        # Avoid FlashInfer JIT on Blackwell (sm_120) where check_cuda_arch() fails;
+        # L4 (sm_89) already uses FLASH_ATTN for attention and works with PyTorch sampling.
+        os.environ.setdefault("VLLM_ATTENTION_BACKEND", "FLASH_ATTN")
+        os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
         try:
             from mineru_vl_utils import MinerUClient, MinerULogitsProcessor
-            from mineru_vl_utils.post_process import json2md
             from PIL import Image
             from vllm import LLM
         except Exception as exc:
@@ -93,12 +154,10 @@ class MinerU25ProAdapter(AdapterBase):
             image_analysis=image_analysis,
             use_tqdm=False,
         )
-        self._json2md = json2md
         self._pil_image_mod = Image
 
     def _to_page_result(self, content_list: Sequence[Any]) -> PageResult:
-        assert self._json2md is not None
-        markdown = str(self._json2md(content_list))
+        markdown = format_mineru_markdown(content_list)
         boxes = extract_mineru_boxes(content_list) if self.config.returns_boxes else None
         return PageResult(markdown=markdown, boxes=boxes, status="ok")
 

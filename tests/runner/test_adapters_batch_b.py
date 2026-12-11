@@ -119,7 +119,7 @@ class BatchBAdapterTests(unittest.TestCase):
             with (
                 patch.dict(sys.modules, fake_mods),
                 patch("shutil.which", return_value="/usr/local/bin/vllm"),
-                patch("subprocess.Popen", return_value=fake_proc),
+                patch("subprocess.Popen", return_value=fake_proc) as popen_mock,
                 patch.object(mod.GraniteDoclingV2Adapter, "_wait_for_server"),
                 patch(
                     "urllib.request.urlopen",
@@ -134,6 +134,16 @@ class BatchBAdapterTests(unittest.TestCase):
             ):
                 adapter = mod.GraniteDoclingV2Adapter(cfg, weights_dir=wdir)
                 adapter.load()
+                cmd = popen_mock.call_args.args[0]
+                self.assertIn("--gpu-memory-utilization", cmd)
+                self.assertEqual(cmd[cmd.index("--gpu-memory-utilization") + 1], "0.75")
+                self.assertEqual(cmd[cmd.index("--max-num-batched-tokens") + 1], "8192")
+                self.assertEqual(cmd[cmd.index("--max-num-seqs") + 1], "8")
+                self.assertLessEqual(raw["serving"]["accuracy_pages_in_flight"], 2)
+                self.assertEqual(
+                    raw["serving"]["env"]["PYTORCH_CUDA_ALLOC_CONF"],
+                    "expandable_segments:True",
+                )
                 res = adapter.infer_page(_sample_page())
                 self.assertEqual(res.markdown, "# Granite Markdown")
                 self.assertEqual(len(res.boxes or []), 1)

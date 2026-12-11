@@ -38,7 +38,9 @@ serving:
   image_analysis: false
   prompt: null
   image_settings: {}
-  env: {}
+  env:
+    VLLM_ATTENTION_BACKEND: FLASH_ATTN
+    VLLM_USE_FLASHINFER_SAMPLER: "0"
   extra_args: []
 capabilities:
   output_formats:
