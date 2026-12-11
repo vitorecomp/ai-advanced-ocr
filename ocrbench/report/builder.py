@@ -19,6 +19,11 @@ from ocrbench.report.models_builder import (
     dataset_source_url,
 )
 from ocrbench.report.speed_builder import build_speed_cost_matrix
+from ocrbench.report.validity import (
+    accuracy_failed_rate,
+    is_accuracy_row_valid,
+    is_accuracy_valid,
+)
 
 _VALIDATION_REQUIRED_COUNT = 2
 _VALIDATION_TOLERANCE_POINTS = 1.5
@@ -62,16 +67,22 @@ def _build_accuracy_by_dataset(inputs: ReportInputs) -> dict[str, dict[str, Any]
                     "scorer_image_digest": scoring.get("scorer_image_digest"),
                     "scored_at": scoring.get("scored_at"),
                 }
+            pages = dict(res.get("pages") or {})
+            status = str(res.get("status", "finished"))
+            failed_rate = round(accuracy_failed_rate(pages), 4)
+            valid = is_accuracy_valid(status, pages)
             entries.append(
                 {
                     "model": model_id,
                     "model_name": model_display_name(inputs.models, model_id),
-                    "status": str(res.get("status", "finished")),
+                    "status": status,
+                    "valid": valid,
+                    "failed_rate": failed_rate,
                     "failure_reason": res.get("failure_reason"),
                     "overall": overall,
                     "metrics": metrics,
                     "by_doc_type": by_doc_type,
-                    "pages": dict(res.get("pages") or {}),
+                    "pages": pages,
                     "timings_summary": dict(res.get("timings_summary") or {}),
                     "scorer": scorer_meta,
                 }
@@ -81,8 +92,11 @@ def _build_accuracy_by_dataset(inputs: ReportInputs) -> dict[str, dict[str, Any]
             row: dict[str, Any], *, hib: bool = higher_is_better
         ) -> tuple[int, float, str]:
             val = row["overall"]
+            if not is_accuracy_row_valid(row):
+                tier = 1 if row.get("status") == "finished" else 2
+                return (tier, 0.0, str(row["model"]))
             if val is None:
-                return (1, 0.0, str(row["model"]))
+                return (2, 0.0, str(row["model"]))
             return (0, -float(val) if hib else float(val), str(row["model"]))
 
         entries.sort(key=_rank_key)
@@ -114,7 +128,7 @@ def _build_validation_gate(inputs: ReportInputs) -> dict[str, Any]:
             if isinstance(pub_val, bool) or not isinstance(pub_val, (int, float)):
                 continue
             res = inputs.accuracy_results.get((model_id, ds_id))
-            if res is None or res.get("status") != "finished":
+            if res is None or not is_accuracy_valid(str(res.get("status", "")), res.get("pages")):
                 continue
             pub_ver = pub.get("version")
             res_ver = res.get("dataset_version")

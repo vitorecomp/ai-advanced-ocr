@@ -16,10 +16,10 @@ Every page is rendered to an image so all models perform visual OCR under one st
 | Chandra 2 (chandra-ocr-2) | ocr_vlm | Apache-2.0 | restricted | 91.85 (sample) | l4 | 0.02 | $13.3107 |
 | DeepSeek-OCR 2 (3B) | ocr_vlm | Apache-2.0 | yes | 90.96 (sample) | l4 | 0.02 | $10.9015 |
 | Docling 2.155.0 | pipeline | MIT | yes | 55.00 (olmocr_bench) | cpu16 | 0.26 | $0.8425 |
-| dots.mocr (3B) | ocr_vlm | MIT | yes | 42.27 (omnidocbench) | rtxpro6000 | 0.42 | $3.0005 |
+| dots.mocr (3B) | ocr_vlm | MIT | yes | 42.09 (readoc) | rtxpro6000 | 0.42 | $3.0005 |
 | Gemma 4 12B Unified (it) | general_vlm | Apache-2.0 | yes | 96.64 (sample) | rtxpro6000 | 0.09 | $13.2595 |
 | GLM-OCR (0.9B) | ocr_vlm | MIT | yes | 95.54 (omnidocbench) | rtxpro6000 | 3.25 | $0.3859 |
-| Granite Docling V2 2B | ocr_vlm | Apache-2.0 | yes | 8.59 (omnidocbench) | rtxpro6000 | 0.86 | $1.4645 |
+| Granite Docling V2 2B | ocr_vlm | Apache-2.0 | yes | 76.50 (olmocr_bench) | rtxpro6000 | 0.86 | $1.4645 |
 | Marker 2.2.0 (Surya 2.5 + Indra) | pipeline | Apache-2.0 | restricted | 64.99 (omnidocbench) | cpu16 | 3.28 | $0.0680 |
 | MinerU2.5-Pro (2605-1.2B) | ocr_vlm | Apache-2.0 | yes | 95.60 (omnidocbench) | l4 | 0.49 | $0.4953 |
 | olmOCR 2 (7B-1025-FP8) | ocr_vlm | Apache-2.0 | yes | 90.41 (sample) | rtxpro6000 | 0.36 | $3.4433 |

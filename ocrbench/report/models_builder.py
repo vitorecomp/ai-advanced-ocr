@@ -5,6 +5,7 @@ from typing import Any
 
 from ocrbench.manifests import DatasetManifest
 from ocrbench.report.loader import ReportInputs
+from ocrbench.report.validity import is_accuracy_row_valid
 
 
 def dataset_source_url(ds: DatasetManifest | None) -> str | None:
@@ -44,7 +45,7 @@ def _pick_headline_accuracy(
         for row in ds_block.get("results", []):
             if (
                 row["model"] == model_id
-                and row["status"] == "finished"
+                and is_accuracy_row_valid(row)
                 and row["overall"] is not None
             ):
                 priority = 0 if "omnidoc" in ds_id.lower() else 1

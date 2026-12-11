@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ocrbench.constants import VALID_PRICE_TIERS
+from ocrbench.report.validity import format_accuracy_invalid_label, is_accuracy_row_valid
 from ocrbench.site.render_common import (
     TIER_LABELS,
     as_mapping,
@@ -125,6 +126,8 @@ def _render_dataset_section(ds_id: str, ds: Mapping[str, Any]) -> str:
         mname = str(res.get("model_name", mid))
         status = str(res.get("status", ""))
         status_html = badge(status, "ok" if status == "finished" else "danger")
+        if status == "finished" and not is_accuracy_row_valid(res):
+            status_html += " " + badge(format_accuracy_invalid_label(res), "danger")
         metrics = as_mapping(res.get("metrics"))
         pages = as_mapping(res.get("pages"))
         scorer = res.get("scorer")
@@ -148,7 +151,7 @@ def _render_dataset_section(ds_id: str, ds: Mapping[str, Any]) -> str:
     doc_types = [str(dt) for dt in (ds.get("doc_types") or [])]
     dt_rows: list[list[str]] = []
     for res in results:
-        if not isinstance(res, Mapping):
+        if not isinstance(res, Mapping) or not is_accuracy_row_valid(res):
             continue
         by_dt = res.get("by_doc_type")
         if not isinstance(by_dt, Mapping) or not by_dt:
@@ -157,7 +160,7 @@ def _render_dataset_section(ds_id: str, ds: Mapping[str, Any]) -> str:
             if str(dt_key) not in doc_types:
                 doc_types.append(str(dt_key))
     for res in results:
-        if not isinstance(res, Mapping):
+        if not isinstance(res, Mapping) or not is_accuracy_row_valid(res):
             continue
         by_dt = res.get("by_doc_type")
         if not isinstance(by_dt, Mapping) or not by_dt:

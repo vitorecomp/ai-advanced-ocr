@@ -50,13 +50,14 @@ def write_accuracy_result(
     failed_pages: int = 0,
     cutoff_pages: int = 0,
     looped_pages: int = 0,
+    total_pages: int = 10,
 ) -> None:
     """Write a validated accuracy result JSON file."""
     model = load_model_manifest(repo / "models" / model_id / "model.yaml")
     dataset = load_dataset_manifest(repo / "datasets" / dataset_id / "dataset.yaml")
     ident = build_accuracy_identity(model, dataset, image_digest=digest)
     key = compute_test_key(ident)
-    total = 10
+    total = total_pages
     payload: dict[str, Any] = {
         "schema_version": 1,
         "test_key": key,

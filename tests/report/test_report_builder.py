@@ -11,7 +11,9 @@ from ocrbench.images import load_images_lock
 from ocrbench.manifests import load_dataset_manifest, load_model_manifest
 from ocrbench.pricing import load_price_file
 from ocrbench.report import build_report
+from ocrbench.report.validity import ACCURACY_MAX_FAILED_PAGE_RATIO, is_accuracy_valid
 from ocrbench.results import write_result
+from ocrbench.site import build_site
 from tests.report.fixtures_helper import (
     CORE_FIXTURES,
     setup_multi_model_repo,
@@ -185,6 +187,7 @@ def test_validation_gate_partial_coverage_features_and_robustness(tmp_path: Path
         digest=lock.model_digest("alpha_ocr"),
         failed_pages=1,
         cutoff_pages=1,
+        total_pages=200,
     )
     alpha_model = load_model_manifest(repo / "models" / "alpha_ocr" / "model.yaml")
     probe_ds = load_dataset_manifest(repo / "datasets" / "open_sample" / "dataset.yaml")
@@ -264,7 +267,7 @@ def test_validation_gate_partial_coverage_features_and_robustness(tmp_path: Path
     alpha_rob = rob[("alpha_ocr", "accuracy", "omnidocbench")]
     assert alpha_rob["pages_failed"] == 1
     assert alpha_rob["pages_cutoff"] == 1
-    assert alpha_rob["failed_rate"] == pytest.approx(0.1)
+    assert alpha_rob["failed_rate"] == pytest.approx(0.005)
 
 
 def test_fallback_to_core_fixtures_when_repo_manifests_absent(tmp_path: Path) -> None:
@@ -383,3 +386,102 @@ def test_validation_gate_version_mismatch_non_omnidoc_and_method_fields(tmp_path
     by_page = {ex["page_id"]: ex["image_path"] for ex in data["examples"]}
     assert by_page["p1"] is None
     assert by_page["p2"] == "datasets/open_sample/pages/p2.png"
+
+
+def test_invalid_accuracy_results_marked_and_excluded(tmp_path: Path) -> None:
+    """Accuracy results with >1% failed pages are marked invalid and excluded from summaries."""
+    assert ACCURACY_MAX_FAILED_PAGE_RATIO == 0.01
+    assert is_accuracy_valid("finished", {"total": 100, "failed": 1}) is True
+    assert is_accuracy_valid("finished", {"total": 100, "failed": 2}) is False
+    assert is_accuracy_valid("failed_permanent", {"total": 100, "failed": 0}) is False
+
+    repo, results_dir, price_path = setup_multi_model_repo(tmp_path)
+    lock = load_images_lock(repo / "images.lock.yaml")
+    alpha_digest = lock.model_digest("alpha_ocr")
+    beta_digest = lock.model_digest("beta_ocr")
+
+    # alpha_ocr has a higher raw score (99.0) but 50% failed pages -> invalid.
+    write_accuracy_result(
+        results_dir,
+        repo=repo,
+        model_id="alpha_ocr",
+        dataset_id="omnidocbench",
+        overall=99.0,
+        digest=alpha_digest,
+        failed_pages=50,
+        total_pages=100,
+    )
+    # beta_ocr has exactly 1% failed pages -> valid.
+    write_accuracy_result(
+        results_dir,
+        repo=repo,
+        model_id="beta_ocr",
+        dataset_id="omnidocbench",
+        overall=78.0,
+        digest=beta_digest,
+        failed_pages=1,
+        total_pages=100,
+    )
+    write_speed_result(
+        results_dir,
+        repo=repo,
+        model_id="alpha_ocr",
+        shape_id="l4",
+        digest=alpha_digest,
+        pps=2.0,
+        startup_seconds=60.0,
+    )
+    write_speed_result(
+        results_dir,
+        repo=repo,
+        model_id="beta_ocr",
+        shape_id="cpu16",
+        digest=beta_digest,
+        pps=2.0,
+        startup_seconds=10.0,
+    )
+
+    out_dir = tmp_path / "report_out"
+    data_path = build_report(
+        repo_root=repo,
+        results_dir=results_dir,
+        price_file=price_path,
+        output_dir=out_dir,
+    )
+    data = json.loads(data_path.read_text(encoding="utf-8"))
+
+    # Row is kept, marked invalid, and ranked AFTER valid beta_ocr despite higher raw score.
+    omni_rows = data["accuracy_by_dataset"]["omnidocbench"]["results"]
+    assert [r["model"] for r in omni_rows] == ["beta_ocr", "alpha_ocr"]
+    assert omni_rows[0]["valid"] is True
+    assert omni_rows[1]["valid"] is False
+    assert omni_rows[1]["failed_rate"] == pytest.approx(0.5)
+
+    # Excluded from headline accuracy, validation gate, chart, and feature table.
+    by_model = {m["id"]: m for m in data["models"]}
+    assert by_model["alpha_ocr"]["headline"]["accuracy_score"] is None
+    assert by_model["alpha_ocr"]["headline"]["accuracy_dataset"] is None
+    assert by_model["beta_ocr"]["headline"]["accuracy_score"] == 78.0
+    assert [c["model"] for c in data["validation_gate"]["checks"]] == ["beta_ocr"]
+
+    feat_by_model = {r["model"]: r["cells"] for r in data["features"]["rows"]}
+    assert feat_by_model["alpha_ocr"]["tables"]["value"] is None
+    assert feat_by_model["alpha_ocr"]["formulas"]["value"] is None
+    assert feat_by_model["beta_ocr"]["tables"]["value"] == 76.0
+
+    chart_svg = (out_dir / "charts" / "cost_vs_accuracy.svg").read_text(encoding="utf-8")
+    assert "Beta OCR" in chart_svg
+    assert "Alpha OCR" not in chart_svg
+
+    report_md = (out_dir / "report.md").read_text(encoding="utf-8")
+    assert "finished (invalid: 50.0% failed)" in report_md
+
+    # Website renders invalid badge, omits invalid score from overview/features/doc-type, flags CSV.
+    site_dir = Path(__file__).resolve().parent.parent.parent / "site"
+    site_out = build_site(data_json_path=data_path, site_dir=site_dir, output_dir=tmp_path / "site")
+    accuracy_html = (site_out / "accuracy.html").read_text(encoding="utf-8")
+    assert "invalid: 50.0% failed" in accuracy_html
+    model_html = (site_out / "models" / "alpha_ocr.html").read_text(encoding="utf-8")
+    assert "invalid: 50.0% failed" in model_html
+    csv_text = (site_out / "results.csv").read_text(encoding="utf-8")
+    assert "finished (invalid: 50.0% failed)" in csv_text

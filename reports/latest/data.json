@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-09T23:10:01Z",
+  "generated_at": "2026-12-11T09:56:20Z",
   "results_date": "2026-12-09",
   "price_date": "2026-12-02",
   "price_region": "us-central1",
@@ -613,8 +613,8 @@
         "pages_per_second": 0.4176,
         "startup_seconds": 477.039,
         "cpu_bound": false,
-        "accuracy_score": 42.2743,
-        "accuracy_dataset": "omnidocbench",
+        "accuracy_score": 42.0902,
+        "accuracy_dataset": "readoc",
         "hourly_usd": {
           "on_demand": 4.510889,
           "flex_start": 2.260959,
@@ -1057,20 +1057,26 @@
       "serving": {
         "engine": "vllm-serve",
         "precision": "bf16",
-        "accuracy_pages_in_flight": 4,
-        "max_pages_in_flight": 16,
+        "accuracy_pages_in_flight": 2,
+        "max_pages_in_flight": 8,
         "max_tokens": 16384,
         "temperature": 0.0,
         "prompt": "<doclang>",
         "image_settings": {},
-        "env": {},
+        "env": {
+          "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"
+        },
         "extra_args": [
           "--model-impl",
           "transformers",
+          "--gpu-memory-utilization",
+          "0.75",
           "--max-model-len",
           "32768",
           "--max-num-batched-tokens",
-          "16384",
+          "8192",
+          "--max-num-seqs",
+          "8",
           "--limit-mm-per-prompt",
           "{\"image\": 1}",
           "--speculative-config",
@@ -1105,8 +1111,8 @@
         "pages_per_second": 0.8556,
         "startup_seconds": 581.368,
         "cpu_bound": false,
-        "accuracy_score": 8.5903,
-        "accuracy_dataset": "omnidocbench",
+        "accuracy_score": 76.5,
+        "accuracy_dataset": "olmocr_bench",
         "hourly_usd": {
           "on_demand": 4.510889,
           "flex_start": 2.260959,
@@ -1381,7 +1387,10 @@
         "image_analysis": false,
         "prompt": null,
         "image_settings": {},
-        "env": {},
+        "env": {
+          "VLLM_ATTENTION_BACKEND": "FLASH_ATTN",
+          "VLLM_USE_FLASHINFER_SAMPLER": "0"
+        },
         "extra_args": []
       },
       "hardware": {
@@ -7210,6 +7219,8 @@
           "model": "paddleocr-vl-1.6",
           "model_name": "PaddleOCR-VL-1.6 (0.9B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 79.6,
           "metrics": {
@@ -7308,6 +7319,8 @@
           "model": "glm-ocr",
           "model_name": "GLM-OCR (0.9B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 76.7,
           "metrics": {
@@ -7406,6 +7419,8 @@
           "model": "granite-docling-v2-2b",
           "model_name": "Granite Docling V2 2B",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0014,
           "failure_reason": null,
           "overall": 76.5,
           "metrics": {
@@ -7504,6 +7519,8 @@
           "model": "ovisocr3",
           "model_name": "OvisOCR3 (0.8B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 72.6,
           "metrics": {
@@ -7602,6 +7619,8 @@
           "model": "qwen3.5-9b",
           "model_name": "Qwen3.5-9B",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0086,
           "failure_reason": null,
           "overall": 71.9,
           "metrics": {
@@ -7700,6 +7719,8 @@
           "model": "mineru2.5-pro",
           "model_name": "MinerU2.5-Pro (2605-1.2B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 71.8,
           "metrics": {
@@ -7798,6 +7819,8 @@
           "model": "marker",
           "model_name": "Marker 2.2.0 (Surya 2.5 + Indra)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 66.5,
           "metrics": {
@@ -7896,6 +7919,8 @@
           "model": "docling",
           "model_name": "Docling 2.155.0",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0021,
           "failure_reason": null,
           "overall": 55.0,
           "metrics": {
@@ -7994,6 +8019,8 @@
           "model": "tesseract",
           "model_name": "Tesseract OCR 5.5.5",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 34.2,
           "metrics": {
@@ -8092,6 +8119,8 @@
           "model": "dots.mocr",
           "model_name": "dots.mocr (3B)",
           "status": "finished",
+          "valid": false,
+          "failed_rate": 0.4383,
           "failure_reason": null,
           "overall": 30.9,
           "metrics": {
@@ -8190,6 +8219,8 @@
           "model": "chandra-2",
           "model_name": "Chandra 2 (chandra-ocr-2)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -8216,6 +8247,8 @@
           "model": "deepseek-ocr-2",
           "model_name": "DeepSeek-OCR 2 (3B)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -8242,6 +8275,8 @@
           "model": "gemma-4-12b",
           "model_name": "Gemma 4 12B Unified (it)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -8268,6 +8303,8 @@
           "model": "olmocr-2",
           "model_name": "olmOCR 2 (7B-1025-FP8)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -8294,6 +8331,8 @@
           "model": "pp-ocrv6",
           "model_name": "PP-OCRv6 (medium, PaddleOCR 3.7.0)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 124)",
@@ -8320,6 +8359,8 @@
           "model": "pp-structurev3",
           "model_name": "PP-StructureV3 (PaddleOCR 3.7.0)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 124)",
@@ -8372,6 +8413,8 @@
           "model": "paddleocr-vl-1.6",
           "model_name": "PaddleOCR-VL-1.6 (0.9B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 96.1486,
           "metrics": {
@@ -8477,6 +8520,8 @@
           "model": "ovisocr3",
           "model_name": "OvisOCR3 (0.8B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 95.8157,
           "metrics": {
@@ -8582,6 +8627,8 @@
           "model": "mineru2.5-pro",
           "model_name": "MinerU2.5-Pro (2605-1.2B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 95.6042,
           "metrics": {
@@ -8687,6 +8734,8 @@
           "model": "glm-ocr",
           "model_name": "GLM-OCR (0.9B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 95.5422,
           "metrics": {
@@ -8792,6 +8841,8 @@
           "model": "qwen3.5-9b",
           "model_name": "Qwen3.5-9B",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.003,
           "failure_reason": null,
           "overall": 86.7085,
           "metrics": {
@@ -8897,6 +8948,8 @@
           "model": "marker",
           "model_name": "Marker 2.2.0 (Surya 2.5 + Indra)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 64.9864,
           "metrics": {
@@ -8999,114 +9052,11 @@
           }
         },
         {
-          "model": "dots.mocr",
-          "model_name": "dots.mocr (3B)",
-          "status": "finished",
-          "failure_reason": null,
-          "overall": 42.2743,
-          "metrics": {
-            "text_edit_dist": 0.6335912185993259,
-            "formula_cdm": 53.5685122566308,
-            "table_teds": 36.613393070702685,
-            "table_teds_s": 37.56985960623816,
-            "reading_order_edit_dist": 0.6628963602437552
-          },
-          "by_doc_type": {
-            "PPT2PDF": {
-              "overall": 50.34,
-              "text_edit_dist": 0.5649528808469026,
-              "formula_cdm": 78.0138,
-              "table_teds": 29.5016,
-              "reading_order_edit_dist": 0.5808480364257257
-            },
-            "academic_literature": {
-              "overall": 29.597,
-              "text_edit_dist": 0.5621522256202578,
-              "formula_cdm": 15.2774,
-              "table_teds": 29.7289,
-              "reading_order_edit_dist": 0.6190543775680158
-            },
-            "book": {
-              "overall": 47.3104,
-              "text_edit_dist": 0.6003195346060662,
-              "formula_cdm": 44.1072,
-              "table_teds": 57.8559,
-              "reading_order_edit_dist": 0.6463000784381859
-            },
-            "colorful_textbook": {
-              "overall": 56.6014,
-              "text_edit_dist": 0.434128831570562,
-              "formula_cdm": 48.1096,
-              "table_teds": 65.1074,
-              "reading_order_edit_dist": 0.4466036964247412
-            },
-            "exam_paper": {
-              "overall": 62.5673,
-              "text_edit_dist": 0.41948647220679036,
-              "formula_cdm": 85.817,
-              "table_teds": 43.8336,
-              "reading_order_edit_dist": 0.4370213519914885
-            },
-            "historical_document": {
-              "overall": null,
-              "text_edit_dist": 1.0,
-              "formula_cdm": null,
-              "table_teds": null,
-              "reading_order_edit_dist": 1.0
-            },
-            "magazine": {
-              "overall": null,
-              "text_edit_dist": 0.7444519333286664,
-              "formula_cdm": null,
-              "table_teds": 42.2903,
-              "reading_order_edit_dist": 0.7489364830571726
-            },
-            "newspaper": {
-              "overall": null,
-              "text_edit_dist": 1.0,
-              "formula_cdm": null,
-              "table_teds": 0.0,
-              "reading_order_edit_dist": 1.0
-            },
-            "note": {
-              "overall": 0.0,
-              "text_edit_dist": 1.0,
-              "formula_cdm": 0.0,
-              "table_teds": 0.0,
-              "reading_order_edit_dist": 1.0
-            },
-            "research_report": {
-              "overall": null,
-              "text_edit_dist": 0.5923548175390618,
-              "formula_cdm": null,
-              "table_teds": 34.1336,
-              "reading_order_edit_dist": 0.7197093939784975
-            }
-          },
-          "pages": {
-            "total": 1651,
-            "succeeded": 622,
-            "failed": 1029,
-            "cutoff": 0,
-            "looped": 0
-          },
-          "timings_summary": {
-            "total_inference_seconds": 23025.253696,
-            "median_page_seconds": 0.032053,
-            "p95_page_seconds": 58.489383
-          },
-          "scorer": {
-            "scorer": "omnidocbench",
-            "scorer_version": "1.6.0",
-            "scorer_commit": "3b9b0bb6c778fff2a28c9123e2616443f1888296",
-            "scorer_image_digest": "sha256:de88f0154e548ffb06ed3ad6bf60d0d93b5cc4e30968fbbed94c6c0ce88cede2",
-            "scored_at": "2026-12-05T16:01:31Z"
-          }
-        },
-        {
           "model": "tesseract",
           "model_name": "Tesseract OCR 5.5.5",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 21.3528,
           "metrics": {
@@ -9209,9 +9159,118 @@
           }
         },
         {
+          "model": "dots.mocr",
+          "model_name": "dots.mocr (3B)",
+          "status": "finished",
+          "valid": false,
+          "failed_rate": 0.6233,
+          "failure_reason": null,
+          "overall": 42.2743,
+          "metrics": {
+            "text_edit_dist": 0.6335912185993259,
+            "formula_cdm": 53.5685122566308,
+            "table_teds": 36.613393070702685,
+            "table_teds_s": 37.56985960623816,
+            "reading_order_edit_dist": 0.6628963602437552
+          },
+          "by_doc_type": {
+            "PPT2PDF": {
+              "overall": 50.34,
+              "text_edit_dist": 0.5649528808469026,
+              "formula_cdm": 78.0138,
+              "table_teds": 29.5016,
+              "reading_order_edit_dist": 0.5808480364257257
+            },
+            "academic_literature": {
+              "overall": 29.597,
+              "text_edit_dist": 0.5621522256202578,
+              "formula_cdm": 15.2774,
+              "table_teds": 29.7289,
+              "reading_order_edit_dist": 0.6190543775680158
+            },
+            "book": {
+              "overall": 47.3104,
+              "text_edit_dist": 0.6003195346060662,
+              "formula_cdm": 44.1072,
+              "table_teds": 57.8559,
+              "reading_order_edit_dist": 0.6463000784381859
+            },
+            "colorful_textbook": {
+              "overall": 56.6014,
+              "text_edit_dist": 0.434128831570562,
+              "formula_cdm": 48.1096,
+              "table_teds": 65.1074,
+              "reading_order_edit_dist": 0.4466036964247412
+            },
+            "exam_paper": {
+              "overall": 62.5673,
+              "text_edit_dist": 0.41948647220679036,
+              "formula_cdm": 85.817,
+              "table_teds": 43.8336,
+              "reading_order_edit_dist": 0.4370213519914885
+            },
+            "historical_document": {
+              "overall": null,
+              "text_edit_dist": 1.0,
+              "formula_cdm": null,
+              "table_teds": null,
+              "reading_order_edit_dist": 1.0
+            },
+            "magazine": {
+              "overall": null,
+              "text_edit_dist": 0.7444519333286664,
+              "formula_cdm": null,
+              "table_teds": 42.2903,
+              "reading_order_edit_dist": 0.7489364830571726
+            },
+            "newspaper": {
+              "overall": null,
+              "text_edit_dist": 1.0,
+              "formula_cdm": null,
+              "table_teds": 0.0,
+              "reading_order_edit_dist": 1.0
+            },
+            "note": {
+              "overall": 0.0,
+              "text_edit_dist": 1.0,
+              "formula_cdm": 0.0,
+              "table_teds": 0.0,
+              "reading_order_edit_dist": 1.0
+            },
+            "research_report": {
+              "overall": null,
+              "text_edit_dist": 0.5923548175390618,
+              "formula_cdm": null,
+              "table_teds": 34.1336,
+              "reading_order_edit_dist": 0.7197093939784975
+            }
+          },
+          "pages": {
+            "total": 1651,
+            "succeeded": 622,
+            "failed": 1029,
+            "cutoff": 0,
+            "looped": 0
+          },
+          "timings_summary": {
+            "total_inference_seconds": 23025.253696,
+            "median_page_seconds": 0.032053,
+            "p95_page_seconds": 58.489383
+          },
+          "scorer": {
+            "scorer": "omnidocbench",
+            "scorer_version": "1.6.0",
+            "scorer_commit": "3b9b0bb6c778fff2a28c9123e2616443f1888296",
+            "scorer_image_digest": "sha256:de88f0154e548ffb06ed3ad6bf60d0d93b5cc4e30968fbbed94c6c0ce88cede2",
+            "scored_at": "2026-12-05T16:01:31Z"
+          }
+        },
+        {
           "model": "granite-docling-v2-2b",
           "model_name": "Granite Docling V2 2B",
           "status": "finished",
+          "valid": false,
+          "failed_rate": 0.9152,
           "failure_reason": null,
           "overall": 8.5903,
           "metrics": {
@@ -9317,6 +9376,8 @@
           "model": "chandra-2",
           "model_name": "Chandra 2 (chandra-ocr-2)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -9343,6 +9404,8 @@
           "model": "deepseek-ocr-2",
           "model_name": "DeepSeek-OCR 2 (3B)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -9369,6 +9432,8 @@
           "model": "docling",
           "model_name": "Docling 2.155.0",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -9395,6 +9460,8 @@
           "model": "gemma-4-12b",
           "model_name": "Gemma 4 12B Unified (it)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -9421,6 +9488,8 @@
           "model": "olmocr-2",
           "model_name": "olmOCR 2 (7B-1025-FP8)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -9447,6 +9516,8 @@
           "model": "pp-ocrv6",
           "model_name": "PP-OCRv6 (medium, PaddleOCR 3.7.0)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 124)",
@@ -9473,6 +9544,8 @@
           "model": "pp-structurev3",
           "model_name": "PP-StructureV3 (PaddleOCR 3.7.0)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 124)",
@@ -9524,6 +9597,8 @@
           "model": "ovisocr3",
           "model_name": "OvisOCR3 (0.8B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 52.8828,
           "metrics": {
@@ -9583,6 +9658,8 @@
           "model": "paddleocr-vl-1.6",
           "model_name": "PaddleOCR-VL-1.6 (0.9B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 49.9056,
           "metrics": {
@@ -9642,6 +9719,8 @@
           "model": "glm-ocr",
           "model_name": "GLM-OCR (0.9B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 49.3266,
           "metrics": {
@@ -9701,6 +9780,8 @@
           "model": "granite-docling-v2-2b",
           "model_name": "Granite Docling V2 2B",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 44.091,
           "metrics": {
@@ -9760,6 +9841,8 @@
           "model": "dots.mocr",
           "model_name": "dots.mocr (3B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0008,
           "failure_reason": null,
           "overall": 42.0902,
           "metrics": {
@@ -9819,6 +9902,8 @@
           "model": "qwen3.5-9b",
           "model_name": "Qwen3.5-9B",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 41.3244,
           "metrics": {
@@ -9878,6 +9963,8 @@
           "model": "marker",
           "model_name": "Marker 2.2.0 (Surya 2.5 + Indra)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 37.935,
           "metrics": {
@@ -9937,6 +10024,8 @@
           "model": "docling",
           "model_name": "Docling 2.155.0",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 37.5075,
           "metrics": {
@@ -9996,6 +10085,8 @@
           "model": "tesseract",
           "model_name": "Tesseract OCR 5.5.5",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 2.6922,
           "metrics": {
@@ -10055,6 +10146,8 @@
           "model": "mineru2.5-pro",
           "model_name": "MinerU2.5-Pro (2605-1.2B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 2.6445,
           "metrics": {
@@ -10114,6 +10207,8 @@
           "model": "chandra-2",
           "model_name": "Chandra 2 (chandra-ocr-2)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -10140,6 +10235,8 @@
           "model": "deepseek-ocr-2",
           "model_name": "DeepSeek-OCR 2 (3B)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -10166,6 +10263,8 @@
           "model": "gemma-4-12b",
           "model_name": "Gemma 4 12B Unified (it)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "crashed",
             "message": "vllm serve exited early with status 1",
@@ -10192,6 +10291,8 @@
           "model": "olmocr-2",
           "model_name": "olmOCR 2 (7B-1025-FP8)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 137)",
@@ -10218,6 +10319,8 @@
           "model": "pp-ocrv6",
           "model_name": "PP-OCRv6 (medium, PaddleOCR 3.7.0)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 124)",
@@ -10244,6 +10347,8 @@
           "model": "pp-structurev3",
           "model_name": "PP-StructureV3 (PaddleOCR 3.7.0)",
           "status": "failed_permanent",
+          "valid": false,
+          "failed_rate": 0.0,
           "failure_reason": {
             "category": "timeout_exceeded",
             "message": "Test failed on attempt 2 (exit 124)",
@@ -10298,6 +10403,8 @@
           "model": "qwen3.5-9b",
           "model_name": "Qwen3.5-9B",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 99.3494,
           "metrics": {
@@ -10362,6 +10469,8 @@
           "model": "granite-docling-v2-2b",
           "model_name": "Granite Docling V2 2B",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 96.8739,
           "metrics": {
@@ -10426,6 +10535,8 @@
           "model": "gemma-4-12b",
           "model_name": "Gemma 4 12B Unified (it)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 96.6415,
           "metrics": {
@@ -10490,6 +10601,8 @@
           "model": "ovisocr3",
           "model_name": "OvisOCR3 (0.8B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 92.2329,
           "metrics": {
@@ -10554,6 +10667,8 @@
           "model": "chandra-2",
           "model_name": "Chandra 2 (chandra-ocr-2)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 91.8515,
           "metrics": {
@@ -10618,6 +10733,8 @@
           "model": "dots.mocr",
           "model_name": "dots.mocr (3B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 91.5762,
           "metrics": {
@@ -10682,6 +10799,8 @@
           "model": "deepseek-ocr-2",
           "model_name": "DeepSeek-OCR 2 (3B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 90.961,
           "metrics": {
@@ -10746,6 +10865,8 @@
           "model": "olmocr-2",
           "model_name": "olmOCR 2 (7B-1025-FP8)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 90.4116,
           "metrics": {
@@ -10810,6 +10931,8 @@
           "model": "tesseract",
           "model_name": "Tesseract OCR 5.5.5",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 90.3674,
           "metrics": {
@@ -10874,6 +10997,8 @@
           "model": "pp-structurev3",
           "model_name": "PP-StructureV3 (PaddleOCR 3.7.0)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 89.9577,
           "metrics": {
@@ -10938,6 +11063,8 @@
           "model": "glm-ocr",
           "model_name": "GLM-OCR (0.9B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 88.9978,
           "metrics": {
@@ -11002,6 +11129,8 @@
           "model": "mineru2.5-pro",
           "model_name": "MinerU2.5-Pro (2605-1.2B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 88.0496,
           "metrics": {
@@ -11066,6 +11195,8 @@
           "model": "paddleocr-vl-1.6",
           "model_name": "PaddleOCR-VL-1.6 (0.9B)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 87.01,
           "metrics": {
@@ -11130,6 +11261,8 @@
           "model": "pp-ocrv6",
           "model_name": "PP-OCRv6 (medium, PaddleOCR 3.7.0)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 85.1407,
           "metrics": {
@@ -11194,6 +11327,8 @@
           "model": "docling",
           "model_name": "Docling 2.155.0",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 82.9748,
           "metrics": {
@@ -11258,6 +11393,8 @@
           "model": "marker",
           "model_name": "Marker 2.2.0 (Surya 2.5 + Indra)",
           "status": "finished",
+          "valid": true,
+          "failed_rate": 0.0,
           "failure_reason": null,
           "overall": 82.3884,
           "metrics": {
@@ -11776,27 +11913,27 @@
             "evidence_urls": []
           },
           "tables": {
-            "value": 36.61,
+            "value": 0.0,
             "provenance": "measured",
-            "notes": "omnidocbench",
+            "notes": "readoc",
             "evidence_urls": []
           },
           "formulas": {
-            "value": 53.57,
+            "value": null,
             "provenance": "measured",
-            "notes": "omnidocbench",
+            "notes": null,
             "evidence_urls": []
           },
           "reading_order": {
-            "value": 42.27,
+            "value": null,
             "provenance": "measured",
-            "notes": "omnidocbench",
+            "notes": null,
             "evidence_urls": []
           },
           "header_footer_removal": {
-            "value": 91.2,
+            "value": null,
             "provenance": "measured",
-            "notes": "olmocr_bench",
+            "notes": null,
             "evidence_urls": []
           },
           "handwriting": {
@@ -11812,9 +11949,9 @@
             "evidence_urls": []
           },
           "layout_detection": {
-            "value": 42.27,
+            "value": null,
             "provenance": "measured",
-            "notes": "omnidocbench",
+            "notes": null,
             "evidence_urls": []
           },
           "robustness": {
@@ -12130,21 +12267,21 @@
             "evidence_urls": []
           },
           "tables": {
-            "value": 1.15,
+            "value": 81.9,
             "provenance": "measured",
-            "notes": "omnidocbench",
+            "notes": "olmocr_bench",
             "evidence_urls": []
           },
           "formulas": {
-            "value": 16.03,
+            "value": 79.8,
             "provenance": "measured",
-            "notes": "omnidocbench",
+            "notes": "olmocr_bench",
             "evidence_urls": []
           },
           "reading_order": {
-            "value": 8.59,
+            "value": 76.5,
             "provenance": "measured",
-            "notes": "omnidocbench",
+            "notes": "olmocr_bench",
             "evidence_urls": []
           },
           "header_footer_removal": {
@@ -12166,9 +12303,9 @@
             "evidence_urls": []
           },
           "layout_detection": {
-            "value": 8.59,
+            "value": null,
             "provenance": "measured",
-            "notes": "omnidocbench",
+            "notes": null,
             "evidence_urls": []
           },
           "robustness": {

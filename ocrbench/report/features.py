@@ -5,6 +5,7 @@ from typing import Any
 
 from ocrbench.manifests import DatasetManifest, ModelManifest
 from ocrbench.report.loader import ReportInputs
+from ocrbench.report.validity import is_accuracy_row_valid
 
 FEATURE_COLUMNS: tuple[dict[str, str], ...] = (
     {"id": "heading_hierarchy", "label": "Heading Hierarchy", "default_provenance": "measured"},
@@ -148,7 +149,7 @@ def _find_dataset_metric(
         if not block:
             continue
         for row in block.get("results", []):
-            if row["model"] != model_id or row["status"] != "finished":
+            if row["model"] != model_id or not is_accuracy_row_valid(row):
                 continue
             metrics = row.get("metrics") or {}
             by_doc = row.get("by_doc_type") or {}

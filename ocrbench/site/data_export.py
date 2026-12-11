@@ -9,6 +9,7 @@ from typing import Any
 
 from ocrbench.constants import VALID_PRICE_TIERS
 from ocrbench.errors import ValidationError
+from ocrbench.report.validity import format_accuracy_status
 
 _REQUIRED_TOP_LEVEL = (
     "schema_version",
@@ -208,7 +209,7 @@ def _append_accuracy_rows(
                     "commercial_use": _csv_val(lic.get("commercial_use")),
                     "dataset": _csv_val(ds.get("id", ds_id)),
                     "dataset_version": _csv_val(ds.get("version")),
-                    "status": _csv_val(res.get("status")),
+                    "status": _csv_val(format_accuracy_status(res)),
                     "overall_score": _csv_val(res.get("overall")),
                     "headline_metric": _csv_val(ds.get("headline_metric")),
                 }

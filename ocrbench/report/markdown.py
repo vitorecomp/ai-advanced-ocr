@@ -12,6 +12,7 @@ from ocrbench.report.markdown_sections import (
     render_method_section,
     render_robustness_section,
 )
+from ocrbench.report.validity import format_accuracy_status, is_accuracy_row_valid
 
 _README_START = "<!-- BENCHMARK_HEADLINE_START -->"
 _README_END = "<!-- BENCHMARK_HEADLINE_END -->"
@@ -224,12 +225,14 @@ def _render_accuracy_section(data: Mapping[str, Any]) -> str:
             rows.append(
                 [
                     str(res.get("model_name", res.get("model"))),
-                    str(res.get("status")),
+                    format_accuracy_status(res),
                     fmt_num(res.get("overall"), 2),
                     extra_m or "—",
                     f"{pages.get('succeeded', 0)}/{pages.get('total', 0)}",
                 ]
             )
+            if not is_accuracy_row_valid(res):
+                continue
             for dtype, dval in sorted((res.get("by_doc_type") or {}).items()):
                 summary = (
                     ", ".join(f"{k}={v}" for k, v in sorted(dval.items()))

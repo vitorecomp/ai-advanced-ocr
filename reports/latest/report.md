@@ -11,10 +11,10 @@
 | Chandra 2 (chandra-ocr-2) | ocr_vlm | Apache-2.0 | restricted | 91.85 (sample) | l4 | 0.02 | $13.3107 |
 | DeepSeek-OCR 2 (3B) | ocr_vlm | Apache-2.0 | yes | 90.96 (sample) | l4 | 0.02 | $10.9015 |
 | Docling 2.155.0 | pipeline | MIT | yes | 55.00 (olmocr_bench) | cpu16 | 0.26 | $0.8425 |
-| dots.mocr (3B) | ocr_vlm | MIT | yes | 42.27 (omnidocbench) | rtxpro6000 | 0.42 | $3.0005 |
+| dots.mocr (3B) | ocr_vlm | MIT | yes | 42.09 (readoc) | rtxpro6000 | 0.42 | $3.0005 |
 | Gemma 4 12B Unified (it) | general_vlm | Apache-2.0 | yes | 96.64 (sample) | rtxpro6000 | 0.09 | $13.2595 |
 | GLM-OCR (0.9B) | ocr_vlm | MIT | yes | 95.54 (omnidocbench) | rtxpro6000 | 3.25 | $0.3859 |
-| Granite Docling V2 2B | ocr_vlm | Apache-2.0 | yes | 8.59 (omnidocbench) | rtxpro6000 | 0.86 | $1.4645 |
+| Granite Docling V2 2B | ocr_vlm | Apache-2.0 | yes | 76.50 (olmocr_bench) | rtxpro6000 | 0.86 | $1.4645 |
 | Marker 2.2.0 (Surya 2.5 + Indra) | pipeline | Apache-2.0 | restricted | 64.99 (omnidocbench) | cpu16 | 3.28 | $0.0680 |
 | MinerU2.5-Pro (2605-1.2B) | ocr_vlm | Apache-2.0 | yes | 95.60 (omnidocbench) | l4 | 0.49 | $0.4953 |
 | olmOCR 2 (7B-1025-FP8) | ocr_vlm | Apache-2.0 | yes | 90.41 (sample) | rtxpro6000 | 0.36 | $3.4433 |
@@ -120,7 +120,7 @@ Output attribution: **olmOCR-bench** — License: `ODC-BY-1.0 (Open Data Commons
 | Marker 2.2.0 (Surya 2.5 + Indra) | finished | 66.50 | by_test_type={'absent': {'pass_rate': 90.8, 'tests': 823}, 'baseline': {'pass_rate': 99.3, 'tests': 1403}, 'math': {'pass_rate': 54.2, 'tests': 3385}, 'order': {'pass_rate': 66.8, 'tests': 1061}, 'present': {'pass_rate': 55.2, 'tests': 721}, 'table': {'pass_rate': 72.2, 'tests': 1020}}, ci95_half_width=1.00, overall_pass_rate=66.50 | 1403/1403 |
 | Docling 2.155.0 | finished | 55.00 | by_test_type={'absent': {'pass_rate': 91.5, 'tests': 823}, 'baseline': {'pass_rate': 95.9, 'tests': 1403}, 'math': {'pass_rate': 0.0, 'tests': 3385}, 'order': {'pass_rate': 62.9, 'tests': 1061}, 'present': {'pass_rate': 58.0, 'tests': 721}, 'table': {'pass_rate': 69.7, 'tests': 1020}}, ci95_half_width=0.80, overall_pass_rate=55.00 | 1400/1403 |
 | Tesseract OCR 5.5.5 | finished | 34.20 | by_test_type={'absent': {'pass_rate': 41.7, 'tests': 823}, 'baseline': {'pass_rate': 99.1, 'tests': 1403}, 'math': {'pass_rate': 0.0, 'tests': 3385}, 'order': {'pass_rate': 46.2, 'tests': 1061}, 'present': {'pass_rate': 42.7, 'tests': 721}, 'table': {'pass_rate': 0.3, 'tests': 1020}}, ci95_half_width=0.90, overall_pass_rate=34.20 | 1403/1403 |
-| dots.mocr (3B) | finished | 30.90 | by_test_type={'absent': {'pass_rate': 91.9, 'tests': 823}, 'baseline': {'pass_rate': 56.0, 'tests': 1403}, 'math': {'pass_rate': 75.2, 'tests': 3385}, 'order': {'pass_rate': 0.0, 'tests': 1061}, 'present': {'pass_rate': 0.0, 'tests': 721}, 'table': {'pass_rate': 0.0, 'tests': 1020}}, ci95_half_width=0.60, overall_pass_rate=30.90 | 788/1403 |
+| dots.mocr (3B) | finished (invalid: 43.8% failed) | 30.90 | by_test_type={'absent': {'pass_rate': 91.9, 'tests': 823}, 'baseline': {'pass_rate': 56.0, 'tests': 1403}, 'math': {'pass_rate': 75.2, 'tests': 3385}, 'order': {'pass_rate': 0.0, 'tests': 1061}, 'present': {'pass_rate': 0.0, 'tests': 721}, 'table': {'pass_rate': 0.0, 'tests': 1020}}, ci95_half_width=0.60, overall_pass_rate=30.90 | 788/1403 |
 | Chandra 2 (chandra-ocr-2) | failed_permanent | — | — | 0/0 |
 | DeepSeek-OCR 2 (3B) | failed_permanent | — | — | 0/0 |
 | Gemma 4 12B Unified (it) | failed_permanent | — | — | 0/0 |
@@ -204,14 +204,6 @@ Output attribution: **olmOCR-bench** — License: `ODC-BY-1.0 (Open Data Commons
 | Tesseract OCR 5.5.5 | old_scans | overall=20.5, passed=108, total=526 |
 | Tesseract OCR 5.5.5 | old_scans_math | overall=0.0, passed=0, total=458 |
 | Tesseract OCR 5.5.5 | table_tests | overall=0.5, passed=5, total=1022 |
-| dots.mocr (3B) | arxiv_math | overall=87.0, passed=2546, total=2927 |
-| dots.mocr (3B) | baseline | overall=55.9, passed=779, total=1394 |
-| dots.mocr (3B) | headers_footers | overall=91.2, passed=693, total=760 |
-| dots.mocr (3B) | long_tiny_text | overall=0.0, passed=0, total=442 |
-| dots.mocr (3B) | multi_column | overall=0.0, passed=0, total=884 |
-| dots.mocr (3B) | old_scans | overall=13.3, passed=70, total=526 |
-| dots.mocr (3B) | old_scans_math | overall=0.0, passed=0, total=458 |
-| dots.mocr (3B) | table_tests | overall=0.0, passed=0, total=1022 |
 
 ### OmniDocBench (`omnidocbench` vv1.6_full)
 
@@ -225,9 +217,9 @@ Headline metric: `overall` (higher is better)
 | GLM-OCR (0.9B) | finished | 95.54 | formula_cdm=97.16, reading_order_edit_dist=0.14, table_teds=93.37, table_teds_s=95.94, text_edit_dist=0.04 | 1651/1651 |
 | Qwen3.5-9B | finished | 86.71 | formula_cdm=93.67, reading_order_edit_dist=0.20, table_teds=77.17, table_teds_s=80.93, text_edit_dist=0.11 | 1646/1651 |
 | Marker 2.2.0 (Surya 2.5 + Indra) | finished | 64.99 | formula_cdm=55.44, reading_order_edit_dist=0.28, table_teds=56.73, table_teds_s=66.13, text_edit_dist=0.17 | 1651/1651 |
-| dots.mocr (3B) | finished | 42.27 | formula_cdm=53.57, reading_order_edit_dist=0.66, table_teds=36.61, table_teds_s=37.57, text_edit_dist=0.63 | 622/1651 |
 | Tesseract OCR 5.5.5 | finished | 21.35 | formula_cdm=19.36, reading_order_edit_dist=0.42, table_teds=0.14, table_teds_s=0.17, text_edit_dist=0.55 | 1651/1651 |
-| Granite Docling V2 2B | finished | 8.59 | formula_cdm=16.03, reading_order_edit_dist=0.92, table_teds=1.15, table_teds_s=1.27, text_edit_dist=0.91 | 140/1651 |
+| dots.mocr (3B) | finished (invalid: 62.3% failed) | 42.27 | formula_cdm=53.57, reading_order_edit_dist=0.66, table_teds=36.61, table_teds_s=37.57, text_edit_dist=0.63 | 622/1651 |
+| Granite Docling V2 2B | finished (invalid: 91.5% failed) | 8.59 | formula_cdm=16.03, reading_order_edit_dist=0.92, table_teds=1.15, table_teds_s=1.27, text_edit_dist=0.91 | 140/1651 |
 | Chandra 2 (chandra-ocr-2) | failed_permanent | — | — | 0/0 |
 | DeepSeek-OCR 2 (3B) | failed_permanent | — | — | 0/0 |
 | Docling 2.155.0 | failed_permanent | — | — | 0/0 |
@@ -300,16 +292,6 @@ Headline metric: `overall` (higher is better)
 | Marker 2.2.0 (Surya 2.5 + Indra) | newspaper | formula_cdm=None, overall=None, reading_order_edit_dist=0.4290074515990927, table_teds=37.4558, text_edit_dist=0.2055768775623324 |
 | Marker 2.2.0 (Surya 2.5 + Indra) | note | formula_cdm=14.7562, overall=30.981, reading_order_edit_dist=0.27694088862209953, table_teds=27.417, text_edit_dist=0.49230267072171296 |
 | Marker 2.2.0 (Surya 2.5 + Indra) | research_report | formula_cdm=None, overall=None, reading_order_edit_dist=0.3626797301595008, table_teds=66.2749, text_edit_dist=0.07910576771985939 |
-| dots.mocr (3B) | PPT2PDF | formula_cdm=78.0138, overall=50.34, reading_order_edit_dist=0.5808480364257257, table_teds=29.5016, text_edit_dist=0.5649528808469026 |
-| dots.mocr (3B) | academic_literature | formula_cdm=15.2774, overall=29.597, reading_order_edit_dist=0.6190543775680158, table_teds=29.7289, text_edit_dist=0.5621522256202578 |
-| dots.mocr (3B) | book | formula_cdm=44.1072, overall=47.3104, reading_order_edit_dist=0.6463000784381859, table_teds=57.8559, text_edit_dist=0.6003195346060662 |
-| dots.mocr (3B) | colorful_textbook | formula_cdm=48.1096, overall=56.6014, reading_order_edit_dist=0.4466036964247412, table_teds=65.1074, text_edit_dist=0.434128831570562 |
-| dots.mocr (3B) | exam_paper | formula_cdm=85.817, overall=62.5673, reading_order_edit_dist=0.4370213519914885, table_teds=43.8336, text_edit_dist=0.41948647220679036 |
-| dots.mocr (3B) | historical_document | formula_cdm=None, overall=None, reading_order_edit_dist=1.0, table_teds=None, text_edit_dist=1.0 |
-| dots.mocr (3B) | magazine | formula_cdm=None, overall=None, reading_order_edit_dist=0.7489364830571726, table_teds=42.2903, text_edit_dist=0.7444519333286664 |
-| dots.mocr (3B) | newspaper | formula_cdm=None, overall=None, reading_order_edit_dist=1.0, table_teds=0.0, text_edit_dist=1.0 |
-| dots.mocr (3B) | note | formula_cdm=0.0, overall=0.0, reading_order_edit_dist=1.0, table_teds=0.0, text_edit_dist=1.0 |
-| dots.mocr (3B) | research_report | formula_cdm=None, overall=None, reading_order_edit_dist=0.7197093939784975, table_teds=34.1336, text_edit_dist=0.5923548175390618 |
 | Tesseract OCR 5.5.5 | PPT2PDF | formula_cdm=20.3235, overall=22.1072, reading_order_edit_dist=0.21764401642524558, table_teds=0.0, text_edit_dist=0.5400185136775927 |
 | Tesseract OCR 5.5.5 | academic_literature | formula_cdm=14.3111, overall=32.5177, reading_order_edit_dist=0.34575516645356885, table_teds=0.0187, text_edit_dist=0.16776697984106237 |
 | Tesseract OCR 5.5.5 | book | formula_cdm=16.3257, overall=21.3088, reading_order_edit_dist=0.4311719612463128, table_teds=0.2994, text_edit_dist=0.5269884943327031 |
@@ -320,16 +302,6 @@ Headline metric: `overall` (higher is better)
 | Tesseract OCR 5.5.5 | newspaper | formula_cdm=None, overall=None, reading_order_edit_dist=0.48905276588023494, table_teds=-0.0652, text_edit_dist=0.5315952245248184 |
 | Tesseract OCR 5.5.5 | note | formula_cdm=5.9833, overall=2.6875, reading_order_edit_dist=0.6723127886023814, table_teds=0.0, text_edit_dist=0.9792072990421887 |
 | Tesseract OCR 5.5.5 | research_report | formula_cdm=None, overall=None, reading_order_edit_dist=0.5779615269790827, table_teds=0.0, text_edit_dist=0.9459254689599595 |
-| Granite Docling V2 2B | PPT2PDF | formula_cdm=65.8839, overall=40.6883, reading_order_edit_dist=0.5964902295579586, table_teds=14.046, text_edit_dist=0.5786508753995233 |
-| Granite Docling V2 2B | academic_literature | formula_cdm=0.0, overall=0.0, reading_order_edit_dist=1.0, table_teds=0.0, text_edit_dist=1.0 |
-| Granite Docling V2 2B | book | formula_cdm=21.0795, overall=11.9499, reading_order_edit_dist=0.8936306448968988, table_teds=2.778, text_edit_dist=0.8800790547689888 |
-| Granite Docling V2 2B | colorful_textbook | formula_cdm=0.0, overall=0.0, reading_order_edit_dist=1.0, table_teds=0.0, text_edit_dist=1.0 |
-| Granite Docling V2 2B | exam_paper | formula_cdm=0.0, overall=0.0, reading_order_edit_dist=1.0, table_teds=0.0, text_edit_dist=1.0 |
-| Granite Docling V2 2B | historical_document | formula_cdm=None, overall=None, reading_order_edit_dist=1.0, table_teds=None, text_edit_dist=1.0 |
-| Granite Docling V2 2B | magazine | formula_cdm=None, overall=None, reading_order_edit_dist=1.0, table_teds=0.0, text_edit_dist=1.0 |
-| Granite Docling V2 2B | newspaper | formula_cdm=None, overall=None, reading_order_edit_dist=1.0, table_teds=0.0, text_edit_dist=1.0 |
-| Granite Docling V2 2B | note | formula_cdm=0.0, overall=0.0, reading_order_edit_dist=1.0, table_teds=0.0, text_edit_dist=1.0 |
-| Granite Docling V2 2B | research_report | formula_cdm=None, overall=None, reading_order_edit_dist=1.0, table_teds=0.0, text_edit_dist=1.0 |
 
 ### READoc (Stratified 130-Doc Sample) (`readoc` v0.1)
 
@@ -498,14 +470,14 @@ Output attribution: **Synthetic 5-Page Sample Dataset** — License: `CC0-1.0 (C
 | Feature | Chandra 2 (chandra-ocr-2) | DeepSeek-OCR 2 (3B) | Docling 2.155.0 | dots.mocr (3B) | Gemma 4 12B Unified (it) | GLM-OCR (0.9B) | Granite Docling V2 2B | Marker 2.2.0 (Surya 2.5 + Indra) | MinerU2.5-Pro (2605-1.2B) | olmOCR 2 (7B-1025-FP8) | OvisOCR3 (0.8B) | PaddleOCR-VL-1.6 (0.9B) | PP-OCRv6 (medium, PaddleOCR 3.7.0) | PP-StructureV3 (PaddleOCR 3.7.0) | Qwen3.5-9B | Tesseract OCR 5.5.5 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Heading Hierarchy | — [measured] | — [measured] | 37.51 [measured] | 42.09 [measured] | — [measured] | 49.33 [measured] | 44.09 [measured] | 37.94 [measured] | 2.64 [measured] | — [measured] | 52.88 [measured] | 49.91 [measured] | — [measured] | — [measured] | 41.32 [measured] | 2.69 [measured] |
-| Tables | — [measured] | — [measured] | 69.8 [measured] | 36.61 [measured] | — [measured] | 93.37 [measured] | 1.15 [measured] | 56.73 [measured] | 93.49 [measured] | — [measured] | 94.13 [measured] | 94.79 [measured] | — [measured] | — [measured] | 77.17 [measured] | 0.14 [measured] |
-| Formulas | — [measured] | — [measured] | 0.0 [measured] | 53.57 [measured] | — [measured] | 97.16 [measured] | 16.03 [measured] | 55.44 [measured] | 96.83 [measured] | — [measured] | 97.06 [measured] | 97.56 [measured] | — [measured] | — [measured] | 93.67 [measured] | 19.36 [measured] |
-| Reading Order | — [measured] | — [measured] | 55.0 [measured] | 42.27 [measured] | — [measured] | 95.54 [measured] | 8.59 [measured] | 64.99 [measured] | 95.6 [measured] | — [measured] | 95.82 [measured] | 96.15 [measured] | — [measured] | — [measured] | 86.71 [measured] | 21.35 [measured] |
-| Header & Footer Removal | — [measured] | — [measured] | 91.6 [measured] | 91.2 [measured] | — [measured] | 96.2 [measured] | 86.8 [measured] | 90.5 [measured] | 17.0 [measured] | — [measured] | 20.9 [measured] | 95.9 [measured] | — [measured] | — [measured] | 45.8 [measured] | 38.9 [measured] |
+| Tables | — [measured] | — [measured] | 69.8 [measured] | 0.0 [measured] | — [measured] | 93.37 [measured] | 81.9 [measured] | 56.73 [measured] | 93.49 [measured] | — [measured] | 94.13 [measured] | 94.79 [measured] | — [measured] | — [measured] | 77.17 [measured] | 0.14 [measured] |
+| Formulas | — [measured] | — [measured] | 0.0 [measured] | — [measured] | — [measured] | 97.16 [measured] | 79.8 [measured] | 55.44 [measured] | 96.83 [measured] | — [measured] | 97.06 [measured] | 97.56 [measured] | — [measured] | — [measured] | 93.67 [measured] | 19.36 [measured] |
+| Reading Order | — [measured] | — [measured] | 55.0 [measured] | — [measured] | — [measured] | 95.54 [measured] | 76.5 [measured] | 64.99 [measured] | 95.6 [measured] | — [measured] | 95.82 [measured] | 96.15 [measured] | — [measured] | — [measured] | 86.71 [measured] | 21.35 [measured] |
+| Header & Footer Removal | — [measured] | — [measured] | 91.6 [measured] | — [measured] | — [measured] | 96.2 [measured] | 86.8 [measured] | 90.5 [measured] | 17.0 [measured] | — [measured] | 20.9 [measured] | 95.9 [measured] | — [measured] | — [measured] | 45.8 [measured] | 38.9 [measured] |
 | Handwriting | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] |
 | Languages | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] |
 | Robustness | 100.0% clean [measured] | 100.0% clean [measured] | 99.9% clean [measured] | 74.0% clean [measured] | 48.2% clean [measured] | 100.0% clean [measured] | -27.4% clean [measured] | 100.0% clean [measured] | 100.0% clean [measured] | 96.3% clean [measured] | 99.6% clean [measured] | 99.9% clean [measured] | 99.3% clean [measured] | 94.1% clean [measured] | 93.8% clean [measured] | 100.0% clean [measured] |
-| Layout Detection | — [measured] | — [measured] | — [measured] | 42.27 [measured] | — [measured] | 95.54 [measured] | 8.59 [measured] | 64.99 [measured] | 95.6 [measured] | — [measured] | 95.82 [measured] | 96.15 [measured] | — [measured] | — [measured] | 86.71 [measured] | 21.35 [measured] |
+| Layout Detection | — [measured] | — [measured] | — [measured] | — [measured] | — [measured] | 95.54 [measured] | — [measured] | 64.99 [measured] | 95.6 [measured] | — [measured] | 95.82 [measured] | 96.15 [measured] | — [measured] | — [measured] | 86.71 [measured] | 21.35 [measured] |
 | Bounding Boxes | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] |
 | Figures & Charts | yes [declared] | yes [declared] | partial [declared] | yes [declared] | partial [declared] | yes [declared] | yes [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | yes [declared] | no [declared] | yes [declared] | partial [declared] | no [declared] |
 | Forms | yes [declared] | partial [declared] | partial [declared] | yes [declared] | partial [declared] | yes [declared] | yes [declared] | yes [declared] | yes [declared] | partial [declared] | yes [declared] | yes [declared] | partial [declared] | yes [declared] | partial [declared] | partial [declared] |

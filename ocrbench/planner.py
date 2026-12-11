@@ -1,6 +1,7 @@
 """Execution planner: builds full test matrix, skips finished tests, and estimates cost."""
 
 import json
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -18,10 +19,20 @@ from ocrbench.identity import (
 from ocrbench.images import ImagesLock
 from ocrbench.manifests import DatasetManifest, ModelManifest, SpeedSetManifest
 from ocrbench.pricing import PriceFile
-from ocrbench.results import is_test_done, load_result
+from ocrbench.results import load_result
 from ocrbench.shapes import ShapesConfig, ShapeSpec
 
 _DEFAULT_STARTUP_SECONDS = 120.0
+# Mirrors ocrbench.cloud.jobs.VM_LIFETIME_MARGIN_SECONDS (jobs.py imports planner.py).
+_VM_LIFETIME_MARGIN_SECONDS = 900
+_RETRYABLE_CRASH_KEYWORDS: tuple[str, ...] = (
+    "vllm",
+    "engine",
+    "serve exited",
+    "server exited",
+    "server died",
+    "worker died",
+)
 
 
 @dataclass(frozen=True)
@@ -123,6 +134,86 @@ def _estimate_speed_test_seconds(page_count: int, pps: float, startup: float) ->
     return startup + 30.0 + (7.0 * 120.0) + (3.0 * one_pass)
 
 
+def _per_test_cap_seconds(shape_spec: ShapeSpec) -> float:
+    return float(max(shape_spec.max_run_seconds - _VM_LIFETIME_MARGIN_SECONDS, 0))
+
+
+def _choose_accuracy_shape(
+    ctx: _PlanCtx,
+    model: ModelManifest,
+    ds: DatasetManifest,
+    default_shape: ShapeSpec,
+    shapes: ShapesConfig,
+) -> ShapeSpec:
+    measured_default = ctx.measured.get((model.id, default_shape.id))
+    if measured_default is None:
+        return default_shape
+    def_pps, def_startup = measured_default
+    if estimate_job_seconds(def_pps, ds.page_count, def_startup) <= _per_test_cap_seconds(
+        default_shape
+    ):
+        return default_shape
+
+    fitting: list[tuple[float, float, str, ShapeSpec]] = []
+    for cand_id in model.supported_shapes:
+        if cand_id == default_shape.id:
+            continue
+        measured_cand = ctx.measured.get((model.id, cand_id))
+        if measured_cand is None:
+            continue
+        cand_spec = shapes.shapes[cand_id]
+        cand_pps, cand_startup = measured_cand
+        cand_est_s = estimate_job_seconds(cand_pps, ds.page_count, cand_startup)
+        if cand_est_s > _per_test_cap_seconds(cand_spec):
+            continue
+        try:
+            cand_hourly = _hourly_price_for_plan(
+                ctx.price_file, cand_id, ctx.target_region, ctx.price_tier
+            )
+        except ManifestError:
+            continue
+        cand_cost = job_cost_usd(cand_hourly, cand_pps, ds.page_count, cand_startup)
+        fitting.append((cand_cost, cand_est_s, cand_id, cand_spec))
+
+    if not fitting:
+        return default_shape
+    fitting.sort(key=lambda item: (item[0], item[1], item[2]))
+    return fitting[0][3]
+
+
+def _is_retryable_failed_result(data: Mapping[str, Any]) -> bool:
+    """Return True if a failed_* result is a retryable infrastructure failure."""
+    status = str(data.get("status", ""))
+    if not status.startswith("failed_"):
+        return False
+    reason = data.get("failure_reason")
+    if not isinstance(reason, Mapping):
+        return False
+    category = str(reason.get("category", ""))
+    if category == "timeout_exceeded":
+        return True
+    if category == "crashed":
+        text = f"{reason.get('message', '')} {reason.get('detail', '')}".lower()
+        return any(kw in text for kw in _RETRYABLE_CRASH_KEYWORDS)
+    return False
+
+
+def _is_planned_test_done(
+    ctx: _PlanCtx,
+    ident: Mapping[str, Any],
+    *,
+    is_private: bool = False,
+) -> bool:
+    if ctx.force:
+        return False
+    key = compute_test_key(ident)
+    path = result_path(ctx.results_root, ident, key, is_private=is_private)
+    if not path.is_file():
+        return False
+    data = load_result(path, expected_key=key)
+    return not _is_retryable_failed_result(data)
+
+
 def _plan_dataset_test(
     ctx: _PlanCtx,
     kind: str,
@@ -141,7 +232,7 @@ def _plan_dataset_test(
         )
     )
     is_priv = ds.is_private and kind == "accuracy"
-    if is_test_done(ctx.results_root, ident, is_private=is_priv, force=ctx.force):
+    if _is_planned_test_done(ctx, ident, is_private=is_priv):
         return None
     pps, startup = ctx.measured.get(
         (model.id, shape_spec.id),
@@ -178,7 +269,7 @@ def _plan_speed_test(
     ident = build_speed_identity(
         model, shape_spec, speed_set, image_digest=image_digest, harness_version=ctx.harness_version
     )
-    if is_test_done(ctx.results_root, ident, force=ctx.force):
+    if _is_planned_test_done(ctx, ident):
         return None
     pps, startup = ctx.measured.get(
         (model.id, shape_spec.id),
@@ -241,7 +332,8 @@ def _collect_model_tests(
     if "accuracy" in kinds:
         for ds in acc_datasets:
             total += 1
-            item = _plan_dataset_test(ctx, "accuracy", model, image_digest, ds, acc_shape)
+            chosen_shape = _choose_accuracy_shape(ctx, model, ds, acc_shape, shapes)
+            item = _plan_dataset_test(ctx, "accuracy", model, image_digest, ds, chosen_shape)
             if item is None:
                 skipped += 1
             else:

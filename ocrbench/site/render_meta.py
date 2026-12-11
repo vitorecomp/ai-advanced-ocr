@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ocrbench.constants import VALID_PRICE_TIERS
+from ocrbench.report.validity import format_accuracy_invalid_label, is_accuracy_row_valid
 from ocrbench.site.data_export import CSV_COLUMNS
 from ocrbench.site.render_common import (
     KIND_LABELS,
@@ -54,10 +55,15 @@ def _model_speed_acc_rows(
             if not isinstance(res, Mapping) or res.get("model") != mid:
                 continue
             pages = as_mapping(res.get("pages"))
+            status = str(res.get("status", ""))
+            status_html = badge(status, "ok" if status == "finished" else "danger")
+            if status == "finished" and not is_accuracy_row_valid(res):
+                status_html += " " + badge(format_accuracy_invalid_label(res), "danger")
             acc_rows.append(
                 [
                     esc(ds.get("name", ds_id)),
                     esc(ds.get("version", "")),
+                    status_html,
                     esc(ds.get("headline_metric", "")),
                     esc(fmt_num(res.get("overall"), 2)),
                     esc(f"{pages.get('succeeded', 0)} / {pages.get('total', 0)}"),
@@ -182,7 +188,7 @@ def render_model_page(model: Mapping[str, Any], data: Mapping[str, Any]) -> str:
         TIER_LABELS[t] for t in VALID_PRICE_TIERS
     ]
     weight_cols = ["ID", "Source", "Repo", "Revision", "Gated", "Size", "Baked"]
-    acc_cols = ["Dataset", "Version", "Metric", "Overall", "Pages (ok/total)"]
+    acc_cols = ["Dataset", "Version", "Status", "Metric", "Overall", "Pages (ok/total)"]
     raw_cols = ["Dataset", "Version", "Policy", "Archive / Link", "Attribution", "SHA-256"]
 
     return (
